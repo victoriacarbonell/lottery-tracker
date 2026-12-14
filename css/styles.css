@@ -261,9 +261,9 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
-dialog.small { height: auto; max-width: 420px; border-radius: 18px; margin: auto; }
+dialog.small { height: fit-content; max-height: 80dvh; width: calc(100% - 32px); max-width: 420px; border-radius: 18px; margin: auto; }
 @media (min-width: 700px) {
-  dialog { height: auto; max-height: 92dvh; border-radius: 18px; margin: auto; }
+  dialog { height: fit-content; max-height: 92dvh; border-radius: 18px; margin: auto; }
 }
 
 .dh {
