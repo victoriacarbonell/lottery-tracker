@@ -16,7 +16,8 @@
  * @property {string}  number     The 5-digit lottery number.
  * @property {'navidad'|'nino'} draw  Which draw it belongs to.
  * @property {string}  place      Where it was bought.
- * @property {number}  price      What the whole décimo cost.
+ * @property {number}  price      What one décimo cost.
+ * @property {number}  quantity   How many décimos with this number the entry covers (usually 1).
  * @property {string}  paidBy     Who paid for it up front (person id or ME).
  * @property {Share[]} shares     Who takes part and how much each one puts in.
  * @property {string}  notes
@@ -92,6 +93,7 @@ function migrateTicket(t) {
     draw: t.draw === 'nino' ? 'nino' : 'navidad',
     place: String(t.place ?? ''),
     price: Number(t.price) || 0,
+    quantity: Math.max(1, Math.round(Number(t.quantity) || 1)),
     paidBy: String(t.paidBy ?? t.payer ?? ME),
     shares: (Array.isArray(t.shares) ? t.shares : []).map((s) => ({
       personId: String(s.personId ?? s.p),

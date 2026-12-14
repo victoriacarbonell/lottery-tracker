@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState } from '../js/model.js';
 import {
-  splitEvenly, myShare, myCost, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
+  splitEvenly, ticketTotal, myShare, myCost, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
 } from '../js/calculations.js';
 
 const ticket = (overrides = {}) => ({
@@ -104,4 +104,30 @@ test('a part I paid for and gave away counts as my spending', () => {
   ] });
   assert.equal(myCost(given), 20);
   assert.deepEqual(computeBalances([given]), {}, 'Ana owes nothing');
+});
+
+test('several décimos with the same number: each part is worth one décimo', () => {
+  // Dad bought 4 décimos of the same number: one for himself and one gifted to each child.
+  const family = ticket({ paidBy: 'papa', quantity: 4, prize: 400000, shares: [
+    { personId: 'papa', amount: 20, paid: false, gift: false },
+    { personId: ME, amount: 20, paid: false, gift: true },
+    { personId: 'elena', amount: 20, paid: false, gift: true },
+    { personId: 'manu', amount: 20, paid: false, gift: true },
+  ] });
+  assert.equal(ticketTotal(family), 80);
+  assert.equal(myCost(family), 0);
+  assert.deepEqual(computeBalances([family]), {});
+  // My part is one whole décimo: the Gordo pays 400,000 € gross, 328,000 € net.
+  assert.equal(estimateNetPrize(family), 328000);
+});
+
+test('buying two décimos for myself costs and wins double', () => {
+  const two = ticket({ quantity: 2, prize: 100, shares: [{ personId: ME, amount: 40, paid: false, gift: false }] });
+  assert.equal(computeTotals([two]).spent, 40);
+  assert.equal(computeTotals([two]).advanced, 40);
+  assert.equal(estimateNetPrize(two), 200);
+});
+
+test('old entries without quantity count as one décimo', () => {
+  assert.equal(migrateState({ tickets: { t: { price: 20 } } }).tickets.t.quantity, 1);
 });

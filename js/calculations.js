@@ -16,6 +16,9 @@ export const roundCents = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
 
+/** What all the décimos in an entry cost together. */
+export const ticketTotal = (ticket) => roundCents(ticket.price * (ticket.quantity ?? 1));
+
 /** Value of the owner's part of a ticket (also used for their part of the prize). */
 export const myShare = (ticket) =>
   ticket.shares.find((s) => s.personId === ME)?.amount ?? 0;
@@ -89,10 +92,13 @@ export const netBalance = (entry) => roundCents(entry.owedToMe - entry.iOwe);
  */
 export function estimateNetPrize(ticket) {
   const mine = myShare(ticket);
-  if (!ticket.prize || !mine || !ticket.price) return 0;
-  const fraction = mine / ticket.price;
-  const gross = ticket.prize * fraction;
-  const taxFree = TAX_FREE_AMOUNT * fraction;
+  const total = ticketTotal(ticket);
+  if (!ticket.prize || !mine || !total) return 0;
+  // The prize and the tax-free allowance are both per décimo.
+  const quantity = ticket.quantity ?? 1;
+  const fraction = mine / total;
+  const gross = ticket.prize * quantity * fraction;
+  const taxFree = TAX_FREE_AMOUNT * quantity * fraction;
   const net = gross > taxFree ? gross - (gross - taxFree) * PRIZE_TAX_RATE : gross;
   return roundCents(net);
 }
@@ -108,7 +114,7 @@ export function computeTotals(tickets) {
   }
   return {
     spent: roundCents(sum(tickets.map(myCost))),
-    advanced: roundCents(sum(tickets.filter((t) => t.paidBy === ME).map((t) => t.price))),
+    advanced: roundCents(sum(tickets.filter((t) => t.paidBy === ME).map(ticketTotal))),
     owedToMe: roundCents(owedToMe),
     iOwe: roundCents(iOwe),
     estimatedPrize: roundCents(sum(tickets.map(estimateNetPrize))),

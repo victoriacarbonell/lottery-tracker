@@ -3,7 +3,7 @@
  * It works on a draft and only touches app state through the callbacks it receives.
  */
 import { ME, PRIZES, DEFAULT_TICKET_PRICE } from './model.js';
-import { roundCents, splitEvenly } from './calculations.js';
+import { roundCents, splitEvenly, ticketTotal } from './calculations.js';
 import { $, $$, escapeHtml as esc, formatEuro, newId } from './utils.js';
 import { compressImage } from './photos.js';
 import { toast, promptDialog, confirmDialog } from './dialogs.js';
@@ -78,16 +78,19 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
 
   function updateSumHint() {
     const total = roundCents(readShares().reduce((sum, s) => sum + s.amount, 0));
-    const price = roundCents($('#ePrice').value);
+    const price = formTotal();
     $('#eSumHint').innerHTML =
       total === price
         ? `Suma ${formatEuro(total)} · cuadra con el precio ✔`
-        : `<span class="neg">Suma ${formatEuro(total)} y el décimo cuesta ${formatEuro(price)}</span>`;
+        : `<span class="neg">Suma ${formatEuro(total)} y ${formQuantity() > 1 ? 'los décimos cuestan' : 'el décimo cuesta'} ${formatEuro(price)}</span>`;
   }
+
+  const formQuantity = () => Math.max(1, Math.round(Number($('#eQty').value) || 1));
+  const formTotal = () => ticketTotal({ price: roundCents($('#ePrice').value), quantity: formQuantity() });
 
   function splitPriceEvenly() {
     const rows = checkedRows();
-    const amounts = splitEvenly(Number($('#ePrice').value) || 0, rows.length);
+    const amounts = splitEvenly(formTotal(), rows.length);
     rows.forEach((row, i) => ($('[type=number]', row).value = amounts[i].toFixed(2)));
     updateSumHint();
   }
@@ -108,6 +111,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
   $('#ePayer').addEventListener('change', syncGiftButtons);
   $('#eShares').addEventListener('input', updateSumHint);
   $('#ePrice').addEventListener('input', splitPriceEvenly);
+  $('#eQty').addEventListener('input', splitPriceEvenly);
   $('#eEqual').addEventListener('click', splitPriceEvenly);
 
   $('#eAddP').addEventListener('click', async () => {
@@ -179,7 +183,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     editingId = id;
     const ticket = id
       ? state.tickets[id]
-      : { name: '', number: '', draw: 'navidad', place: '', price: DEFAULT_TICKET_PRICE, paidBy: ME, notes: '', prize: 0,
+      : { name: '', number: '', draw: 'navidad', place: '', price: DEFAULT_TICKET_PRICE, quantity: 1, paidBy: ME, notes: '', prize: 0,
           shares: [{ personId: ME, amount: DEFAULT_TICKET_PRICE, paid: false }] };
 
     $('#eTitle').textContent = id ? 'Editar décimo' : 'Nuevo décimo';
@@ -188,6 +192,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     $('#eDraw').value = ticket.draw;
     $('#ePlace').value = ticket.place;
     $('#ePrice').value = ticket.price;
+    $('#eQty').value = ticket.quantity ?? 1;
     $('#eNotes').value = ticket.notes;
     $('#ePrize').value = ticket.prize || '';
     renderShares(ticket.shares, ticket.paidBy);
@@ -212,6 +217,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       draw: $('#eDraw').value,
       place: $('#ePlace').value.trim(),
       price: roundCents($('#ePrice').value),
+      quantity: formQuantity(),
       paidBy: $('#ePayer').value,
       shares,
       notes: $('#eNotes').value,

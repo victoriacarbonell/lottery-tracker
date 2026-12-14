@@ -16,6 +16,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 
 - **Tickets**: number, friendly name ("the one from the hairdresser"), draw (Christmas or *El Niño*), where it was bought, price, notes and photos.
 - **Shared tickets**: pick who takes part and how big each person's part is. The price is split evenly to the cent by default, and any amount can be edited.
+- **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
 - **Gifted parts** 🎁: mark a part as a gift when the payer gave it away. It still counts for the prize, but it costs its holder nothing and is never owed back.
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
 - **Totals**: what my share costs, what I paid up front, and what is pending.

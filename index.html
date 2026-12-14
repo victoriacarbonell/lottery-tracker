@@ -150,14 +150,18 @@
 
         <div class="row2">
           <div>
-            <label for="ePrice">Precio del décimo (€)</label>
+            <label for="ePrice">Precio por décimo (€)</label>
             <input id="ePrice" type="number" step="0.01" min="0" value="20" inputmode="decimal">
           </div>
           <div>
-            <label for="ePayer">¿Quién lo pagó?</label>
-            <select id="ePayer"></select>
+            <label for="eQty">Décimos</label>
+            <input id="eQty" type="number" step="1" min="1" value="1" inputmode="numeric">
           </div>
         </div>
+        <p class="hint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
+
+        <label for="ePayer">¿Quién lo pagó?</label>
+        <select id="ePayer"></select>
 
         <label>¿Quién participa y de cuánto es su parte?</label>
         <div class="shares" id="eShares"></div>

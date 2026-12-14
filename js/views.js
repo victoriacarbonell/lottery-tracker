@@ -3,7 +3,7 @@
  * every user-provided value goes through escapeHtml.
  */
 import { ME, DRAWS, PRIZES } from './model.js';
-import { myShare, myCost, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
+import { ticketTotal, myShare, myCost, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
 import { escapeHtml as esc, formatEuro, formatDate, plural } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
@@ -34,6 +34,7 @@ function ticketCard(state, ticket) {
   const photoCount = photosOf(state, ticket.id).length;
   const myGift = ticket.shares.some((s) => s.personId === ME && s.gift && ticket.paidBy !== ME);
   const tags = [
+    ticket.quantity > 1 && `<span class="tag">${ticket.quantity} décimos</span>`,
     myGift && '<span class="tag gift">🎁 regalo</span>',
     ticket.draw === 'nino' && '<span class="tag">El Niño</span>',
     others.length ? `<span class="tag">con ${esc(others.join(', '))}</span>` : '<span class="tag">entero para mí</span>',
@@ -46,7 +47,7 @@ function ticketCard(state, ticket) {
     <button class="ticket" data-view="${esc(ticket.id)}">
       <span class="n">${esc(ticket.number || '·····')}</span>
       <h3>${esc(ticket.name)}</h3>
-      <span class="amt">${formatEuro(myShare(ticket))}<small>de ${formatEuro(ticket.price)}</small></span>
+      <span class="amt">${formatEuro(myShare(ticket))}<small>de ${formatEuro(ticketTotal(ticket))}</small></span>
       <span class="meta">${esc(ticket.place || 'Sin sitio')} · pagó ${esc(personName(state, ticket.paidBy))}</span>
       <span class="tags">${tags.join('')}</span>
     </button>`;
@@ -80,7 +81,7 @@ export function ticketDetail(state, id) {
     <span class="tag">${esc(DRAWS[ticket.draw])}</span>
     <dl class="kv">
       <dt>Dónde</dt><dd>${esc(ticket.place || '—')}</dd>
-      <dt>Precio</dt><dd>${formatEuro(ticket.price)}</dd>
+      <dt>Precio</dt><dd>${ticket.quantity > 1 ? `${ticket.quantity} décimos × ${formatEuro(ticket.price)} = ${formatEuro(ticketTotal(ticket))}` : formatEuro(ticket.price)}</dd>
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
       <dt>Tu parte</dt><dd>${formatEuro(myShare(ticket))}</dd>
       <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}</dd>
