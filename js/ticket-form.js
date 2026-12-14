@@ -40,13 +40,25 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
             <input type="checkbox" ${share ? 'checked' : ''} aria-label="Participa ${name}">
             <span>${name}${paidBadge}</span>
             <input type="number" step="0.01" min="0" inputmode="decimal" value="${share ? esc(share.amount) : ''}" ${share ? '' : 'disabled'} aria-label="Cantidad de ${name}">
+            <button type="button" class="gift" aria-pressed="${share?.gift ? 'true' : 'false'}" aria-label="Su parte es un regalo: ${name}" title="Regalo">🎁</button>
           </div>`;
       })
       .join('');
 
     $('#ePayer').innerHTML = ids.map((id) => `<option value="${esc(id)}">${esc(personName(state, id))}</option>`).join('');
     $('#ePayer').value = ids.includes(paidBy) ? paidBy : ME;
+    syncGiftButtons();
     updateSumHint();
+  }
+
+  /** A gift only makes sense for someone taking part who did not pay for the ticket. */
+  function syncGiftButtons() {
+    const paidBy = $('#ePayer').value;
+    for (const row of $$('#eShares .share')) {
+      const button = $('.gift', row);
+      button.disabled = !$('[type=checkbox]', row).checked || row.dataset.person === paidBy;
+      if (button.disabled) button.setAttribute('aria-pressed', 'false');
+    }
   }
 
   const checkedRows = () => $$('#eShares .share').filter((row) => $('[type=checkbox]', row).checked);
@@ -59,6 +71,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
         personId,
         amount: roundCents($('[type=number]', row).value),
         paid: previous.find((s) => s.personId === personId)?.paid ?? false,
+        gift: $('.gift', row).getAttribute('aria-pressed') === 'true',
       };
     });
   }
@@ -84,8 +97,15 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     const amountInput = $('[type=number]', event.target.closest('.share'));
     amountInput.disabled = !event.target.checked;
     if (!event.target.checked) amountInput.value = '';
+    syncGiftButtons();
     splitPriceEvenly();
   });
+  $('#eShares').addEventListener('click', (event) => {
+    const button = event.target.closest('.gift');
+    if (!button || button.disabled) return;
+    button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  });
+  $('#ePayer').addEventListener('change', syncGiftButtons);
   $('#eShares').addEventListener('input', updateSumHint);
   $('#ePrice').addEventListener('input', splitPriceEvenly);
   $('#eEqual').addEventListener('click', splitPriceEvenly);

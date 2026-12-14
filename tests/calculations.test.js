@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState } from '../js/model.js';
 import {
-  splitEvenly, myShare, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
+  splitEvenly, myShare, myCost, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
 } from '../js/calculations.js';
 
 const ticket = (overrides = {}) => ({
@@ -76,8 +76,32 @@ test('migrateState upgrades data saved by the first version', () => {
   const state = migrateState(legacy);
   assert.equal(state.tickets.t1.number, '00001');
   assert.equal(state.tickets.t1.paidBy, ME);
-  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', amount: 10, paid: true });
+  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', amount: 10, paid: true, gift: false });
   assert.equal(state.photos.f1.ticketId, 't1');
   assert.equal(state.photos.bad, undefined, 'non-image data is dropped');
   assert.deepEqual(migrateState(null), { people: {}, tickets: {}, photos: {} });
+});
+
+test('a gifted part counts for the prize but costs nothing and is never owed', () => {
+  // Albert paid and gave me half of the ticket.
+  const gift = ticket({ paidBy: 'albert', shares: [
+    { personId: ME, amount: 10, paid: false, gift: true },
+    { personId: 'albert', amount: 10, paid: false, gift: false },
+  ], prize: 400000 });
+  assert.equal(myShare(gift), 10);
+  assert.equal(myCost(gift), 0);
+  assert.deepEqual(computeBalances([gift]), {});
+  assert.equal(estimateNetPrize(gift), 164000);
+  const totals = computeTotals([gift]);
+  assert.equal(totals.spent, 0);
+  assert.equal(totals.iOwe, 0);
+});
+
+test('a part I paid for and gave away counts as my spending', () => {
+  const given = ticket({ shares: [
+    { personId: ME, amount: 10, paid: false, gift: false },
+    { personId: 'ana', amount: 10, paid: false, gift: true },
+  ] });
+  assert.equal(myCost(given), 20);
+  assert.deepEqual(computeBalances([given]), {}, 'Ana owes nothing');
 });

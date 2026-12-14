@@ -5,8 +5,11 @@
  *
  * @typedef {Object} Share  How much one participant puts into a ticket.
  * @property {string}  personId  A person id, or ME for the app's owner.
- * @property {number}  amount    Euros this participant contributes.
+ * @property {number}  amount    Value of this participant's part of the ticket, in euros.
+ *                               It also sets their part of any prize.
  * @property {boolean} paid      Whether this participant has paid the payer back.
+ * @property {boolean} gift      The payer gave this part away: it costs this participant
+ *                               nothing and is never owed back.
  *
  * @typedef {Object} Ticket  One "décimo" (a tenth of a lottery ticket).
  * @property {string}  name       Friendly label, e.g. "Décimo de la peluquería".
@@ -94,6 +97,7 @@ function migrateTicket(t) {
       personId: String(s.personId ?? s.p),
       amount: Number(s.amount ?? s.a) || 0,
       paid: Boolean(s.paid ?? s.ok),
+      gift: Boolean(s.gift),
     })),
     notes: String(t.notes ?? ''),
     prize: Number(t.prize) || 0,

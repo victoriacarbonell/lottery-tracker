@@ -16,9 +16,26 @@ export const roundCents = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
 
-/** What the owner puts into a ticket. */
+/** Value of the owner's part of a ticket (also used for their part of the prize). */
 export const myShare = (ticket) =>
   ticket.shares.find((s) => s.personId === ME)?.amount ?? 0;
+
+/** A part costs nothing to its holder when the payer gave it away. */
+const isGiftTo = (ticket, share) => share.gift && share.personId !== ticket.paidBy;
+
+/**
+ * Money the owner is out of pocket for one ticket: their own part (unless it was
+ * a gift to them) plus any parts they paid for and gave away to others.
+ */
+export function myCost(ticket) {
+  return roundCents(
+    ticket.shares.reduce((total, s) => {
+      if (s.personId === ME) return total + (isGiftTo(ticket, s) ? 0 : s.amount);
+      if (ticket.paidBy === ME && isGiftTo(ticket, s)) return total + s.amount;
+      return total;
+    }, 0),
+  );
+}
 
 /**
  * Splits a total into `count` amounts that add up exactly, working in cents.
@@ -38,7 +55,7 @@ export function splitEvenly(total, count) {
  */
 export function pendingDebts(ticket) {
   return ticket.shares
-    .filter((s) => !s.paid && s.amount > 0 && s.personId !== ticket.paidBy)
+    .filter((s) => !s.paid && !s.gift && s.amount > 0 && s.personId !== ticket.paidBy)
     .flatMap((s) => {
       if (ticket.paidBy === ME) return [{ personId: s.personId, direction: 'owedToMe', amount: s.amount }];
       if (s.personId === ME) return [{ personId: ticket.paidBy, direction: 'iOwe', amount: s.amount }];
@@ -90,7 +107,7 @@ export function computeTotals(tickets) {
     else iOwe -= net;
   }
   return {
-    spent: roundCents(sum(tickets.map(myShare))),
+    spent: roundCents(sum(tickets.map(myCost))),
     advanced: roundCents(sum(tickets.filter((t) => t.paidBy === ME).map((t) => t.price))),
     owedToMe: roundCents(owedToMe),
     iOwe: roundCents(iOwe),

@@ -291,7 +291,7 @@ dialog.small .db { padding-top: 18px; }
 .shares { display: grid; gap: 8px; }
 .share {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 110px;
+  grid-template-columns: auto minmax(0, 1fr) 96px 44px;
   gap: 10px;
   align-items: center;
   padding: 6px 10px;
@@ -301,6 +301,19 @@ dialog.small .db { padding-top: 18px; }
 }
 .share input[type=checkbox] { width: 22px; height: 22px; min-height: 0; }
 .share input[type=number] { padding: 8px; min-height: 40px; }
+.share .gift {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  font-size: 20px;
+  filter: grayscale(1);
+  opacity: .45;
+}
+.share .gift[aria-pressed=true] { background: var(--gold); border-color: var(--gold); filter: none; opacity: 1; }
+.share .gift:disabled { opacity: .15; cursor: default; }
+.tag.gift { background: var(--gold); color: var(--on-gold); }
 
 /* Photos */
 .photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

@@ -3,7 +3,7 @@
  * every user-provided value goes through escapeHtml.
  */
 import { ME, DRAWS, PRIZES } from './model.js';
-import { myShare, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
+import { myShare, myCost, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
 import { escapeHtml as esc, formatEuro, formatDate, plural } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
@@ -32,7 +32,9 @@ function matchesSearch(state, ticket, query) {
 function ticketCard(state, ticket) {
   const others = ticket.shares.filter((s) => s.personId !== ME).map((s) => personName(state, s.personId));
   const photoCount = photosOf(state, ticket.id).length;
+  const myGift = ticket.shares.some((s) => s.personId === ME && s.gift && ticket.paidBy !== ME);
   const tags = [
+    myGift && '<span class="tag gift">🎁 regalo</span>',
     ticket.draw === 'nino' && '<span class="tag">El Niño</span>',
     others.length ? `<span class="tag">con ${esc(others.join(', '))}</span>` : '<span class="tag">entero para mí</span>',
     pendingDebts(ticket).length && '<span class="tag owe">pendiente de pagar</span>',
@@ -65,7 +67,9 @@ export function ticketDetail(state, id) {
   const ticket = state.tickets[id];
   const participants = ticket.shares
     .map((s) => {
-      const status = s.personId === ticket.paidBy ? '' : s.paid ? ' ✔ pagado' : ' · pendiente';
+      let status = '';
+      if (s.gift && s.personId !== ticket.paidBy) status = ' · 🎁 regalo';
+      else if (s.personId !== ticket.paidBy && s.amount) status = s.paid ? ' ✔ pagado' : ' · pendiente';
       return `${esc(personName(state, s.personId))}: ${formatEuro(s.amount)}${status}`;
     })
     .join('\n');
@@ -79,6 +83,7 @@ export function ticketDetail(state, id) {
       <dt>Precio</dt><dd>${formatEuro(ticket.price)}</dd>
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
       <dt>Tu parte</dt><dd>${formatEuro(myShare(ticket))}</dd>
+      <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}</dd>
       <dt>Participan</dt><dd>${participants || '—'}</dd>
       ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> el décimo · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
     </dl>
@@ -160,7 +165,7 @@ export function summaryView(state, totals) {
   const rows = [
     ['Décimos apuntados', tickets.length],
     ['Décimos en los que llevas parte', tickets.filter((t) => myShare(t) > 0).length],
-    ['Lo que te cuesta tu parte', formatEuro(totals.spent)],
+    ['Lo que te has gastado', formatEuro(totals.spent)],
     ['Lo que has adelantado tú', formatEuro(totals.advanced)],
     ['Te deben', formatEuro(totals.owedToMe)],
     ['Debes', formatEuro(totals.iOwe)],
