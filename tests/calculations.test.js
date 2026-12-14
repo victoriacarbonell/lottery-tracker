@@ -83,10 +83,10 @@ test('migrateState upgrades data saved by the first version', () => {
 });
 
 test('a gifted part counts for the prize but costs nothing and is never owed', () => {
-  // Albert paid and gave me half of the ticket.
-  const gift = ticket({ paidBy: 'albert', shares: [
+  // Javier paid and gave me half of the ticket.
+  const gift = ticket({ paidBy: 'javier', shares: [
     { personId: ME, amount: 10, paid: false, gift: true },
-    { personId: 'albert', amount: 10, paid: false, gift: false },
+    { personId: 'javier', amount: 10, paid: false, gift: false },
   ], prize: 400000 });
   assert.equal(myShare(gift), 10);
   assert.equal(myCost(gift), 0);
@@ -107,18 +107,18 @@ test('a part I paid for and gave away counts as my spending', () => {
 });
 
 test('several décimos with the same number: each part is worth one décimo', () => {
-  // Dad bought 4 décimos of the same number: one for himself and one gifted to each child.
-  const family = ticket({ paidBy: 'papa', quantity: 4, prize: 400000, shares: [
-    { personId: 'papa', amount: 20, paid: false, gift: false },
+  // Javier bought 4 décimos of the same number: one for himself and one gifted to each of us.
+  const group = ticket({ paidBy: 'javier', quantity: 4, prize: 400000, shares: [
+    { personId: 'javier', amount: 20, paid: false, gift: false },
     { personId: ME, amount: 20, paid: false, gift: true },
-    { personId: 'elena', amount: 20, paid: false, gift: true },
-    { personId: 'manu', amount: 20, paid: false, gift: true },
+    { personId: 'carmen', amount: 20, paid: false, gift: true },
+    { personId: 'pablo', amount: 20, paid: false, gift: true },
   ] });
-  assert.equal(ticketTotal(family), 80);
-  assert.equal(myCost(family), 0);
-  assert.deepEqual(computeBalances([family]), {});
+  assert.equal(ticketTotal(group), 80);
+  assert.equal(myCost(group), 0);
+  assert.deepEqual(computeBalances([group]), {});
   // My part is one whole décimo: the Gordo pays 400,000 € gross, 328,000 € net.
-  assert.equal(estimateNetPrize(family), 328000);
+  assert.equal(estimateNetPrize(group), 328000);
 });
 
 test('buying two décimos for myself costs and wins double', () => {
@@ -133,14 +133,14 @@ test('old entries without quantity count as one décimo', () => {
 });
 
 test('spending separates my own parts from the parts I gave away', () => {
-  // I paid 3 décimos (60 €): 10 € is mine, Albert pays back 10 €, and I gave 40 € away.
+  // I paid 3 décimos (60 €): 10 € is mine, Javier pays back 10 €, and I gave 40 € away.
   const murcia = ticket({ quantity: 3, shares: [
     { personId: ME, amount: 10, paid: false, gift: false },
-    { personId: 'albert', amount: 10, paid: true, gift: false },
-    { personId: 'mama', amount: 10, paid: false, gift: true },
-    { personId: 'papa', amount: 10, paid: false, gift: true },
-    { personId: 'alberto', amount: 10, paid: false, gift: true },
-    { personId: 'yolanda', amount: 10, paid: false, gift: true },
+    { personId: 'javier', amount: 10, paid: true, gift: false },
+    { personId: 'nuria', amount: 10, paid: false, gift: true },
+    { personId: 'carmen', amount: 10, paid: false, gift: true },
+    { personId: 'pablo', amount: 10, paid: false, gift: true },
+    { personId: 'lucia', amount: 10, paid: false, gift: true },
   ] });
   assert.equal(myOwnCost(murcia), 10);
   assert.equal(myGiftsGiven(murcia), 40);
@@ -149,5 +149,5 @@ test('spending separates my own parts from the parts I gave away', () => {
   assert.equal(totals.spent, 50);
   assert.equal(totals.spentOnOwnParts, 10);
   assert.equal(totals.spentOnGifts, 40);
-  assert.equal(totals.owedToMe, 0, 'Albert already paid');
+  assert.equal(totals.owedToMe, 0, 'Javier already paid');
 });
