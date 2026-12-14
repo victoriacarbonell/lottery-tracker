@@ -1,0 +1,111 @@
+# 🎄 Xmas Lottery Tracker
+
+A mobile-first web app to keep track of the tickets I buy for the Spanish Christmas Lottery (*Lotería de Navidad*), and to sort out who owes whom when they are shared.
+
+In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with family, friends or coworkers, and by mid-December it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
+
+> The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
+
+| Tickets | Ticket detail | Edit ticket | Balances |
+|---|---|---|---|
+| ![Ticket list](docs/screenshots/tickets.png) | ![Ticket detail](docs/screenshots/ticket-detail.png) | ![Ticket form](docs/screenshots/ticket-form.png) | ![Balances](docs/screenshots/balances.png) |
+
+## Features
+
+- **Tickets**: number, friendly name ("the one from the hairdresser"), draw (Christmas or *El Niño*), where it was bought, price, notes and photos.
+- **Shared tickets**: pick who takes part and how much each person puts in. The price is split evenly to the cent by default, and any amount can be edited.
+- **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
+- **Totals**: what my share costs, what I paid up front, and what is pending.
+- **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each share.
+- **Countdown** to the draw.
+- **Installable and offline**: it can be added to the home screen and opened without a connection.
+- **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
+
+## ⚠️ Where your data is stored
+
+**All data is stored only in your browser, on your device** (IndexedDB). There is no server and no account: nothing is uploaded anywhere, and nobody else can see it.
+
+This also means that **the data is lost if you**:
+
+- **clear the browser's data** (history, cookies or "website data") for this site,
+- **delete the app from the home screen** (on iPhone, its data goes with it),
+- uninstall or reset the browser, change phone, or restore the phone without a backup.
+
+To avoid losing it:
+
+1. **Don't clear the browser's data for this site** if you want to keep your tickets.
+2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
+3. **Save a backup now and then** (*Resumen → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, use *Restaurar copia*.
+
+Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
+
+## Tech stack and decisions
+
+Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no dependencies.
+
+| Decision | Why |
+|---|---|
+| **No backend** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
+| **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
+| **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
+| **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
+| **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
+| **Schema migration** | `migrateState` upgrades data saved by older versions and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
+| **Pure money logic, unit-tested** | All calculations live in `js/calculations.js`, with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors. |
+
+## Project structure
+
+```
+index.html            Markup and dialogs
+css/styles.css        Styles (light and dark theme, mobile-first)
+js/app.js             Entry point: state, rendering and event wiring
+js/model.js           Data shapes, constants and migration of stored data
+js/calculations.js    Balances, totals, even split and prize estimate (pure functions)
+js/views.js           HTML builders for each screen (all user input is escaped)
+js/ticket-form.js     New / edit ticket dialog
+js/storage.js         IndexedDB persistence
+js/backup.js          Export and import of backups
+js/photos.js          Image compression
+js/dialogs.js         Toasts and confirm/prompt dialogs
+js/countdown.js       Countdown to the draw
+sw.js                 Service worker (offline support)
+manifest.webmanifest  PWA manifest
+tests/                Unit tests
+```
+
+## Running it locally
+
+ES modules and service workers need a web server (opening `index.html` directly will not work):
+
+```bash
+npm start
+```
+
+Then open the URL it prints. Run the tests with:
+
+```bash
+npm test
+```
+
+Requires Node.js 18 or later. There is nothing to install.
+
+## Deploying
+
+Any static host works. On **Vercel**: *Add New → Project* → import the repository → *Deploy*, with no configuration. Then open the URL on your phone and install it:
+
+- **iPhone (Safari):** Share → *Add to Home Screen*.
+- **Android (Chrome):** ⋮ menu → *Install app*.
+
+When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
+
+## Disclaimer
+
+Prize and tax figures are estimates for personal use. Always check your ticket at an official point of sale.
+
+## License
+
+[MIT](LICENSE) © 2026 Victoria Carbonell Sánchez
+
+---
+
+Built with AI assistance (Claude), reviewed and adapted by me.

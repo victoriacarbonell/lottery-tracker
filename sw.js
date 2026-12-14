@@ -1,0 +1,55 @@
+/**
+ * Service worker: lets the installed app open without a connection.
+ * Strategy: network first (so updates arrive), cached copy when offline.
+ * Bump CACHE_NAME whenever the list of files changes.
+ */
+const CACHE_NAME = 'decimos-v2';
+const APP_FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/styles.css',
+  'js/app.js',
+  'js/backup.js',
+  'js/calculations.js',
+  'js/countdown.js',
+  'js/dialogs.js',
+  'js/model.js',
+  'js/photos.js',
+  'js/storage.js',
+  'js/ticket-form.js',
+  'js/utils.js',
+  'js/views.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok && new URL(event.request.url).origin === location.origin) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(event.request, { ignoreSearch: true }).then((cached) => cached ?? caches.match('index.html')),
+      ),
+  );
+});

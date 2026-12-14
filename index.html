@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mis décimos de Navidad</title>
+  <meta name="description" content="Controla tus décimos de lotería de Navidad: quién participa, quién pagó y quién debe a quién.">
+
+  <!-- Installable app (PWA) -->
+  <meta name="theme-color" content="#c4122f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Décimos">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header>
+    <svg class="deco" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="6"/>
+      <circle cx="50" cy="50" r="30" fill="#fff"/>
+      <circle cx="50" cy="50" r="18" fill="#c4122f"/>
+    </svg>
+    <div class="wrap">
+      <h1>Mis décimos de Navidad</h1>
+      <div class="status"><span class="dot" id="sdot"></span><span id="stxt">Cargando…</span></div>
+      <div class="cd" id="cd">
+        <div><b id="cdD">–</b><span>días</span></div>
+        <div><b id="cdH">–</b><span>horas</span></div>
+        <div><b id="cdM">–</b><span>min</span></div>
+        <div><b id="cdS">–</b><span>seg</span></div>
+      </div>
+      <div class="cdmsg" id="cdmsg">Sorteo de Navidad · 22 de diciembre de 2026</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="kpis">
+      <div class="kpi"><small>Te has gastado</small><b id="kSpent">0 €</b></div>
+      <div class="kpi"><small>Te deben</small><b id="kOwed" class="pos">0 €</b></div>
+      <div class="kpi"><small>Debes</small><b id="kOwe" class="neg">0 €</b></div>
+    </div>
+
+    <!-- Tickets -->
+    <section id="s-tickets" class="on">
+      <div class="banner" id="bkBanner" hidden>
+        <span id="bkBannerTxt"></span>
+        <button class="btn sm" id="bkBannerBtn">Guardar copia</button>
+      </div>
+      <div class="bar">
+        <input id="q" type="search" placeholder="Buscar número, nombre, sitio…" aria-label="Buscar">
+        <select id="fdraw" aria-label="Filtrar por sorteo">
+          <option value="">Todos los sorteos</option>
+          <option value="navidad">Navidad</option>
+          <option value="nino">El Niño</option>
+        </select>
+      </div>
+      <div class="list" id="tlist"></div>
+    </section>
+
+    <!-- People -->
+    <section id="s-people">
+      <h2>Personas</h2>
+      <p class="hint">Solo existen en tu móvil. Crea a la gente con la que compartes décimos.</p>
+      <form id="pform" class="bar" style="margin-top:12px">
+        <input id="pname" placeholder="Nombre (p. ej. Mamá, Lucía, Trabajo)" aria-label="Nombre de la persona" autocomplete="off">
+        <button class="btn">Añadir</button>
+      </form>
+      <div id="plist"></div>
+    </section>
+
+    <!-- Balances -->
+    <section id="s-money">
+      <h2>Cuentas</h2>
+      <div id="mlist"></div>
+    </section>
+
+    <!-- Summary and backups -->
+    <section id="s-more">
+      <h2>Resumen y copia de seguridad</h2>
+      <div class="card" id="summary"></div>
+      <div class="card">
+        <h3>Premios por décimo (Navidad)</h3>
+        <div id="prizes"></div>
+        <p class="hint">Los premios de más de 40.000 € por décimo pagan un 20 % sobre lo que exceda. El cálculo de la app es aproximado: compruébalo siempre en un punto de venta oficial.</p>
+      </div>
+      <div class="card">
+        <h3>Copia de seguridad</h3>
+        <p class="hint">Tus datos están solo en este móvil. Si borras la app, cambias de móvil o lo restauras, se pierden: guarda una copia de vez en cuando (en Archivos, Drive o mándatela por WhatsApp).</p>
+        <p class="hint" id="bklast"></p>
+        <div class="foot start">
+          <button class="btn" id="bkDown">Guardar copia</button>
+          <button class="btn sec" id="bkCopy">Copiar copia</button>
+          <label class="btn sec">Restaurar copia<input type="file" id="bkIn" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="hint">La copia incluye las fotos, así que puede ocupar bastante.</p>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Añadir décimo">+</button>
+
+  <nav>
+    <button data-section="tickets" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg>
+      Décimos
+    </button>
+    <button data-section="people">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.5 4.5 4"/></svg>
+      Personas
+    </button>
+    <button data-section="money">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+      Cuentas
+    </button>
+    <button data-section="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>
+      Resumen
+    </button>
+  </nav>
+
+  <!-- New / edit ticket -->
+  <dialog id="dEdit">
+    <form id="eform">
+      <div class="dh"><h2 id="eTitle">Nuevo décimo</h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
+      <div class="db">
+        <label for="eName">Nombre para reconocerlo</label>
+        <input id="eName" placeholder="Décimo de la peluquería" required>
+
+        <div class="row2">
+          <div>
+            <label for="eNum">Número</label>
+            <input id="eNum" inputmode="numeric" maxlength="5" placeholder="00000" pattern="[0-9]{5}" title="5 cifras">
+          </div>
+          <div>
+            <label for="eDraw">Sorteo</label>
+            <select id="eDraw"><option value="navidad">Navidad</option><option value="nino">El Niño</option></select>
+          </div>
+        </div>
+
+        <label for="ePlace">¿Dónde se compró?</label>
+        <input id="ePlace" placeholder="Administración nº 3, bar, trabajo…">
+
+        <div class="row2">
+          <div>
+            <label for="ePrice">Precio del décimo (€)</label>
+            <input id="ePrice" type="number" step="0.01" min="0" value="20" inputmode="decimal">
+          </div>
+          <div>
+            <label for="ePayer">¿Quién lo pagó?</label>
+            <select id="ePayer"></select>
+          </div>
+        </div>
+
+        <label>¿Quién participa y cuánto pone?</label>
+        <div class="shares" id="eShares"></div>
+        <div class="chips">
+          <button type="button" class="btn sec sm" id="eEqual">Repartir a partes iguales</button>
+          <button type="button" class="btn sec sm" id="eAddP">+ Nueva persona</button>
+        </div>
+        <p class="hint" id="eSumHint"></p>
+
+        <label for="eNotes">Notas</label>
+        <textarea id="eNotes" placeholder="Ej.: mi tía tiene el mismo número en otro billete"></textarea>
+
+        <label>Fotos del billete</label>
+        <div class="photos" id="ePhotos"></div>
+
+        <label for="ePrize">Premio por décimo tras el sorteo (€)</label>
+        <input id="ePrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Déjalo vacío hasta el sorteo">
+        <div class="chips" id="ePrizeChips"></div>
+
+        <div class="foot">
+          <button type="button" class="btn danger" id="eDel">Borrar décimo</button>
+          <button class="btn" id="eSave">Guardar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ticket detail -->
+  <dialog id="dView">
+    <div class="dh"><h2 id="vTitle"></h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
+    <div class="db view" id="vBody"></div>
+  </dialog>
+
+  <!-- Confirm / prompt -->
+  <dialog id="dAsk" class="small">
+    <div class="db">
+      <p id="askTxt" style="font-weight:600;white-space:pre-wrap"></p>
+      <input id="askIn" hidden aria-label="Respuesta">
+      <div class="foot">
+        <button class="btn sec" id="askNo">Cancelar</button>
+        <button class="btn" id="askYes">Aceptar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="lb" id="lb"><button aria-label="Cerrar foto">✕</button><img alt="Foto del billete"></div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

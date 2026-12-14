@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ME, migrateState } from '../js/model.js';
+import {
+  splitEvenly, myShare, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
+} from '../js/calculations.js';
+
+const ticket = (overrides = {}) => ({
+  name: 'Test', number: '12345', draw: 'navidad', place: '', price: 20, paidBy: ME,
+  shares: [{ personId: ME, amount: 20, paid: false }], notes: '', prize: 0, createdAt: 0,
+  ...overrides,
+});
+
+test('splitEvenly keeps every cent', () => {
+  assert.deepEqual(splitEvenly(20, 3), [6.67, 6.67, 6.66]);
+  assert.deepEqual(splitEvenly(20, 2), [10, 10]);
+  assert.deepEqual(splitEvenly(20, 0), []);
+  assert.equal(splitEvenly(10, 7).reduce((a, b) => a + b, 0).toFixed(2), '10.00');
+});
+
+test('someone owes me their share when I paid', () => {
+  const t = ticket({ shares: [{ personId: ME, amount: 10, paid: false }, { personId: 'ana', amount: 10, paid: false }] });
+  const balances = computeBalances([t]);
+  assert.equal(balances.ana.owedToMe, 10);
+  assert.equal(netBalance(balances.ana), 10);
+  assert.equal(myShare(t), 10);
+});
+
+test('I owe my share when someone else paid', () => {
+  const t = ticket({ paidBy: 'ana', shares: [{ personId: ME, amount: 5, paid: false }, { personId: 'ana', amount: 15, paid: false }] });
+  assert.equal(netBalance(computeBalances([t]).ana), -5);
+});
+
+test('debts between two other people are ignored', () => {
+  const t = ticket({ paidBy: 'ana', shares: [{ personId: 'ana', amount: 10, paid: false }, { personId: 'luis', amount: 10, paid: false }] });
+  assert.deepEqual(computeBalances([t]), {});
+});
+
+test('debts in both directions with the same person cancel out', () => {
+  const iPaid = ticket({ shares: [{ personId: ME, amount: 10, paid: false }, { personId: 'ana', amount: 10, paid: false }] });
+  const anaPaid = ticket({ paidBy: 'ana', shares: [{ personId: ME, amount: 4, paid: false }, { personId: 'ana', amount: 16, paid: false }] });
+  const totals = computeTotals([iPaid, anaPaid]);
+  assert.equal(totals.owedToMe, 6);
+  assert.equal(totals.iOwe, 0);
+  assert.equal(totals.spent, 14);
+  assert.equal(totals.advanced, 20);
+});
+
+test('settleWith marks only debts with that person as paid', () => {
+  const t = ticket({ shares: [
+    { personId: ME, amount: 10, paid: false },
+    { personId: 'ana', amount: 5, paid: false },
+    { personId: 'luis', amount: 5, paid: false },
+  ] });
+  const settled = settleWith(t, 'ana');
+  assert.equal(settled.shares[1].paid, true);
+  assert.equal(settled.shares[2].paid, false);
+  assert.equal(settleWith(settled, 'ana'), null, 'nothing left to settle');
+  assert.equal(t.shares[1].paid, false, 'original ticket is not mutated');
+});
+
+test('net prize applies 20% tax above the 40,000 € allowance, shared proportionally', () => {
+  assert.equal(estimateNetPrize(ticket({ prize: 400000 })), 328000);
+  const half = ticket({ prize: 400000, shares: [{ personId: ME, amount: 10, paid: false }, { personId: 'ana', amount: 10, paid: false }] });
+  assert.equal(estimateNetPrize(half), 164000);
+  assert.equal(estimateNetPrize(ticket({ prize: 100 })), 100, 'small prizes are tax-free');
+  assert.equal(estimateNetPrize(ticket({ prize: 0 })), 0);
+});
+
+test('migrateState upgrades data saved by the first version', () => {
+  const legacy = {
+    people: { ana: { name: 'Ana', at: 1 } },
+    tickets: { t1: { name: 'Bar', num: '00001', price: 20, payer: 'me', shares: [{ p: 'me', a: 10, ok: false }, { p: 'ana', a: 10, ok: true }], at: 2 } },
+    photos: { f1: { t: 't1', d: 'data:image/jpeg;base64,AAAA', at: 3 }, bad: { t: 't1', d: 'javascript:alert(1)' } },
+  };
+  const state = migrateState(legacy);
+  assert.equal(state.tickets.t1.number, '00001');
+  assert.equal(state.tickets.t1.paidBy, ME);
+  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', amount: 10, paid: true });
+  assert.equal(state.photos.f1.ticketId, 't1');
+  assert.equal(state.photos.bad, undefined, 'non-image data is dropped');
+  assert.deepEqual(migrateState(null), { people: {}, tickets: {}, photos: {} });
+});
