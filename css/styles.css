@@ -19,6 +19,13 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
+
+/* iOS bug: in an installed app with a translucent status bar, fixed elements at the
+   bottom are lifted by the height of the status bar. Making the page that much taller
+   puts the bottom bar back against the edge of the screen. */
+@media (display-mode: standalone) {
+  html { min-height: calc(100% + env(safe-area-inset-top)); }
+}
 [hidden] { display: none !important; }
 
 body {
@@ -198,6 +205,14 @@ nav {
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
+}
+/* Fills any gap between the bar and the bottom edge of the screen (see the iOS fix below). */
+nav::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 120px;
+  background: var(--card);
 }
 nav button {
   display: flex;

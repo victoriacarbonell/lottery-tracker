@@ -4,6 +4,8 @@ A mobile-first web app to keep track of the tickets I buy for the Spanish Christ
 
 In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with family, friends or coworkers, and by mid-December it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
 
+**Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
+
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
 | Tickets | Ticket detail | Edit ticket | Balances |
