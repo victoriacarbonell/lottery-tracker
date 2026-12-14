@@ -19,7 +19,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 - **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
 - **Gifted parts** 🎁: mark a part as a gift when the payer gave it away. It still counts for the prize, but it costs its holder nothing and is never owed back.
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
-- **Totals**: what my share costs, what I paid up front, and what is pending.
+- **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending.
 - **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each share.
 - **Countdown** to the draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.

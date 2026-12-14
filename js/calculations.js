@@ -30,14 +30,18 @@ const isGiftTo = (ticket, share) => share.gift && share.personId !== ticket.paid
  * Money the owner is out of pocket for one ticket: their own part (unless it was
  * a gift to them) plus any parts they paid for and gave away to others.
  */
-export function myCost(ticket) {
-  return roundCents(
-    ticket.shares.reduce((total, s) => {
-      if (s.personId === ME) return total + (isGiftTo(ticket, s) ? 0 : s.amount);
-      if (ticket.paidBy === ME && isGiftTo(ticket, s)) return total + s.amount;
-      return total;
-    }, 0),
-  );
+export const myCost = (ticket) => roundCents(myOwnCost(ticket) + myGiftsGiven(ticket));
+
+/** What the owner pays for their own part (nothing if it was a gift to them). */
+export function myOwnCost(ticket) {
+  const mine = ticket.shares.find((s) => s.personId === ME);
+  return mine && !isGiftTo(ticket, mine) ? mine.amount : 0;
+}
+
+/** What the owner paid for parts they gave away to other people. */
+export function myGiftsGiven(ticket) {
+  if (ticket.paidBy !== ME) return 0;
+  return roundCents(sum(ticket.shares.filter((s) => s.personId !== ME && s.gift).map((s) => s.amount)));
 }
 
 /**
@@ -114,6 +118,8 @@ export function computeTotals(tickets) {
   }
   return {
     spent: roundCents(sum(tickets.map(myCost))),
+    spentOnOwnParts: roundCents(sum(tickets.map(myOwnCost))),
+    spentOnGifts: roundCents(sum(tickets.map(myGiftsGiven))),
     advanced: roundCents(sum(tickets.filter((t) => t.paidBy === ME).map(ticketTotal))),
     owedToMe: roundCents(owedToMe),
     iOwe: roundCents(iOwe),

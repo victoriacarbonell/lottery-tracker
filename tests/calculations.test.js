@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState } from '../js/model.js';
 import {
-  splitEvenly, ticketTotal, myShare, myCost, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
+  splitEvenly, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
 } from '../js/calculations.js';
 
 const ticket = (overrides = {}) => ({
@@ -130,4 +130,24 @@ test('buying two décimos for myself costs and wins double', () => {
 
 test('old entries without quantity count as one décimo', () => {
   assert.equal(migrateState({ tickets: { t: { price: 20 } } }).tickets.t.quantity, 1);
+});
+
+test('spending separates my own parts from the parts I gave away', () => {
+  // I paid 3 décimos (60 €): 10 € is mine, Albert pays back 10 €, and I gave 40 € away.
+  const murcia = ticket({ quantity: 3, shares: [
+    { personId: ME, amount: 10, paid: false, gift: false },
+    { personId: 'albert', amount: 10, paid: true, gift: false },
+    { personId: 'mama', amount: 10, paid: false, gift: true },
+    { personId: 'papa', amount: 10, paid: false, gift: true },
+    { personId: 'alberto', amount: 10, paid: false, gift: true },
+    { personId: 'yolanda', amount: 10, paid: false, gift: true },
+  ] });
+  assert.equal(myOwnCost(murcia), 10);
+  assert.equal(myGiftsGiven(murcia), 40);
+  assert.equal(myCost(murcia), 50);
+  const totals = computeTotals([murcia]);
+  assert.equal(totals.spent, 50);
+  assert.equal(totals.spentOnOwnParts, 10);
+  assert.equal(totals.spentOnGifts, 40);
+  assert.equal(totals.owedToMe, 0, 'Albert already paid');
 });
