@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title">
+  <title id="title">Xmas Lottery Tracker: my Christmas lottery tickets, who paid and who owes, on my phone</title>
+  <style>
+    @keyframes fall { from { transform: translateY(0); } to { transform: translateY(390px); } }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(-7deg); } 50% { transform: translateY(-10px) rotate(-5deg); } }
+    @keyframes floatBack { 0%, 100% { transform: translateY(0) rotate(9deg); } 50% { transform: translateY(8px) rotate(10deg); } }
+    @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(calc(var(--s) * .6)); } 50% { opacity: 1; transform: scale(var(--s)); } }
+    @keyframes shine { from { transform: translateX(-260px) skewX(-20deg); } 60%, to { transform: translateX(420px) skewX(-20deg); } }
+    .snow { animation: fall linear infinite; }
+    .front { transform-box: fill-box; transform-origin: center; animation: float 6s ease-in-out infinite; }
+    .back { transform-box: fill-box; transform-origin: center; animation: floatBack 7s ease-in-out infinite; }
+    .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.8s ease-in-out infinite; }
+    .shine { animation: shine 5s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .snow, .front, .back, .spark, .shine { animation: none; } .snow, .shine { display: none; } .front { transform: rotate(-7deg); } .back { transform: rotate(9deg); } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7d0a1d"/><stop offset=".55" stop-color="#c4122f"/><stop offset="1" stop-color="#e2384f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".8" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f5d06a" stop-opacity=".35"/><stop offset="1" stop-color="#f5d06a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe39a"/><stop offset="1" stop-color="#e8b21c"/></linearGradient>
+    <linearGradient id="shineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="spark" d="M0-12C1.5-3 3-1.5 12 0 3 1.5 1.5 3 0 12-1.5 3-3 1.5-12 0-3-1.5-1.5-3 0-12Z" fill="#fbe39a"/>
+    <clipPath id="ticketClip"><rect x="0" y="0" width="360" height="190" rx="16"/></clipPath>
+    <clipPath id="card"><rect width="1280" height="360" rx="28"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1280" height="360" fill="url(#bg)"/>
+    <rect width="1280" height="360" fill="url(#glow)"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".09">
+      <circle cx="1130" cy="40" r="150" stroke-width="34"/>
+      <circle cx="1130" cy="40" r="75" stroke-width="30"/>
+      <circle cx="90" cy="380" r="110" stroke-width="26"/>
+    </g>
+    <circle class="snow" cx="673" cy="-10" r="3.1" fill="#fff" opacity="0.62" style="animation-duration:9.8s;animation-delay:-0.7s"/><circle class="snow" cx="202" cy="-10" r="1.9" fill="#fff" opacity="0.27" style="animation-duration:7.4s;animation-delay:-7.1s"/><circle class="snow" cx="898" cy="-10" r="2.0" fill="#fff" opacity="0.28" style="animation-duration:8.7s;animation-delay:-7.7s"/><circle class="snow" cx="1168" cy="-10" r="1.4" fill="#fff" opacity="0.68" style="animation-duration:8.6s;animation-delay:-8.8s"/><circle class="snow" cx="1191" cy="-10" r="2.4" fill="#fff" opacity="0.5" style="animation-duration:7.3s;animation-delay:-3.1s"/><circle class="snow" cx="282" cy="-10" r="1.8" fill="#fff" opacity="0.39" style="animation-duration:8.0s;animation-delay:-1.6s"/><circle class="snow" cx="380" cy="-10" r="1.4" fill="#fff" opacity="0.29" style="animation-duration:11.0s;animation-delay:-2.6s"/><circle class="snow" cx="138" cy="-10" r="2.3" fill="#fff" opacity="0.49" style="animation-duration:11.3s;animation-delay:-6.9s"/><circle class="snow" cx="653" cy="-10" r="2.1" fill="#fff" opacity="0.36" style="animation-duration:13.5s;animation-delay:-5.1s"/><circle class="snow" cx="378" cy="-10" r="2.6" fill="#fff" opacity="0.49" style="animation-duration:8.7s;animation-delay:-8.0s"/><circle class="snow" cx="713" cy="-10" r="2.7" fill="#fff" opacity="0.3" style="animation-duration:9.0s;animation-delay:-13.7s"/><circle class="snow" cx="866" cy="-10" r="1.5" fill="#fff" opacity="0.44" style="animation-duration:9.4s;animation-delay:-13.1s"/><circle class="snow" cx="168" cy="-10" r="2.7" fill="#fff" opacity="0.39" style="animation-duration:11.0s;animation-delay:-12.3s"/><circle class="snow" cx="727" cy="-10" r="2.4" fill="#fff" opacity="0.63" style="animation-duration:11.1s;animation-delay:-6.4s"/><circle class="snow" cx="562" cy="-10" r="2.1" fill="#fff" opacity="0.57" style="animation-duration:11.6s;animation-delay:-0.8s"/><circle class="snow" cx="1193" cy="-10" r="3.2" fill="#fff" opacity="0.42" style="animation-duration:12.8s;animation-delay:-4.0s"/><circle class="snow" cx="720" cy="-10" r="1.2" fill="#fff" opacity="0.3" style="animation-duration:10.2s;animation-delay:-2.4s"/><circle class="snow" cx="130" cy="-10" r="1.6" fill="#fff" opacity="0.43" style="animation-duration:9.0s;animation-delay:-10.3s"/><circle class="snow" cx="1026" cy="-10" r="1.4" fill="#fff" opacity="0.65" style="animation-duration:10.1s;animation-delay:-7.7s"/><circle class="snow" cx="891" cy="-10" r="2.9" fill="#fff" opacity="0.41" style="animation-duration:8.9s;animation-delay:-5.8s"/><circle class="snow" cx="789" cy="-10" r="3.1" fill="#fff" opacity="0.35" style="animation-duration:8.1s;animation-delay:-2.5s"/><circle class="snow" cx="487" cy="-10" r="1.2" fill="#fff" opacity="0.38" style="animation-duration:12.8s;animation-delay:-2.6s"/><circle class="snow" cx="308" cy="-10" r="2.0" fill="#fff" opacity="0.68" style="animation-duration:9.6s;animation-delay:-7.9s"/><circle class="snow" cx="1065" cy="-10" r="3.1" fill="#fff" opacity="0.46" style="animation-duration:11.6s;animation-delay:-10.4s"/><circle class="snow" cx="1155" cy="-10" r="2.0" fill="#fff" opacity="0.54" style="animation-duration:9.8s;animation-delay:-1.4s"/><circle class="snow" cx="137" cy="-10" r="1.6" fill="#fff" opacity="0.3" style="animation-duration:13.9s;animation-delay:-6.2s"/><circle class="snow" cx="1240" cy="-10" r="1.3" fill="#fff" opacity="0.3" style="animation-duration:7.0s;animation-delay:-2.1s"/><circle class="snow" cx="754" cy="-10" r="2.4" fill="#fff" opacity="0.42" style="animation-duration:7.5s;animation-delay:-2.9s"/><circle class="snow" cx="526" cy="-10" r="3.1" fill="#fff" opacity="0.3" style="animation-duration:11.2s;animation-delay:-6.6s"/><circle class="snow" cx="1009" cy="-10" r="3.2" fill="#fff" opacity="0.29" style="animation-duration:10.3s;animation-delay:-6.8s"/><circle class="snow" cx="219" cy="-10" r="2.7" fill="#fff" opacity="0.56" style="animation-duration:12.2s;animation-delay:-6.7s"/><circle class="snow" cx="1067" cy="-10" r="1.2" fill="#fff" opacity="0.32" style="animation-duration:13.7s;animation-delay:-7.4s"/><circle class="snow" cx="1122" cy="-10" r="3.0" fill="#fff" opacity="0.54" style="animation-duration:12.3s;animation-delay:-4.2s"/><circle class="snow" cx="196" cy="-10" r="2.6" fill="#fff" opacity="0.33" style="animation-duration:8.8s;animation-delay:-5.1s"/><circle class="snow" cx="466" cy="-10" r="2.3" fill="#fff" opacity="0.35" style="animation-duration:12.5s;animation-delay:-4.6s"/><circle class="snow" cx="409" cy="-10" r="2.8" fill="#fff" opacity="0.35" style="animation-duration:12.7s;animation-delay:-10.4s"/><circle class="snow" cx="1070" cy="-10" r="2.2" fill="#fff" opacity="0.61" style="animation-duration:12.1s;animation-delay:-13.9s"/><circle class="snow" cx="977" cy="-10" r="1.7" fill="#fff" opacity="0.45" style="animation-duration:11.8s;animation-delay:-13.4s"/>
+
+    <!-- Back ticket -->
+    <g transform="translate(860 70)"><g class="back">
+      <rect width="300" height="160" rx="14" fill="#f4e7d4" opacity=".55"/>
+    </g></g>
+
+    <!-- Front ticket: a décimo -->
+    <g transform="translate(790 95)"><g class="front">
+      <g>
+        <rect x="6" y="10" width="360" height="190" rx="16" fill="#000" opacity=".18"/>
+        <rect width="360" height="190" rx="16" fill="#fbf7f0"/>
+        <g clip-path="url(#ticketClip)">
+          <rect width="360" height="44" fill="url(#gold)"/>
+          <rect class="shine" x="0" y="0" width="120" height="190" fill="url(#shineGrad)"/>
+        </g>
+        <text x="20" y="29" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="3" fill="#7d0a1d">LOTERÍA DE NAVIDAD</text>
+        <text x="340" y="29" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#7d0a1d">20 €</text>
+        <line x1="268" y1="56" x2="268" y2="176" stroke="#c4122f" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>
+        <text x="138" y="128" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" letter-spacing="3" fill="#c4122f">04711</text>
+        <text x="138" y="162" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="2" fill="#8a7a6e">DÉCIMO · 22 DIC</text>
+        <circle cx="314" cy="116" r="28" fill="url(#gold)"/>
+        <text x="314" y="126" text-anchor="middle" font-size="28">🍀</text>
+      </g>
+    </g></g>
+
+    <g transform="translate(640 70)"><use href="#spark" class="spark" style="--s:1.0;animation-delay:0s"/></g><g transform="translate(1220 60)"><use href="#spark" class="spark" style="--s:0.8;animation-delay:-0.7s"/></g><g transform="translate(700 328)"><use href="#spark" class="spark" style="--s:0.7;animation-delay:-1.4s"/></g><g transform="translate(1010 40)"><use href="#spark" class="spark" style="--s:0.9;animation-delay:-2.1s"/></g><g transform="translate(1240 300)"><use href="#spark" class="spark" style="--s:0.8;animation-delay:-0.3s"/></g><g transform="translate(590 250)"><use href="#spark" class="spark" style="--s:0.6;animation-delay:-1.8s"/></g>
+
+    <!-- Text -->
+    <text x="72" y="104" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4" fill="#fbe39a">MIS DÉCIMOS DE NAVIDAD</text>
+    <text x="70" y="176" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#fff">Xmas Lottery</text>
+    <text x="70" y="244" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#fff">Tracker <tspan font-size="54">🎄</tspan></text>
+    <text x="72" y="292" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#fff" fill-opacity=".88">Who paid, who owes, and the countdown to the draw.</text>
+    <text x="72" y="322" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#fff" fill-opacity=".65">Installable PWA · works offline · no account, no server</text>
+  </g>
+</svg>

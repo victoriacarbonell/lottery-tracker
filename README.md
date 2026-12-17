@@ -1,12 +1,19 @@
-# 🎄 Xmas Lottery Tracker
+<h1 align="center">
+  <img src="docs/assets/banner.svg" alt="Xmas Lottery Tracker: my Christmas lottery tickets, who paid and who owes, on my phone" width="100%">
+</h1>
+
+<p align="center">
+  <a href="https://xmas-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
+  <img src="https://img.shields.io/badge/PWA-offline-c4122f" alt="Installable PWA that works offline">
+  <img src="https://img.shields.io/badge/dependencies-0-e8b21c" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
+</p>
 
 A mobile-first web app to keep track of the tickets I buy for the Spanish Christmas Lottery (*Lotería de Navidad*), and to sort out who owes whom when they are shared.
 
 In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with family, friends or coworkers, and by mid-December it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
 
 **Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
-
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
 
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
