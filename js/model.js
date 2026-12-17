@@ -37,7 +37,12 @@
  *
  * @typedef {{ ticketId: string, dataUrl: string, createdAt: number }} Photo
  *
- * @typedef {{ people: Object<string, Person>, tickets: Object<string, Ticket>, photos: Object<string, Photo> }} AppState
+ * @typedef {{ name: string, members: string[], createdAt: number }} Group
+ *   A saved set of people, such as "Familia", to tick all of them at once in a ticket.
+ *   members: person ids (never ME).
+ *
+ * @typedef {{ people: Object<string, Person>, tickets: Object<string, Ticket>, photos: Object<string, Photo>,
+ *   groups: Object<string, Group> }} AppState
  */
 
 import { splitByWeights } from './calculations.js';
@@ -83,7 +88,20 @@ export function pickColour(people) {
   return options[Math.floor(Math.random() * options.length)];
 }
 
-export const emptyState = () => ({ people: {}, tickets: {}, photos: {} });
+/**
+ * How the money of a ticket goes, as the form shows it:
+ *   'parts'  – each person pays for their own part;
+ *   'gift'   – whoever paid gives it: nobody else puts anything in;
+ *   'custom' – each person puts in what was agreed, and whoever paid covers the rest.
+ * A gift is stored as customPayment with everyone else putting in 0 €.
+ */
+export function payModeOf(ticket) {
+  const others = ticket.shares.filter((s) => s.personId !== ticket.paidBy);
+  if (!ticket.customPayment || !others.length) return 'parts';
+  return others.every((s) => !(s.contribution > 0)) ? 'gift' : 'custom';
+}
+
+export const emptyState = () => ({ people: {}, tickets: {}, photos: {}, groups: {} });
 
 /**
  * Turns whatever was stored (or imported from a backup) into a clean AppState.
@@ -118,6 +136,16 @@ export function migrateState(raw) {
       ticketId: String(photo.ticketId ?? photo.t ?? ''),
       dataUrl,
       createdAt: Number(photo.createdAt ?? photo.at) || 0,
+    };
+  }
+
+  // Groups only keep people that still exist, each one once.
+  for (const [id, group] of Object.entries(raw.groups ?? {})) {
+    const members = Array.isArray(group?.members) ? group.members.map(String) : [];
+    state.groups[id] = {
+      name: String(group?.name ?? ''),
+      members: [...new Set(members)].filter((personId) => state.people[personId]),
+      createdAt: Number(group?.createdAt) || 0,
     };
   }
 

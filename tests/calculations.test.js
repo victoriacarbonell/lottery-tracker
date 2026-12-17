@@ -158,7 +158,7 @@ test('migrateState upgrades data saved by the first version', () => {
   assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', parts: 0.5, paid: true }, '10 € of a 20 € décimo is half of it');
   assert.equal(state.photos.f1.ticketId, 't1');
   assert.equal(state.photos.bad, undefined, 'non-image data is dropped');
-  assert.deepEqual(migrateState(null), { people: {}, tickets: {}, photos: {} });
+  assert.deepEqual(migrateState(null), { people: {}, tickets: {}, photos: {}, groups: {} });
   assert.equal(migrateState({ tickets: { t: { price: 20 } } }).tickets.t.quantity, 1, 'no quantity means one décimo');
 });
 

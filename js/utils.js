@@ -83,6 +83,44 @@ export const formatDate = (timestamp) => new Date(timestamp).toLocaleDateString(
 
 export const plural = (n, singular, pluralForm = singular + 's') => (n === 1 ? singular : pluralForm);
 
+/**
+ * Reads a list of names typed or pasted one per line (or separated by commas), for
+ * example copied from a WhatsApp group. Drops bullets and numbering ("- Ana", "2. Luis"),
+ * blank lines and repeated names.
+ * @returns {string[]}
+ */
+export function parseNames(text) {
+  const seen = new Set();
+  const names = [];
+  for (const piece of String(text ?? '').split(/[\n,;]+/)) {
+    const name = piece.replace(/^[\s\-–•*·]+/, '').replace(/^\d+\s*[.)-]\s*/, '').trim().replace(/\s+/g, ' ');
+    const key = sameName(name);
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+/** Key to compare names without minding capitals or accents: "Lucía" and "lucia" are the same. */
+export const sameName = (name) =>
+  String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+/**
+ * Ticks or unticks a whole group at once: if all of its members are ticked, they are
+ * unticked; otherwise all of them are ticked. Returns a new set; ids not in `available` are ignored.
+ */
+export function toggleGroup(ticked, members, available) {
+  const result = new Set(ticked);
+  const inList = members.filter((id) => available.includes(id));
+  const allTicked = inList.length > 0 && inList.every((id) => result.has(id));
+  for (const id of inList) {
+    if (allTicked) result.delete(id);
+    else result.add(id);
+  }
+  return result;
+}
+
 export function newId() {
   const raw = crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
   return raw.replace(/[^a-z0-9-]/gi, '');

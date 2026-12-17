@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ME, migrateState, payModeOf } from '../js/model.js';
+import { parseNames, sameName, toggleGroup } from '../js/utils.js';
+import { describeTicket as describeRaw, listJoin } from '../js/describe.js';
+
+/** Euro amounts use a no-break space before €; plain spaces read better in the tests. */
+const describeTicket = (...args) => describeRaw(...args).map((line) => line.replace(/\u00a0/g, ' '));
+
+const share = (personId, parts = 1, extra = {}) => ({ personId, parts, paid: false, ...extra });
+const ticket = (overrides = {}) => ({ price: 20, quantity: 1, paidBy: ME, customPayment: false, shares: [share(ME)], ...overrides });
+
+test('a pasted list of names is cleaned up', () => {
+  assert.deepEqual(parseNames('- Lucía\n2. Carmen, Javier; lucia\n\n   Nuria   Pérez \n• Pablo'), ['Lucía', 'Carmen', 'Javier', 'Nuria Pérez', 'Pablo']);
+  assert.deepEqual(parseNames('   \n , '), []);
+  assert.equal(sameName('  José '), sameName('jose'));
+});
+
+test('a group ticks all its members, or unticks them if they were all ticked', () => {
+  const all = ['me', 'a', 'b', 'c'];
+  assert.deepEqual([...toggleGroup(new Set(['me']), ['a', 'b'], all)].sort(), ['a', 'b', 'me']);
+  assert.deepEqual([...toggleGroup(new Set(['me', 'a', 'b']), ['a', 'b'], all)], ['me']);
+  assert.deepEqual([...toggleGroup(new Set(), ['a', 'gone'], all)], ['a'], 'people no longer there are ignored');
+});
+
+test('groups survive a reload and forget deleted people', () => {
+  const state = migrateState({
+    people: { a: { name: 'Lucía' }, b: { name: 'Carmen' } },
+    groups: { g: { name: 'Familia', members: ['a', 'b', 'b', 'deleted'], createdAt: 5 } },
+  });
+  assert.deepEqual(state.groups.g, { name: 'Familia', members: ['a', 'b'], createdAt: 5 });
+  assert.deepEqual(migrateState({ people: {} }).groups, {});
+});
+
+test('the pay mode is worked out from the saved ticket', () => {
+  assert.equal(payModeOf(ticket()), 'parts');
+  assert.equal(payModeOf(ticket({ customPayment: true, shares: [share('a', 1, { contribution: 0 })] })), 'gift');
+  assert.equal(payModeOf(ticket({ customPayment: true, shares: [share(ME, 0.5), share('a', 0.5, { contribution: 5 })] })), 'custom');
+  assert.equal(payModeOf(ticket({ customPayment: true, shares: [share(ME)] })), 'parts', 'nobody else: nothing to choose');
+});
+
+test('names are listed the Spanish way', () => {
+  assert.equal(listJoin(['tú']), 'tú');
+  assert.equal(listJoin(['tú', 'Carmen']), 'tú y Carmen');
+  assert.equal(listJoin(['tú', 'Carmen', 'Javier']), 'tú, Carmen y Javier');
+});
+
+/* The grandmother's five décimos, as in the request that led to the assistant. */
+const people = { hijo: { name: 'Pablo' } };
+for (let i = 1; i <= 25; i++) people[`p${i}`] = { name: `Persona ${i}` };
+const state = { people };
+
+test('summary: a décimo just for me', () => {
+  assert.deepEqual(describeTicket(state, ticket()), [
+    'Cuesta 20,00 € y lo pagas tú.',
+    'Es entero para ti.',
+    'Si toca, el premio es para ti.',
+  ]);
+});
+
+test('summary: shared between 26, each paying their part', () => {
+  const others = Object.keys(people).filter((id) => id !== 'hijo');
+  const lines = describeTicket(state, ticket({ shares: [share(ME, 1 / 26), ...others.map((id) => share(id, 1 / 26))] }));
+  assert.equal(lines[1], 'Lo jugáis 26 personas (tú y 25 más): cada persona lleva 1/26 de décimo.');
+  assert.equal(lines[2], 'Los otros 25 te tienen que devolver entre 0,76 € y 0,77 € cada uno (19,23 € en total).');
+  assert.equal(lines[3], 'Al final, a ti te cuesta 0,77 €.');
+  assert.equal(lines[4], 'Si toca, el premio se reparte a partes iguales.');
+});
+
+test('summary: a décimo given to a son', () => {
+  const lines = describeTicket(state, ticket({ customPayment: true, shares: [share('hijo', 1, { contribution: 0 })] }));
+  assert.deepEqual(lines, [
+    'Cuesta 20,00 € y lo pagas tú.',
+    'Es entero para Pablo.',
+    'Es un regalo tuyo: Pablo no te tiene que devolver nada.',
+    'Al final, a ti te cuesta 20,00 €.',
+    'Si toca, el premio es para Pablo.',
+  ]);
+});
+
+test('summary: someone else paid', () => {
+  assert.equal(describeTicket(state, ticket({ paidBy: 'hijo', shares: [share(ME, 0.5), share('hijo', 0.5)] }))[2], 'Tú le tienes que devolver 10,00 € a Pablo.');
+  assert.equal(describeTicket(state, ticket({ paidBy: 'hijo', customPayment: true, shares: [share(ME, 1, { contribution: 0 })] }))[2], 'Te lo regala Pablo: no le debes nada.');
+  assert.equal(describeTicket(state, ticket({ shares: [] }))[1], 'Todavía no has marcado a nadie que lo juegue.');
+});

@@ -3,7 +3,7 @@
  */
 import { emptyState, migrateState, pickColour } from './model.js';
 import { computeTotals, settleWith } from './calculations.js';
-import { $, $$, formatEuro, newId } from './utils.js';
+import { $, $$, formatEuro, newId, sameName, plural } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
@@ -12,6 +12,8 @@ import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
 import { createTour } from './tour.js';
+import { createAssistant } from './assistant.js';
+import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
 
 const BACKUP_REMINDER_DAYS = 7;
@@ -33,10 +35,66 @@ function commit(mutate) {
   scheduleSave();
 }
 
-function addPerson(name) {
-  const id = newId();
-  commit((s) => (s.people[id] = { name, createdAt: Date.now(), colour: pickColour(s.people) }));
-  return id;
+/**
+ * Adds people by name and returns their ids, in the same order. Someone whose name is
+ * already there (without minding capitals or accents) is not added twice: their id is used.
+ */
+function addPeople(names) {
+  const ids = [];
+  let added = 0;
+  commit((s) => {
+    for (const name of names) {
+      const existing = Object.entries(s.people).find(([, p]) => sameName(p.name) === sameName(name));
+      if (existing) {
+        ids.push(existing[0]);
+        continue;
+      }
+      const id = newId();
+      s.people[id] = { name, createdAt: Date.now(), colour: pickColour(s.people) };
+      ids.push(id);
+      added += 1;
+    }
+  });
+  return { ids, added };
+}
+
+/** Saves a group; a new one with the name of an existing group adds to that group instead. */
+function saveGroup(groupId, { name, members }) {
+  commit((s) => {
+    const id = groupId ?? Object.entries(s.groups).find(([, g]) => sameName(g.name) === sameName(name))?.[0] ?? newId();
+    const before = groupId ? [] : s.groups[id]?.members ?? [];
+    s.groups[id] = { name, members: [...new Set([...before, ...members])], createdAt: s.groups[id]?.createdAt ?? Date.now() };
+  });
+}
+
+/** The "add people" dialog, from Personas, the ticket form or the assistant. Returns the ids chosen. */
+async function askAndAddPeople() {
+  const answer = await askPeople();
+  if (!answer) return [];
+  const { ids, added } = addPeople(answer.names);
+  if (answer.groupName) saveGroup(null, { name: answer.groupName, members: ids });
+  const repeated = ids.length - added;
+  toast(
+    [
+      added ? `${added} ${plural(added, 'persona añadida', 'personas añadidas')}` : '',
+      repeated ? `${repeated} ya ${plural(repeated, 'estaba', 'estaban')}` : '',
+      answer.groupName ? `grupo «${answer.groupName}» guardado` : '',
+    ].filter(Boolean).join(' · '),
+  );
+  return ids;
+}
+
+async function openGroup(groupId = null) {
+  const result = await editGroup(state, groupId);
+  if (!result) return;
+  if (result === 'delete') {
+    const name = state.groups[groupId].name;
+    if (!(await confirmDialog(`¿Borrar el grupo «${name}»? Las personas no se borran.`, { confirmLabel: 'Borrar', danger: true }))) return;
+    commit((s) => delete s.groups[groupId]);
+    return toast('Grupo borrado');
+  }
+  saveGroup(groupId, result);
+  toast('Grupo guardado 👥');
 }
 
 function saveTicket(id, ticket, { added, removedIds }) {
@@ -68,6 +126,7 @@ function render() {
 
   $('#tlist').innerHTML = views.ticketsView(state, { query: $('#q').value.trim().toLowerCase(), draw: $('#fdraw').value });
   $('#plist').innerHTML = views.peopleView(state);
+  $('#glist').innerHTML = views.groupsView(state);
   $('#mlist').innerHTML = views.balancesView(state);
   $('#summary').innerHTML = views.summaryView(state, totals);
   renderBackupReminder(tickets.length);
@@ -95,9 +154,25 @@ const ticketForm = createTicketForm({
   getState: () => state,
   onSave: saveTicket,
   onDelete: deleteTicket,
-  onAddPerson: addPerson,
+  onAddPeople: askAndAddPeople,
   onOpenPhoto: openPhoto,
 });
+
+const assistant = createAssistant({
+  getState: () => state,
+  onAddPeople: askAndAddPeople,
+  onDone: (preset) => ticketForm.open(null, preset),
+});
+
+/** Opens the form for a new ticket that starts as a copy of another: handy for one décimo per child. */
+function copyTicket(id) {
+  const { number, prize, shares, createdAt, ...rest } = state.tickets[id];
+  ticketForm.open(null, {
+    ticket: { ...rest, number: '', prize: 0, shares: shares.map((s) => ({ ...s, paid: false })) },
+    title: 'Copia del décimo',
+    hint: 'Es una copia: cambia lo que sea distinto (el número, quién lo juega…) y guárdala.',
+  });
+}
 
 function openTicketDetail(id) {
   if (!state.tickets[id]) return;
@@ -106,6 +181,10 @@ function openTicketDetail(id) {
   $('#vEdit').onclick = () => {
     $('#dView').close();
     ticketForm.open(id);
+  };
+  $('#vCopy').onclick = () => {
+    $('#dView').close();
+    copyTicket(id);
   };
   $('#dView').showModal();
 }
@@ -156,7 +235,10 @@ async function deletePerson(id) {
     ? `${name} aparece en algún décimo. Si la borras, saldrá como "(borrada)". ¿Borrar igualmente?`
     : `¿Borrar a ${name}?`;
   if (await confirmDialog(message, { confirmLabel: 'Borrar', danger: true })) {
-    commit((s) => delete s.people[id]);
+    commit((s) => {
+      delete s.people[id];
+      for (const group of Object.values(s.groups)) group.members = group.members.filter((m) => m !== id);
+    });
   }
 }
 
@@ -211,10 +293,10 @@ async function restoreBackup(file) {
   } catch {
     return toast('Ese archivo no es una copia válida');
   }
-  const ok = await confirmDialog('Se añadirán los décimos, personas y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
+  const ok = await confirmDialog('Se añadirán los décimos, personas, grupos y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
   if (!ok) return;
   commit((s) => {
-    for (const key of ['people', 'tickets', 'photos']) Object.assign(s[key], imported[key]);
+    for (const key of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[key], imported[key]);
   });
   toast('Copia restaurada ✔');
 }
@@ -240,21 +322,23 @@ function bindEvents() {
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
   $('#fdraw').addEventListener('change', render);
-  $('#fab').addEventListener('click', () => ticketForm.open());
+  $('#fab').addEventListener('click', () => assistant.open());
+  $('#pMany').addEventListener('click', askAndAddPeople);
+  $('#gNew').addEventListener('click', () => openGroup());
   $('#lb').addEventListener('click', () => $('#lb').classList.remove('on'));
 
   $('#pform').addEventListener('submit', (event) => {
     event.preventDefault();
     const name = $('#pname').value.trim();
     if (!name) return;
-    addPerson(name);
+    const { added } = addPeople([name]);
     $('#pname').value = '';
-    toast(`${name} añadida`);
+    toast(added ? `Persona añadida: ${name}` : `${name} ya estaba en la lista`);
   });
 
   // One delegated listener for the buttons inside rendered lists.
   document.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-view],[data-photo],[data-rename],[data-delete-person],[data-settle],[data-message],[data-avatar],[data-remove-avatar]');
+    const target = event.target.closest('[data-view],[data-photo],[data-rename],[data-delete-person],[data-settle],[data-message],[data-avatar],[data-remove-avatar],[data-edit-group]');
     if (!target) return;
     const d = target.dataset;
     if (d.view) openTicketDetail(d.view);
@@ -265,6 +349,7 @@ function bindEvents() {
     else if (d.message) copyBalanceMessage(d.message);
     else if (d.avatar) pickAvatar(d.avatar);
     else if (d.removeAvatar) removeAvatar(d.removeAvatar);
+    else if (d.editGroup) openGroup(d.editGroup);
   });
   $('#avIn').addEventListener('change', (event) => setAvatar(event.target.files[0]));
 

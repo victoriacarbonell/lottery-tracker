@@ -26,6 +26,37 @@ export const peopleList = (state) =>
     .map(([id, person]) => ({ id, ...person }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
+export const groupList = (state) =>
+  Object.entries(state.groups ?? {})
+    .map(([id, group]) => ({ id, ...group }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+/** One row with a checkbox per person, to choose people (groups, the new-ticket assistant). */
+export function pickRows(state, ids, checked, { sortByName = false } = {}) {
+  const list = sortByName
+    ? [...ids].sort((a, b) => (a === ME ? -1 : b === ME ? 1 : personName(state, a).localeCompare(personName(state, b), 'es')))
+    : ids;
+  return list
+    .map(
+      (id) => `
+      <label class="pick-row">
+        <input type="checkbox" value="${esc(id)}" ${checked.has(id) ? 'checked' : ''}>
+        ${avatar(state, id)}<span>${esc(personName(state, id))}</span>
+      </label>`,
+    )
+    .join('');
+}
+
+/** Buttons to tick everyone, or a whole group, at once. */
+export function groupChips(state) {
+  return [
+    '<button type="button" class="btn sec sm" data-group="*">✔ Marcar a todos</button>',
+    ...groupList(state)
+      .filter((g) => g.members.length)
+      .map((g) => `<button type="button" class="btn sec sm" data-group="${esc(g.id)}">👥 ${esc(g.name)}</button>`),
+  ].join('');
+}
+
 export const photosOf = (state, ticketId) =>
   Object.entries(state.photos).filter(([, photo]) => photo.ticketId === ticketId);
 
@@ -106,12 +137,15 @@ export function ticketDetail(state, id) {
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
       <dt>Tu parte</dt><dd>${myRow ? `${formatDecimos(myRow.parts)} (${formatPercent(myRow.percent)}) · ${formatEuro(myShare(ticket))}` : '—'}</dd>
       <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${costBreakdown(ticket)}</dd>
-      <dt>Participan</dt><dd>${lines || '—'}</dd>
+      <dt>Lo juegan</dt><dd>${lines || '—'}</dd>
       ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> el décimo · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
     </dl>
     ${ticket.notes ? `<div class="note">${esc(ticket.notes)}</div>` : ''}
     ${photos.length ? `<div class="photos">${photos.map(([photoId, p]) => `<button class="ph" data-photo="${esc(photoId)}"><img src="${esc(p.dataUrl)}" alt="Foto del billete"></button>`).join('')}</div>` : ''}
-    <div class="foot"><button class="btn sec" id="vEdit">Editar</button></div>`;
+    <div class="foot start">
+      <button class="btn sec" id="vEdit">Editar</button>
+      <button class="btn sec" id="vCopy">📄 Hacer una copia</button>
+    </div>`;
 }
 
 /* ---------- People ---------- */
@@ -138,6 +172,25 @@ export function peopleView(state) {
           </div>
         </div>`;
     })
+    .join('');
+}
+
+export function groupsView(state) {
+  const groups = groupList(state);
+  if (!groups.length) {
+    return '<p class="hint">Guarda grupos como «Familia» o «Los del trabajo» para marcarlos de un toque al apuntar un décimo.</p>';
+  }
+  return groups
+    .map(
+      (g) => `
+      <div class="group">
+        <div class="group-top">
+          <h3>👥 ${esc(g.name)}</h3>
+          <button class="btn sec sm" data-edit-group="${esc(g.id)}">Editar</button>
+        </div>
+        <div class="group-members">${g.members.map((id) => `<span class="member">${avatar(state, id)}${esc(personName(state, id))}</span>`).join('')}</div>
+      </div>`,
+    )
     .join('');
 }
 

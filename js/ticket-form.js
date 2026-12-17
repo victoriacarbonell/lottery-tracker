@@ -1,24 +1,28 @@
 /**
- * The "new / edit ticket" dialog: participants and their parts, who paid and how much
- * each person puts in, photos and prize.
+ * The "new / edit ticket" dialog: who plays it and their parts, who paid and how much
+ * each person puts in, photos and prize. Before saving it tells the ticket in plain words.
  * It works on a draft and only touches app state through the callbacks it receives.
  */
-import { ME, PRIZES, DEFAULT_TICKET_PRICE } from './model.js';
+import { ME, PRIZES, DEFAULT_TICKET_PRICE, payModeOf } from './model.js';
 import { roundCents, ticketTotal, totalParts, participants } from './calculations.js';
-import { $, $$, escapeHtml as esc, formatEuro, formatPercent, formatDecimos, fractionText, parseFraction, newId } from './utils.js';
+import { $, $$, escapeHtml as esc, formatEuro, formatPercent, formatDecimos, fractionText, parseFraction, newId, toggleGroup } from './utils.js';
 import { compressImage } from './photos.js';
-import { toast, promptDialog, confirmDialog } from './dialogs.js';
-import { personName, peopleList, photosOf, avatar } from './views.js';
+import { toast, confirmDialog } from './dialogs.js';
+import { personName, peopleList, photosOf, avatar, groupChips } from './views.js';
+import { describeTicket } from './describe.js';
+
+/** The button for each way the money can go (see payModeOf in model.js). */
+const PAY_MODES = { parts: '#ePayParts', gift: '#ePayGift', custom: '#ePayCustom' };
 
 /**
  * @param {Object} deps
  * @param {() => object} deps.getState
  * @param {(id: string, ticket: object, photos: {added: object[], removedIds: string[]}) => void} deps.onSave
  * @param {(id: string) => void} deps.onDelete
- * @param {(name: string) => string} deps.onAddPerson  Returns the new person's id.
+ * @param {() => Promise<string[]>} deps.onAddPeople  Asks for one or more people; returns their ids.
  * @param {(src: string) => void} deps.onOpenPhoto
  */
-export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOpenPhoto }) {
+export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOpenPhoto }) {
   const dialog = $('#dEdit');
   let editingId = null;
   let draftPhotos = []; // { id, dataUrl, isNew }
@@ -29,7 +33,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
   const NEW_PERSON = '__new__';
   /** Euros typed in "Otro reparto", by person id. Kept while the form is open. */
   let customAmounts = {};
-  let customPayment = false;
+  let payMode = 'parts';
   let lastPayer = ME;
 
   /** Everyone who can take part: me, my people, and deleted people still in this ticket. */
@@ -69,7 +73,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
         const name = esc(personName(state, personId));
         return `
           <div class="share" data-person="${esc(personId)}">
-            <input type="checkbox" ${share ? 'checked' : ''} aria-label="Participa ${name}">
+            <input type="checkbox" ${share ? 'checked' : ''} aria-label="Juega ${name}">
             ${avatar(state, personId)}
             <span class="who">${name}</span>
             <small class="pv"></small>
@@ -78,6 +82,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
           </div>`;
       })
       .join('');
+    $('#eGroups').innerHTML = groupChips(state);
 
     $('#ePayer').innerHTML =
       ids.map((id) => `<option value="${esc(id)}">${esc(personName(state, id))}</option>`).join('') +
@@ -99,19 +104,19 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
         parts: readParts(row),
         paid: previous.find((s) => s.personId === personId)?.paid ?? false,
       };
-      if (customPayment && personId !== paidBy) share.contribution = roundCents(customAmounts[personId] ?? 0);
+      if (payMode === 'gift' && personId !== paidBy) share.contribution = 0;
+      if (payMode === 'custom' && personId !== paidBy) share.contribution = roundCents(customAmounts[personId] ?? 0);
       return share;
     });
   }
 
   const formQuantity = () => Math.max(1, Math.round(Number($('#eQty').value) || 1));
-  const formTotal = () => ticketTotal({ price: roundCents($('#ePrice').value), quantity: formQuantity() });
   /** The ticket as the form has it now, to work out values and gifts with the real calculations. */
   const draftTicket = () => ({
     price: roundCents($('#ePrice').value),
     quantity: formQuantity(),
     paidBy: $('#ePayer').value,
-    customPayment,
+    customPayment: payMode !== 'parts',
     shares: readShares(),
   });
 
@@ -134,10 +139,11 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     // The parts should cover exactly the décimos bought.
     const sum = totalParts(ticket);
     const quantity = ticket.quantity;
-    $('#ePartsHint').innerHTML = !ticket.shares.length
+    const count = ticket.shares.length;
+    $('#ePartsHint').innerHTML = !count
       ? ''
       : same(sum, quantity)
-        ? `Entre todos: ${formatDecimos(quantity)} ✔`
+        ? `${count > 1 ? `${count} personas · ` : ''}Entre todos: ${formatDecimos(quantity)} ✔`
         : `<span class="neg">Entre todos suman ${formatDecimos(sum)} y ${quantity > 1 ? `son ${formatDecimos(quantity)}` : 'es 1 décimo'}.
            ${sum < quantity ? `Falta ${formatDecimos(quantity - sum)}.` : `Sobra ${formatDecimos(sum - quantity)}.`}</span>`;
   }
@@ -147,10 +153,9 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
 
   /** "Otro reparto": one euro field per participant, and the payer covers the rest. */
   function renderPayments() {
-    $('#ePayParts').setAttribute('aria-pressed', String(!customPayment));
-    $('#ePayCustom').setAttribute('aria-pressed', String(customPayment));
-    $('#ePays').hidden = !customPayment;
-    if (!customPayment) return updatePayments();
+    for (const [mode, selector] of Object.entries(PAY_MODES)) $(selector).setAttribute('aria-pressed', String(payMode === mode));
+    $('#ePays').hidden = payMode !== 'custom';
+    if (payMode !== 'custom') return updatePayments();
 
     const state = getState();
     const ticket = draftTicket();
@@ -171,15 +176,16 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     updatePayments();
   }
 
-  /** Updates numbers and notes in place, so typing is never interrupted. */
+  /** Updates numbers, notes and the summary in place, so typing is never interrupted. */
   function updatePayments() {
     updatePartValues();
     const ticket = draftTicket();
     const total = ticketTotal(ticket);
     const rows = participants(ticket);
     const payerName = personName(getState(), ticket.paidBy);
+    const payerIsMe = ticket.paidBy === ME;
 
-    if (customPayment) {
+    if (payMode === 'custom') {
       for (const el of $$('#ePays .pay')) {
         const row = rows.find((r) => r.personId === el.dataset.person);
         if (!row) continue;
@@ -192,12 +198,15 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       }
     }
 
-    const others = roundCents(rows.filter((r) => !r.isPayer).reduce((sum, r) => sum + (customPayment ? roundCents(customAmounts[r.personId] ?? 0) : r.value), 0));
-    if (!ticket.shares.length) $('#ePayHint').textContent = 'Marca al menos a una persona que participe.';
+    const others = roundCents(rows.filter((r) => !r.isPayer).reduce((sum, r) => sum + r.puts, 0));
+    if (!ticket.shares.length) $('#ePayHint').textContent = 'Marca al menos a una persona que lo juegue.';
     else if (!totalParts(ticket)) $('#ePayHint').innerHTML = '<span class="neg">Pon al menos una parte a alguien.</span>';
-    else if (others > total) $('#ePayHint').innerHTML = `<span class="neg">Entre todos ponen ${formatEuro(others)} y ${formQuantity() > 1 ? 'los décimos cuestan' : 'el décimo cuesta'} ${formatEuro(total)}.</span>`;
-    else if (customPayment) $('#ePayHint').textContent = `${ticket.paidBy === ME ? `Pagaste ${formatEuro(total)}: los demás te devuelven` : `${payerName} pagó ${formatEuro(total)}: los demás le devuelven`} lo que ponen. El premio se reparte según las partes, ponga cada uno lo que ponga.`;
-    else $('#ePayHint').textContent = `Cada uno paga lo que vale su parte y se lo devuelve a ${ticket.paidBy === ME ? 'ti' : payerName}. Si alguien pone otra cantidad o le regaláis su parte, elige «Otro reparto».`;
+    else if (payMode === 'custom' && others > total) $('#ePayHint').innerHTML = `<span class="neg">Entre todos ponen ${formatEuro(others)} y ${formQuantity() > 1 ? 'los décimos cuestan' : 'el décimo cuesta'} ${formatEuro(total)}.</span>`;
+    else if (payMode === 'gift') $('#ePayHint').textContent = `${payerIsMe ? 'Lo pagas tú todo y nadie te tiene' : `${payerName} lo paga todo y nadie le tiene`} que devolver nada. El premio es para quien lo juega.`;
+    else if (payMode === 'custom') $('#ePayHint').textContent = `${payerIsMe ? `Pagaste ${formatEuro(total)}: los demás te devuelven` : `${payerName} pagó ${formatEuro(total)}: los demás le devuelven`} lo que ponen. El premio se reparte según las partes, ponga cada uno lo que ponga.`;
+    else $('#ePayHint').textContent = `Cada uno paga lo que vale su parte y se lo devuelve a ${payerIsMe ? 'ti' : payerName}.`;
+
+    $('#eSummary').innerHTML = `<b>En resumen</b>${describeTicket(getState(), ticket).map((line) => `<p>${esc(line)}</p>`).join('')}`;
   }
 
   /** Redraws everything that depends on who takes part. */
@@ -217,13 +226,17 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     }
   }
 
+  /** After ticking or unticking people: share out evenly again and redraw. */
+  function afterTicking() {
+    splitEvenly();
+    if (payMode === 'custom') fillMissingAmounts();
+    refresh();
+  }
+
   // Ticking or unticking someone shares the décimos out evenly again.
   $('#eShares').addEventListener('change', (event) => {
-    if (event.target.type === 'checkbox') {
-      splitEvenly();
-      if (customPayment) fillMissingAmounts();
-      refresh();
-    } else {
+    if (event.target.type === 'checkbox') afterTicking();
+    else {
       // Tidy what was typed once the field is left: "0,5" becomes "1/2".
       const row = event.target.closest('.share');
       if (event.target.classList.contains('frac') && readParts(row)) setParts(row, readParts(row));
@@ -236,6 +249,19 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     updatePayments();
   });
   $('#ePrice').addEventListener('input', updatePayments);
+
+  // "Marcar a todos" and saved groups tick (or untick) several people at once.
+  $('#eGroups').addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-group]');
+    if (!chip) return;
+    const rows = $$('#eShares .share');
+    const ids = rows.map((row) => row.dataset.person);
+    const ticked = new Set(checkedRows().map((row) => row.dataset.person));
+    const members = chip.dataset.group === '*' ? ids : getState().groups[chip.dataset.group]?.members ?? [];
+    const result = toggleGroup(ticked, members, ids);
+    for (const row of rows) $('[type=checkbox]', row).checked = result.has(row.dataset.person);
+    afterTicking();
+  });
 
   // More décimos: everyone keeps the same proportion (½ of 1 becomes 1 of 2).
   let lastQuantity = 1;
@@ -253,50 +279,35 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     updatePayments();
   });
 
-  $('#ePayParts').addEventListener('click', () => {
-    customPayment = false;
-    renderPayments();
-  });
-  $('#ePayCustom').addEventListener('click', () => {
-    customPayment = true;
-    fillMissingAmounts();
-    renderPayments();
-  });
-
-  /** Adds a person and redraws the participants, keeping what was already filled in. */
-  async function askNewPerson() {
-    const name = await promptDialog('Nombre de la nueva persona');
-    if (!name) return null;
-    const id = onAddPerson(name);
-    return id;
+  for (const [mode, selector] of Object.entries(PAY_MODES)) {
+    $(selector).addEventListener('click', () => {
+      payMode = mode;
+      if (mode === 'custom') fillMissingAmounts();
+      renderPayments();
+    });
   }
 
-  $('#eAddP').addEventListener('click', async () => {
+  /** Adds people (one or several) ticked as playing, keeping what was already filled in. */
+  async function addPeople(paidBy) {
     const shares = readShares();
-    const paidBy = $('#ePayer').value;
-    const id = await askNewPerson();
-    if (!id) return;
-    renderShares([...shares, { personId: id, parts: 1, paid: false }], paidBy);
-    splitEvenly();
-    updatePayments();
-    if (customPayment) {
-      fillMissingAmounts();
-      renderPayments();
-    }
-  });
+    const ids = await onAddPeople();
+    const fresh = ids.filter((id) => !shares.some((s) => s.personId === id));
+    renderShares([...shares, ...fresh.map((id) => ({ personId: id, parts: 1, paid: false }))], paidBy(ids));
+    if (fresh.length) splitEvenly();
+    if (payMode === 'custom') fillMissingAmounts();
+    renderPayments();
+  }
+
+  $('#eAddP').addEventListener('click', () => addPeople(() => $('#ePayer').value));
 
   $('#ePayer').addEventListener('change', async () => {
     if ($('#ePayer').value === NEW_PERSON) {
-      const shares = readShares();
-      const id = await askNewPerson();
-      if (id) {
-        // A new person is ticked as taking part straight away, and the décimos are shared out again.
-        renderShares([...shares, { personId: id, parts: 1, paid: false }], id);
-        splitEvenly();
-      } else renderShares(shares, lastPayer);
+      // A new person is ticked as playing straight away, and becomes the payer.
+      const previous = lastPayer;
+      await addPeople((ids) => ids[0] ?? previous);
     }
     lastPayer = $('#ePayer').value;
-    if (customPayment) fillMissingAmounts();
+    if (payMode === 'custom') fillMissingAmounts();
     renderPayments();
   });
 
@@ -354,17 +365,26 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
 
   /* ----- open / save / delete ----- */
 
-  function open(id = null) {
+  const blankTicket = () => ({
+    name: '', number: '', draw: 'navidad', place: '', price: DEFAULT_TICKET_PRICE, quantity: 1, paidBy: ME, notes: '', prize: 0,
+    customPayment: false, shares: [{ personId: ME, parts: 1, paid: false }],
+  });
+
+  /**
+   * @param {string|null} id  Ticket to edit, or null for a new one.
+   * @param {{ ticket?: object, payMode?: string, title?: string, hint?: string }} [preset]
+   *   For a new ticket: fields to start with (from the assistant, or a copy of another ticket).
+   */
+  function open(id = null, preset = {}) {
     const state = getState();
     editingId = id;
-    const ticket = id
-      ? state.tickets[id]
-      : { name: '', number: '', draw: 'navidad', place: '', price: DEFAULT_TICKET_PRICE, quantity: 1, paidBy: ME, notes: '', prize: 0,
-          customPayment: false, shares: [{ personId: ME, parts: 1, paid: false }] };
+    const ticket = id ? state.tickets[id] : { ...blankTicket(), ...preset.ticket };
     $('#eQty').value = ticket.quantity ?? 1;
     lastQuantity = formQuantity();
 
-    $('#eTitle').textContent = id ? 'Editar décimo' : 'Nuevo décimo';
+    $('#eTitle').textContent = id ? 'Editar décimo' : preset.title ?? 'Nuevo décimo';
+    $('#eIntro').textContent = id ? '' : preset.hint ?? '';
+    $('#eIntro').hidden = !$('#eIntro').textContent;
     $('#eName').value = ticket.name;
     $('#eNum').value = ticket.number;
     $('#eDraw').value = ticket.draw;
@@ -372,7 +392,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     $('#ePrice').value = ticket.price;
     $('#eNotes').value = ticket.notes;
     $('#ePrize').value = ticket.prize || '';
-    customPayment = Boolean(ticket.customPayment);
+    payMode = preset.payMode ?? payModeOf(ticket);
     customAmounts = Object.fromEntries(
       ticket.shares.filter((s) => s.contribution !== undefined).map((s) => [s.personId, roundCents(s.contribution).toFixed(2)]),
     );
@@ -394,12 +414,12 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
   $('#eform').addEventListener('submit', (event) => {
     event.preventDefault();
     const shares = readShares();
-    if (!shares.length) return toast('Marca al menos a una persona que participe');
+    if (!shares.length) return toast('Marca al menos a una persona que lo juegue');
     if (!totalParts({ shares })) return toast('Pon al menos una parte a alguien');
     if (!partsAddUp()) return toast('Las partes no suman los décimos que hay: revísalas');
     const draft = draftTicket();
     const othersPut = participants(draft).filter((r) => !r.isPayer).reduce((sum, r) => sum + r.puts, 0);
-    if (customPayment && roundCents(othersPut) > ticketTotal(draft)) return toast('Entre todos ponen más de lo que cuesta');
+    if (payMode === 'custom' && roundCents(othersPut) > ticketTotal(draft)) return toast('Entre todos ponen más de lo que cuesta');
 
     const id = editingId ?? newId();
     const ticket = {
@@ -410,7 +430,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       price: roundCents($('#ePrice').value),
       quantity: formQuantity(),
       paidBy: $('#ePayer').value,
-      customPayment,
+      // With nobody but the payer in it, every mode is the same: keep it simple.
+      customPayment: payMode !== 'parts' && shares.some((s) => s.personId !== $('#ePayer').value),
       partsUnit: 'decimo',
       shares,
       notes: $('#eNotes').value,

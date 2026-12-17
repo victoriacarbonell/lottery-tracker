@@ -80,6 +80,14 @@
         <input id="pname" placeholder="Nombre" aria-label="Nombre de la persona" autocomplete="off">
         <button class="btn">Añadir</button>
       </form>
+      <button type="button" class="btn sec sm" id="pMany">📋 Añadir varias de golpe</button>
+      <div class="card groups">
+        <div class="group-head">
+          <h3>Grupos</h3>
+          <button type="button" class="btn sec sm" id="gNew">+ Nuevo grupo</button>
+        </div>
+        <div id="glist"></div>
+      </div>
       <div id="plist"></div>
       <input type="file" accept="image/*" id="avIn" hidden>
     </section>
@@ -123,10 +131,10 @@
       <button class="btn sec sm" id="tourAgain" style="margin-bottom:0.75rem">👋 Ver el tour de bienvenida</button>
       <div class="card steps">
         <ol>
-          <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes ponerles foto; si no, salen con un círculo de color.</li>
-          <li><b>Apunta cada décimo</b> con el botón <b>+</b>: nombre, número, dónde se compró, precio y una foto del billete.</li>
-          <li><b>Marca quién participa</b> y qué parte del décimo lleva cada uno: medio, un tercio… Al marcar a alguien se reparte a partes iguales.</li>
-          <li><b>Elige quién lo pagó y cuánto pone cada uno.</b> Si cada uno paga su parte, no tienes que tocar nada. Si no, usa <i>Otro reparto</i>.</li>
+          <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes añadir a varias de golpe pegando una lista, ponerles foto y guardar grupos como «Familia».</li>
+          <li><b>Apunta cada décimo</b> con el botón <b>+</b>. Primero te pregunta para quién es: solo para ti, un regalo o compartido. Luego rellenas el número, dónde se compró, el precio y una foto del billete.</li>
+          <li><b>Marca quién lo juega.</b> Se reparte a partes iguales; si alguien lleva más, escribe su parte (1/2, 1/3…). Con los grupos y <i>Marcar a todos</i> marcas a muchos de un toque.</li>
+          <li><b>Elige cómo se paga:</b> <i>Cada uno su parte</i>, <i>Es un regalo</i> u <i>Otro reparto</i> si cada uno pone otra cantidad. Antes de guardar, lee el resumen: te lo cuenta en palabras.</li>
           <li><b>Mira las cuentas</b> en <i>Cuentas</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
           <li><b>Guarda una copia</b> de vez en cuando desde <i>Resumen</i>.</li>
         </ol>
@@ -140,11 +148,23 @@
         </details>
         <details>
           <summary>¿Cómo apunto un décimo que me han regalado?</summary>
-          <p>Marca a quien te lo regaló como la persona que lo pagó, márcate a ti en <i>¿Quién participa?</i> y elige <i>Otro reparto</i> con 0 € para ti. Contará para el premio, pero no te cuesta nada ni debes nada.</p>
+          <p>Al pulsar <b>+</b>, elige <i>Otro caso</i>. Pon a quien te lo regaló en <i>¿Quién lo pagó?</i>, márcate solo a ti en <i>¿Quién juega este décimo?</i> y elige <i>Es un regalo</i>. Contará para el premio, pero no te cuesta nada ni debes nada.</p>
         </details>
         <details>
-          <summary>¿Y si yo regalo la parte de otra persona?</summary>
-          <p>Si pagaste tú, en <i>Otro reparto</i> pon 0 € a esa persona: tú pones lo que falta. En <i>Resumen</i> verás aparte lo que te has gastado en tu parte y lo que has regalado.</p>
+          <summary>¿Cómo apunto un décimo que regalo?</summary>
+          <p>Al pulsar <b>+</b>, elige <i>Lo regalo</i> y marca a quién. Si regalas uno a cada hijo, apunta el primero y usa <i>Hacer una copia</i> en el décimo para los demás: solo cambias el número y la persona.</p>
+        </details>
+        <details>
+          <summary>¿Y si solo regalo la parte de una persona?</summary>
+          <p>Si pagaste tú, elige <i>Otro reparto</i> y pon 0 € a esa persona: tú pones lo que falta. En <i>Resumen</i> verás aparte lo que te has gastado en tu parte y lo que has regalado.</p>
+        </details>
+        <details>
+          <summary>Somos muchos en un décimo. ¿Tengo que crear a todos uno a uno?</summary>
+          <p>No. En <i>Personas</i>, pulsa <i>Añadir varias de golpe</i> y escribe o pega los nombres, uno por línea. Puedes guardarlos también como grupo; al apuntar el décimo, pulsa el grupo y quedan todos marcados.</p>
+        </details>
+        <details>
+          <summary>¿Para qué sirven los grupos?</summary>
+          <p>Para no marcar a la misma gente cada vez. Crea un grupo como «Familia» en <i>Personas</i> y, al apuntar un décimo, pulsa <i>👥 Familia</i>: se marcan todos. Pulsando otra vez se desmarcan.</p>
         </details>
         <details>
           <summary>Alguien lleva más que los demás. ¿Cómo lo pongo?</summary>
@@ -212,6 +232,7 @@
     <form id="eform">
       <div class="dh"><h2 id="eTitle">Nuevo décimo</h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
       <div class="db">
+        <p class="intro" id="eIntro" hidden></p>
         <div class="row2">
           <div>
             <label for="eNum">Número</label>
@@ -241,21 +262,23 @@
         </div>
         <p class="hint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
-        <label>¿Quién participa?</label>
-        <p class="hint">Escribe qué parte del décimo lleva cada uno: 1/2, 1/3, 1/26, 1… Al marcar a alguien se reparte a partes iguales. Es también su parte del premio.</p>
+        <label>¿Quién juega este décimo?</label>
+        <p class="hint">Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.</p>
+        <div class="chips" id="eGroups"></div>
         <div class="shares" id="eShares"></div>
         <p class="hint" id="ePartsHint"></p>
         <div class="chips">
           <button type="button" class="btn sec sm" id="eEqual">Repartir a partes iguales</button>
-          <button type="button" class="btn sec sm" id="eAddP">+ Nueva persona</button>
+          <button type="button" class="btn sec sm" id="eAddP">+ Añadir personas</button>
         </div>
 
         <label for="ePayer">¿Quién lo pagó?</label>
         <select id="ePayer"></select>
 
-        <label>¿Cuánto pone cada uno?</label>
-        <div class="seg">
+        <label>¿Cómo se paga?</label>
+        <div class="seg pay-modes">
           <button type="button" id="ePayParts" aria-pressed="true">Cada uno su parte</button>
+          <button type="button" id="ePayGift" aria-pressed="false">🎁 Es un regalo</button>
           <button type="button" id="ePayCustom" aria-pressed="false">Otro reparto</button>
         </div>
         <div class="shares" id="ePays" hidden></div>
@@ -270,6 +293,8 @@
         <label for="ePrize">Premio por décimo tras el sorteo (€)</label>
         <input id="ePrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Vacío por ahora">
         <div class="chips" id="ePrizeChips"></div>
+
+        <div class="summary-box" id="eSummary" aria-live="polite"></div>
 
         <div class="foot">
           <button type="button" class="btn danger" id="eDel">Borrar décimo</button>
@@ -297,6 +322,51 @@
           <button class="btn sec" id="tourBack" aria-label="Anterior">←</button>
           <button class="btn" id="tourNext">Siguiente</button>
         </span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- New-ticket assistant -->
+  <dialog id="dKind" class="small" aria-labelledby="kTitle">
+    <div class="db">
+      <h2 id="kTitle" class="dtitle">¿Para quién es este décimo?</h2>
+      <div id="kBody"></div>
+      <div class="foot sticky">
+        <button type="button" class="btn sec" id="kBack">Cancelar</button>
+        <button type="button" class="btn" id="kNext" hidden>Seguir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add several people -->
+  <dialog id="dPeople" class="small" aria-labelledby="bpTitle">
+    <div class="db">
+      <h2 id="bpTitle" class="dtitle">Añadir personas</h2>
+      <p class="hint">Escribe un nombre por línea. También puedes pegar una lista, por ejemplo copiada de un grupo de WhatsApp.</p>
+      <textarea id="bpNames" rows="6" placeholder="Lucía&#10;Carmen&#10;Javier" aria-label="Nombres, uno por línea"></textarea>
+      <p class="hint" id="bpCount"></p>
+      <label class="check"><input type="checkbox" id="bpGroupOn"> Guardarlas también como grupo</label>
+      <input id="bpGroup" placeholder="Nombre del grupo, ej.: Familia" aria-label="Nombre del grupo" hidden>
+      <div class="foot sticky">
+        <button type="button" class="btn sec" id="bpNo">Cancelar</button>
+        <button type="button" class="btn" id="bpYes">Añadir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Create / edit a group -->
+  <dialog id="dGroup" class="small" aria-labelledby="gTitle">
+    <div class="db">
+      <h2 id="gTitle" class="dtitle">Nuevo grupo</h2>
+      <label for="gName">Nombre del grupo</label>
+      <input id="gName" placeholder="Ej.: Familia" autocomplete="off">
+      <label>¿Quién está en el grupo?</label>
+      <div class="pick-list" id="gList"></div>
+      <p class="hint neg" id="gErr" role="alert"></p>
+      <button type="button" class="btn danger sm" id="gDel">Borrar grupo</button>
+      <div class="foot sticky">
+        <button type="button" class="btn sec" id="gNo">Cancelar</button>
+        <button type="button" class="btn" id="gYes">Guardar</button>
       </div>
     </div>
   </dialog>

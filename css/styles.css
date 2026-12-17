@@ -403,6 +403,48 @@ dialog.small .db { padding-top: 1.125rem; }
 .seg button[aria-pressed=true] { background: var(--gold); color: var(--on-gold); }
 .tag.gift { background: var(--gold); color: var(--on-gold); }
 
+/* Ticket form: intro from the assistant, pay modes and the summary in words */
+.intro { margin: 0.75rem 0 0; padding: 0.625rem 0.75rem; background: var(--tag); border-radius: 0.625rem; font-size: 0.9375rem; }
+.pay-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pay-modes button { padding: 0.25rem; line-height: 1.2; }
+@container (max-width: 22rem) {
+  .pay-modes { grid-template-columns: minmax(0, 1fr); }
+}
+.summary-box { margin-top: 1.25rem; padding: 0.75rem 0.875rem; background: var(--card); border: 1px solid var(--line); border-left: 0.25rem solid var(--gold); border-radius: 0.75rem; }
+.summary-box b { display: block; font: 800 1.0625rem/1.2 Fraunces, serif; margin-bottom: 0.25rem; }
+.summary-box p { margin: 0.25rem 0 0; }
+#gDel { margin-top: 0.75rem; }
+
+/* New-ticket assistant */
+.dtitle { margin: 0 0 0.75rem; font-size: 1.375rem; }
+.kinds { display: grid; gap: 0.5rem; }
+.kind { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 0.875rem; text-align: left; background: var(--card); color: inherit; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; cursor: pointer; }
+.kind:active, .kind:focus-visible { border-color: var(--gold); }
+.kind-icon { flex: none; font-size: 1.75rem; line-height: 1; }
+.kind b { display: block; font-size: 1.0625rem; }
+.kind small { display: block; margin-top: 0.125rem; color: var(--muted); font-size: 0.8125rem; }
+
+/* Lists of people to tick (assistant and groups) */
+.pick-list { display: grid; gap: 0.375rem; margin-top: 0.625rem; }
+/* Long lists scroll with the whole dialog, and its buttons stay in sight at the bottom. */
+.foot.sticky { position: sticky; bottom: 0; z-index: 1; margin: 1rem -1rem -1.5rem; flex-wrap: nowrap; padding: 0.75rem 1rem 1rem; background: var(--bg); border-top: 1px solid var(--line); }
+.foot.sticky .btn { flex: 1 1 0; padding-inline: 0.5rem; }
+.pick-row { display: flex; align-items: center; gap: 0.625rem; margin: 0; padding: 0.5rem 0.625rem; font-size: 1rem; font-weight: 500; background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; cursor: pointer; }
+.pick-row input, .check input { flex: none; width: 1.375rem; height: 1.375rem; min-height: 0; margin: 0; }
+.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+#bpGroup { margin-top: 0.5rem; }
+
+/* Groups */
+#pMany { margin: -0.25rem 0 0.875rem; }
+.group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.group-head h3 { margin: 0; }
+.group { padding: 0.625rem 0 0; margin-top: 0.625rem; border-top: 1px solid var(--line); }
+.group-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.group-top h3 { margin: 0; font-size: 1.0625rem; }
+.group-members { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
+.member { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.625rem 0.125rem 0.125rem; background: var(--tag); border-radius: 62rem; font-size: 0.875rem; }
+.member .av { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
+
 /* Welcome tour */
 .tour .db { padding-top: 1.75rem; text-align: center; }
 /* The cards sit side by side and the track slides; while a finger drags it, it follows the finger. */
