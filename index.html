@@ -288,7 +288,8 @@
   <!-- Confirm / prompt -->
   <dialog id="dTour" class="small tour" aria-labelledby="tourTitle">
     <div class="db">
-      <div id="tourBody" aria-live="polite"></div>
+      <div class="tour-view"><div class="tour-track" id="tourBody"></div></div>
+      <p class="sr-only" id="tourLive" aria-live="polite"></p>
       <div class="dots" id="tourDots" role="img"></div>
       <div class="foot">
         <button class="btn sec" id="tourSkip">Saltar</button>
