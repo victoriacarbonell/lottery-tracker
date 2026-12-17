@@ -17,9 +17,13 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
-| Tickets | Ticket detail | Edit ticket | Balances | Summary |
+| Tickets | New ticket assistant | Choosing who plays | Parts and groups | Summary in words |
 |---|---|---|---|---|
-| ![Ticket list](docs/screenshots/tickets.png) | ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Ticket form with parts and custom payments](docs/screenshots/ticket-form.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending breakdown](docs/screenshots/summary.png) |
+| ![Ticket list](docs/screenshots/tickets.png) | ![Assistant asking what the ticket is for](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
+
+| Ticket detail | People and groups | Balances | Totals |
+|---|---|---|---|
+| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending breakdown](docs/screenshots/summary.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
