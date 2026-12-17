@@ -61,7 +61,7 @@ button { cursor: pointer; }
 header {
   background: var(--red);
   color: #fff;
-  padding: calc(20px + env(safe-area-inset-top)) 0 24px;
+  padding: calc(40px + env(safe-area-inset-top)) 0 24px;
   position: relative;
   overflow: hidden;
 }
@@ -307,7 +307,7 @@ dialog.small { height: fit-content; max-height: 80dvh; width: calc(100% - 32px);
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+  padding: calc(24px + env(safe-area-inset-top)) 16px 14px;
   background: var(--red);
   color: #fff;
 }
