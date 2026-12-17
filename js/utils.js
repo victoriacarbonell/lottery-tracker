@@ -13,6 +13,10 @@ export function escapeHtml(value) {
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 export const formatEuro = (n) => euro.format(roundCents(n));
 
+const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+/** 33.333 → "33,3 %" */
+export const formatPercent = (n) => `${percent.format(n)} %`;
+
 export const formatDate = (timestamp) => new Date(timestamp).toLocaleDateString('es-ES');
 
 export const plural = (n, singular, pluralForm = singular + 's') => (n === 1 ? singular : pluralForm);

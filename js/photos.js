@@ -5,6 +5,25 @@
 const MAX_SIDE_PX = 1600;
 const TARGET_LENGTH = 400_000; // characters of data URL (≈ 300 KB)
 
+/** Crops a photo to a centred square and shrinks it to a small JPEG, for a person's avatar. */
+export async function compressAvatar(file, size = 256) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(size, side);
+    canvas.getContext('2d').drawImage(
+      img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height,
+    );
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function compressImage(file) {
   const url = URL.createObjectURL(file);
   try {

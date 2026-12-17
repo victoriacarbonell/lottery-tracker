@@ -1,7 +1,7 @@
 /**
  * Entry point: holds the app state, wires events and renders the screens.
  */
-import { emptyState, migrateState } from './model.js';
+import { emptyState, migrateState, pickColour } from './model.js';
 import { computeTotals, settleWith } from './calculations.js';
 import { $, $$, formatEuro, newId } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
@@ -10,6 +10,7 @@ import { toast, confirmDialog, promptDialog } from './dialogs.js';
 import { startCountdown } from './countdown.js';
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
+import { compressAvatar } from './photos.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -32,7 +33,7 @@ function commit(mutate) {
 
 function addPerson(name) {
   const id = newId();
-  commit((s) => (s.people[id] = { name, createdAt: Date.now() }));
+  commit((s) => (s.people[id] = { name, createdAt: Date.now(), colour: pickColour(s.people) }));
   return id;
 }
 
@@ -117,6 +118,33 @@ function openPhoto(src) {
 async function renamePerson(id) {
   const name = await promptDialog('Nuevo nombre', state.people[id].name);
   if (name) commit((s) => (s.people[id] = { ...s.people[id], name }));
+}
+
+/** Asks for a photo from the camera or gallery and uses it as the person's avatar. */
+let avatarFor = null;
+function pickAvatar(id) {
+  avatarFor = id;
+  $('#avIn').value = '';
+  $('#avIn').click();
+}
+
+async function setAvatar(file) {
+  const id = avatarFor;
+  if (!file || !state.people[id]) return;
+  try {
+    const photo = await compressAvatar(file);
+    commit((s) => (s.people[id] = { ...s.people[id], photo }));
+  } catch {
+    toast('No se ha podido leer la foto');
+  }
+}
+
+async function removeAvatar(id) {
+  if (!(await confirmDialog(`¿Quitar la foto de ${views.personName(state, id)}?`))) return;
+  commit((s) => {
+    const { photo, ...person } = s.people[id];
+    s.people[id] = person;
+  });
 }
 
 async function deletePerson(id) {
@@ -217,7 +245,7 @@ function bindEvents() {
 
   // One delegated listener for the buttons inside rendered lists.
   document.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-view],[data-photo],[data-rename],[data-delete-person],[data-settle],[data-message]');
+    const target = event.target.closest('[data-view],[data-photo],[data-rename],[data-delete-person],[data-settle],[data-message],[data-avatar],[data-remove-avatar]');
     if (!target) return;
     const d = target.dataset;
     if (d.view) openTicketDetail(d.view);
@@ -226,7 +254,10 @@ function bindEvents() {
     else if (d.deletePerson) deletePerson(d.deletePerson);
     else if (d.settle) settle(d.settle);
     else if (d.message) copyBalanceMessage(d.message);
+    else if (d.avatar) pickAvatar(d.avatar);
+    else if (d.removeAvatar) removeAvatar(d.removeAvatar);
   });
+  $('#avIn').addEventListener('change', (event) => setAvatar(event.target.files[0]));
 
   $('#bkDown').addEventListener('click', backup);
   $('#bkBannerBtn').addEventListener('click', backup);

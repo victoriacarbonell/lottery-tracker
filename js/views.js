@@ -2,11 +2,19 @@
  * HTML builders for each screen. They read state and return strings;
  * every user-provided value goes through escapeHtml.
  */
-import { ME, DRAWS, PRIZES } from './model.js';
-import { ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
-import { escapeHtml as esc, formatEuro, formatDate, plural } from './utils.js';
+import { ME, ME_COLOUR, DRAWS, PRIZES } from './model.js';
+import { ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
+import { escapeHtml as esc, formatEuro, formatPercent, formatDate, plural } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
+
+/** A person's photo in a circle, or a coloured circle with 👤 if they have none. */
+export function avatar(state, id, extraClass = '') {
+  const photo = id === ME ? '' : state.people[id]?.photo;
+  if (photo) return `<span class="av ${extraClass}"><img src="${esc(photo)}" alt=""></span>`;
+  const colour = id === ME ? ME_COLOUR : state.people[id]?.colour ?? '';
+  return `<span class="av ${extraClass}" ${colour ? `style="--av:${esc(colour)}"` : ''} aria-hidden="true">👤</span>`;
+}
 
 export const ticketList = (state) =>
   Object.entries(state.tickets)
@@ -32,10 +40,9 @@ function matchesSearch(state, ticket, query) {
 function ticketCard(state, ticket) {
   const others = ticket.shares.filter((s) => s.personId !== ME).map((s) => personName(state, s.personId));
   const photoCount = photosOf(state, ticket.id).length;
-  const myGift = ticket.shares.some((s) => s.personId === ME && s.gift && ticket.paidBy !== ME);
   const tags = [
     ticket.quantity > 1 && `<span class="tag">${ticket.quantity} décimos</span>`,
-    myGift && '<span class="tag gift">🎁 regalo</span>',
+    myGiftReceived(ticket) && '<span class="tag gift">🎁 regalo</span>',
     myGiftsGiven(ticket) && `<span class="tag gift">🎁 regalas ${formatEuro(myGiftsGiven(ticket))}</span>`,
     ticket.draw === 'nino' && '<span class="tag">El Niño</span>',
     others.length ? `<span class="tag">con ${esc(others.join(', '))}</span>` : '<span class="tag">entero para mí</span>',
@@ -65,17 +72,30 @@ export function ticketsView(state, { query, draw }) {
   }</div>`;
 }
 
+/** Explains "Te cuesta" when it is not simply the value of the owner's part. */
+function costBreakdown(ticket) {
+  const given = myGiftsGiven(ticket);
+  const received = myGiftReceived(ticket);
+  if (given) return `\n<span class="muted">${formatEuro(myOwnCost(ticket))} tu parte + ${formatEuro(given)} en regalos</span>`;
+  if (received) return `\n<span class="muted">te regalan ${formatEuro(received)} de tu parte</span>`;
+  return '';
+}
+
 export function ticketDetail(state, id) {
   const ticket = state.tickets[id];
-  const participants = ticket.shares
-    .map((s) => {
-      let status = '';
-      if (s.gift && s.personId !== ticket.paidBy) status = ' · 🎁 regalo';
-      else if (s.personId !== ticket.paidBy && s.amount) status = s.paid ? ' ✔ pagado' : ' · pendiente';
-      return `${esc(personName(state, s.personId))}: ${formatEuro(s.amount)}${status}`;
+  const lines = participants(ticket)
+    .map((row) => {
+      const parts = [row.share ? `${formatPercent(row.percent)} · ${formatEuro(row.value)}` : 'sin parte'];
+      const me = row.personId === ME;
+      if (ticket.customPayment || !row.share) parts.push(`${me ? 'pones' : 'pone'} ${formatEuro(row.puts)}`);
+      if (row.giftReceived) parts.push(`🎁 ${me ? 'te' : 'le'} regalan ${formatEuro(row.giftReceived)}`);
+      if (row.giftGiven) parts.push(`${me ? 'regalas' : 'regala'} ${formatEuro(row.giftGiven)}`);
+      if (!row.isPayer && row.puts) parts.push(row.share.paid ? '✔ pagado' : 'pendiente');
+      return `<b>${esc(personName(state, row.personId))}</b>: ${parts.join(' · ')}`;
     })
     .join('\n');
   const photos = photosOf(state, id);
+  const myRow = participants(ticket).find((r) => r.share && r.personId === ME);
 
   return `
     <div class="big">${esc(ticket.number || '·····')}</div>
@@ -84,9 +104,9 @@ export function ticketDetail(state, id) {
       <dt>Dónde</dt><dd>${esc(ticket.place || '—')}</dd>
       <dt>Precio</dt><dd>${ticket.quantity > 1 ? `${ticket.quantity} décimos × ${formatEuro(ticket.price)} = ${formatEuro(ticketTotal(ticket))}` : formatEuro(ticket.price)}</dd>
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
-      <dt>Tu parte</dt><dd>${formatEuro(myShare(ticket))}</dd>
-      <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${myGiftsGiven(ticket) ? `\n<span class="muted">${formatEuro(myOwnCost(ticket))} tu parte + ${formatEuro(myGiftsGiven(ticket))} en regalos</span>` : ''}</dd>
-      <dt>Participan</dt><dd>${participants || '—'}</dd>
+      <dt>Tu parte</dt><dd>${myRow ? `${formatPercent(myRow.percent)} · ${formatEuro(myShare(ticket))}` : '—'}</dd>
+      <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${costBreakdown(ticket)}</dd>
+      <dt>Participan</dt><dd>${lines || '—'}</dd>
       ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> el décimo · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
     </dl>
     ${ticket.notes ? `<div class="note">${esc(ticket.notes)}</div>` : ''}
@@ -105,9 +125,15 @@ export function peopleView(state) {
       const count = tickets.filter((t) => t.paidBy === p.id || t.shares.some((s) => s.personId === p.id)).length;
       return `
         <div class="person">
-          <div class="top"><h3>${esc(p.name)}</h3><span class="muted">${count} ${plural(count, 'décimo')}</span></div>
+          <div class="top">
+            <button class="avbtn" data-avatar="${esc(p.id)}" aria-label="${p.photo ? 'Cambiar' : 'Añadir'} foto de ${esc(p.name)}">
+              ${avatar(state, p.id, 'lg')}<span class="cam" aria-hidden="true">📷</span>
+            </button>
+            <h3>${esc(p.name)}</h3><span class="muted">${count} ${plural(count, 'décimo')}</span>
+          </div>
           <div class="acts">
             <button class="btn sec sm" data-rename="${esc(p.id)}">Cambiar nombre</button>
+            ${p.photo ? `<button class="btn sec sm" data-remove-avatar="${esc(p.id)}">Quitar foto</button>` : ''}
             <button class="btn danger sm" data-delete-person="${esc(p.id)}">Borrar</button>
           </div>
         </div>`;
@@ -133,7 +159,7 @@ export function balancesView(state) {
       return `
         <div class="person">
           <div class="top">
-            <h3>${esc(personName(state, personId))}</h3>
+            <h3 class="named">${avatar(state, personId)}${esc(personName(state, personId))}</h3>
             <span class="bal ${net > 0 ? 'pos' : 'neg'}">${net > 0 ? 'te debe' : 'le debes'} ${formatEuro(Math.abs(net))}</span>
           </div>
           <ul>${lines}</ul>

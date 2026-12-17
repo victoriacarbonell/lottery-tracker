@@ -74,6 +74,7 @@
         <button class="btn">Añadir</button>
       </form>
       <div id="plist"></div>
+      <input type="file" accept="image/*" id="avIn" hidden>
     </section>
 
     <!-- Balances -->
@@ -103,6 +104,65 @@
         <p class="hint">La copia incluye las fotos, así que puede ocupar bastante.</p>
       </div>
     </section>
+
+    <!-- Help -->
+    <section id="s-help">
+      <h2>Cómo funciona</h2>
+      <div class="card steps">
+        <ol>
+          <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes ponerles foto; si no, salen con un círculo de color.</li>
+          <li><b>Apunta cada décimo</b> con el botón <b>+</b>: nombre, número, dónde se compró, precio y una foto del billete.</li>
+          <li><b>Marca quién participa</b> y cuántas partes lleva cada uno. Lo normal es 1 parte por persona.</li>
+          <li><b>Elige quién lo pagó y cuánto pone cada uno.</b> Si cada uno paga su parte, no tienes que tocar nada. Si no, usa <i>Otro reparto</i>.</li>
+          <li><b>Mira las cuentas</b> en <i>Cuentas</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
+          <li><b>Guarda una copia</b> de vez en cuando desde <i>Resumen</i>.</li>
+        </ol>
+      </div>
+
+      <h2>Preguntas frecuentes</h2>
+      <div class="faq">
+        <details>
+          <summary>¿Qué diferencia hay entre «participar» y «poner dinero»?</summary>
+          <p>Las <b>partes</b> dicen de quién es el décimo y cómo se reparte el premio. El <b>dinero</b> es lo que pone cada uno. Normalmente coinciden, pero no siempre: si tu padre paga su parte y la de tu madre, tu madre sigue teniendo su parte del premio aunque no ponga nada.</p>
+        </details>
+        <details>
+          <summary>¿Cómo apunto un décimo que me han regalado?</summary>
+          <p>Marca a quien te lo regaló como la persona que lo pagó, márcate a ti en <i>¿Quién participa?</i> y elige <i>Otro reparto</i> con 0 € para ti. Contará para el premio, pero no te cuesta nada ni debes nada.</p>
+        </details>
+        <details>
+          <summary>¿Y si yo regalo la parte de otra persona?</summary>
+          <p>Si pagaste tú, en <i>Otro reparto</i> pon 0 € a esa persona: tú pones lo que falta. En <i>Resumen</i> verás aparte lo que te has gastado en tu parte y lo que has regalado.</p>
+        </details>
+        <details>
+          <summary>Alguien lleva más que los demás. ¿Cómo lo pongo?</summary>
+          <p>Súbele las partes con el botón <b>+</b>. Si lleva 2 partes y los demás 1, le toca el doble del precio y el doble del premio. La app te enseña el porcentaje y lo que vale cada parte.</p>
+        </details>
+        <details>
+          <summary>Tengo varios décimos con el mismo número. ¿Los apunto uno a uno?</summary>
+          <p>No hace falta: apúntalos juntos y pon cuántos son en <i>Décimos</i>. El precio y el premio se multiplican por el número de décimos.</p>
+        </details>
+        <details>
+          <summary>¿Cómo marco que alguien ya me ha pagado?</summary>
+          <p>En <i>Cuentas</i>, pulsa <i>Marcar como saldado</i> en esa persona. Se marca todo lo que tenía pendiente contigo.</p>
+        </details>
+        <details>
+          <summary>¿Cómo se calcula el premio?</summary>
+          <p>Después del sorteo, edita el décimo y pon el premio por décimo. La app reparte el premio según las partes y descuenta el 20 % de lo que pase de 40.000 € por décimo. Es una estimación: compruébalo siempre en un punto de venta oficial.</p>
+        </details>
+        <details>
+          <summary>¿Dónde se guardan mis datos? ¿Los ve alguien?</summary>
+          <p>Solo en este móvil, dentro del navegador. No hay cuentas ni servidor, así que nadie más puede verlos.</p>
+        </details>
+        <details>
+          <summary>¿Puedo perder mis datos?</summary>
+          <p>Sí, si borras los datos del navegador, desinstalas la app, cambias de móvil o lo restauras. Para no perderlos, guarda una copia en <i>Resumen</i> y mándatela a Archivos, Drive o WhatsApp. Con <i>Restaurar copia</i> la recuperas.</p>
+        </details>
+        <details>
+          <summary>¿Funciona sin internet?</summary>
+          <p>Sí. Una vez abierta, la app funciona sin conexión. Para tenerla como una app más, añádela a la pantalla de inicio desde el menú de compartir del navegador.</p>
+        </details>
+      </div>
+    </section>
   </main>
 
   <button class="fab" id="fab" aria-label="Añadir décimo">+</button>
@@ -123,6 +183,10 @@
     <button data-section="more">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>
       Resumen
+    </button>
+    <button data-section="help">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
+      Ayuda
     </button>
   </nav>
 
@@ -160,17 +224,23 @@
         </div>
         <p class="hint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
+        <label>¿Quién participa?</label>
+        <p class="hint">Cada uno lleva una parte del décimo y del premio: normalmente 1 cada uno. Pon 2 si alguien lleva el doble.</p>
+        <div class="shares" id="eShares"></div>
+        <div class="chips">
+          <button type="button" class="btn sec sm" id="eAddP">+ Nueva persona</button>
+        </div>
+
         <label for="ePayer">¿Quién lo pagó?</label>
         <select id="ePayer"></select>
 
-        <label>¿Quién participa y de cuánto es su parte?</label>
-        <div class="shares" id="eShares"></div>
-        <div class="chips">
-          <button type="button" class="btn sec sm" id="eEqual">Repartir a partes iguales</button>
-          <button type="button" class="btn sec sm" id="eAddP">+ Nueva persona</button>
+        <label>¿Cuánto pone cada uno?</label>
+        <div class="seg">
+          <button type="button" id="ePayParts" aria-pressed="true">Cada uno su parte</button>
+          <button type="button" id="ePayCustom" aria-pressed="false">Otro reparto</button>
         </div>
-        <p class="hint" id="eSumHint"></p>
-        <p class="hint">Pulsa 🎁 si a esa persona le han regalado su parte: cuenta para el premio, pero no le cuesta nada ni debe nada. El regalo siempre es de quien pagó el décimo.</p>
+        <div class="shares" id="ePays" hidden></div>
+        <p class="hint" id="ePayHint"></p>
 
         <label for="eNotes">Notas</label>
         <textarea id="eNotes" placeholder="Ej.: mi tía tiene el mismo número en otro billete"></textarea>

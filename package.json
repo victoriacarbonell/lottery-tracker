@@ -2,7 +2,7 @@
   "name": "xmas-lottery-tracker",
   "version": "1.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Mobile-first PWA to track shared Spanish Christmas Lottery tickets.",
   "type": "module",
   "scripts": {

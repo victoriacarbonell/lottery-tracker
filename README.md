@@ -6,25 +6,29 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 
 **Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
 
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
+
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
 | Tickets | Ticket detail | Edit ticket | Balances | Summary |
 |---|---|---|---|---|
-| ![Ticket list](docs/screenshots/tickets.png) | ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Ticket form with several décimos and gifts](docs/screenshots/ticket-form.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending breakdown](docs/screenshots/summary.png) |
+| ![Ticket list](docs/screenshots/tickets.png) | ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Ticket form with parts and custom payments](docs/screenshots/ticket-form.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending breakdown](docs/screenshots/summary.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
 ## Features
 
 - **Tickets**: number, friendly name ("the one from the hairdresser"), draw (Christmas or *El Niño*), where it was bought, price, notes and photos.
-- **Shared tickets**: pick who takes part and how big each person's part is. The price is split evenly to the cent by default, and any amount can be edited.
+- **Shared tickets**: pick who takes part and how many parts each person has (1 each by default, 2 for someone who takes double). The app shows each part as a percentage and in euros, split to the cent.
 - **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
-- **Gifted parts** 🎁: mark a part as a gift when the payer gave it away. It still counts for the prize, but it costs its holder nothing and is never owed back.
+- **Taking part is separate from paying**: by default each person pays for their own part, but *Otro reparto* lets each one put in any amount (say, my father pays for my mother's part as well). The prize is always shared by parts, debts follow what each person puts in, and gifts are worked out from the difference 🎁.
+- **People with a face**: add a photo to each person, or they get a coloured circle with 👤. Each new person gets a random colour that nobody else has yet, so they are easy to tell apart.
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending.
-- **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each share.
+- **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
 - **Countdown** to the draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
+- **Help tab**: a short guide and answers to common questions (gifts, parts, prizes, where the data lives), inside the app.
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 
 ## ⚠️ Where your data is stored
@@ -56,8 +60,8 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
 | **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
-| **Schema migration** | `migrateState` upgrades data saved by older versions and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
-| **Pure money logic, unit-tested** | All calculations live in `js/calculations.js`, with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors. |
+| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become parts while every debt stays the same) and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
+| **Pure money logic, unit-tested** | All calculations live in `js/calculations.js`, with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
 
 ## Project structure
 
@@ -66,7 +70,7 @@ index.html            Markup and dialogs
 css/styles.css        Styles (light and dark theme, mobile-first)
 js/app.js             Entry point: state, rendering and event wiring
 js/model.js           Data shapes, constants and migration of stored data
-js/calculations.js    Balances, totals, even split and prize estimate (pure functions)
+js/calculations.js    Parts, payments, balances, totals and prize estimate (pure functions)
 js/views.js           HTML builders for each screen (all user input is escaped)
 js/ticket-form.js     New / edit ticket dialog
 js/storage.js         IndexedDB persistence
@@ -97,6 +101,10 @@ Requires Node.js 18 or later. There is nothing to install.
 
 ## Deploying
 
+Running your own unmodified copy for a noncommercial purpose is what the license
+allows. Modifying it, sharing copies or any commercial use is not; see
+[License and disclaimer](#license-and-disclaimer).
+
 Any static host works. On **Vercel**: *Add New → Project* → import the repository → *Deploy*, with no configuration. Then open the URL on your phone and install it:
 
 - **iPhone (Safari):** Share → *Add to Home Screen*.
@@ -104,13 +112,24 @@ Any static host works. On **Vercel**: *Add New → Project* → import the repos
 
 When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
 
-## Disclaimer
+## License and disclaimer
+
+Copyright © 2026 Victoria Carbonell Sánchez.
+
+This project is **source-available** under the
+[PolyForm Strict License 1.0.0](LICENSE). In short (the [license text](LICENSE) is what
+counts):
+
+- **You may** read the code and use the app, unmodified, for a noncommercial purpose, such as
+  keeping track of your own tickets.
+- **You may not** sell it or use it commercially, share or distribute copies of it, or
+  modify it or publish works based on it.
+
+GitHub's terms let anyone view this public repository and fork it on GitHub; the
+license grants nothing beyond that. It is not an open-source license. To ask for any
+other use, [open an issue](https://github.com/victoriacarbonell/xmas-lottery-tracker/issues).
 
 Prize and tax figures are estimates for personal use. Always check your ticket at an official point of sale.
-
-## License
-
-[MIT](LICENSE) © 2026 Victoria Carbonell Sánchez
 
 ---
 

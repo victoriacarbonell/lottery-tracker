@@ -190,6 +190,38 @@ label.btn { margin: 0; font-size: 16px; display: inline-flex; align-items: cente
 .person { padding: 14px 16px; margin-bottom: 12px; }
 .person .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
 .person h3 { margin: 0; font-size: 20px; }
+.person .top h3:not(.named) { flex: 1; min-width: 0; }
+.person h3.named { display: flex; align-items: center; gap: 10px; }
+
+/* Avatars: a photo in a circle, or a coloured circle with 👤 */
+.av {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--av, var(--line));
+  font-size: 18px;
+  line-height: 1;
+}
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.av.lg { width: 52px; height: 52px; font-size: 28px; }
+.avbtn { position: relative; padding: 0; border: 0; background: none; border-radius: 50%; }
+.avbtn .cam {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
 .person .bal { font: 800 22px Fraunces, serif; }
 .person ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
 .person .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -202,7 +234,7 @@ nav {
   inset: auto 0 0 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
@@ -224,7 +256,7 @@ nav button {
   padding: 10px 4px 8px;
   background: none;
   border: 0;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -290,9 +322,9 @@ dialog.small .db { padding-top: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 .shares { display: grid; gap: 8px; }
-.share {
+.share, .pay {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 96px 44px;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 6px 10px;
@@ -300,21 +332,36 @@ dialog.small .db { padding-top: 18px; }
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+.pay { grid-template-columns: auto minmax(0, 1fr) 104px; }
 .share input[type=checkbox] { width: 22px; height: 22px; min-height: 0; }
-.share input[type=number] { padding: 8px; min-height: 40px; }
-.share .gift {
-  width: 44px;
-  height: 44px;
+.share .who small, .pay .who small { display: block; font-size: 12.5px; color: var(--muted); }
+.pay input { padding: 8px; min-height: 40px; }
+.pay input[readonly] { background: transparent; border-style: dashed; color: var(--muted); }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button {
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 50%;
   background: none;
-  font-size: 20px;
-  filter: grayscale(1);
-  opacity: .45;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
 }
-.share .gift[aria-pressed=true] { background: var(--gold); border-color: var(--gold); filter: none; opacity: 1; }
-.share .gift:disabled { opacity: .15; cursor: default; }
+.stepper input { width: 46px; min-height: 36px; padding: 6px 4px; text-align: center; }
+.stepper :disabled { opacity: .35; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.seg button { min-height: 40px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 600; }
+.seg button[aria-pressed=true] { background: var(--gold); color: var(--on-gold); }
 .tag.gift { background: var(--gold); color: var(--on-gold); }
+
+/* Help */
+.steps ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.faq { display: grid; gap: 8px; margin-bottom: 12px; }
+.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+.faq summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
+.faq details[open] summary { color: var(--red-text); }
+.faq p { margin: 0 0 14px; color: var(--muted); }
 
 /* Photos */
 .photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
