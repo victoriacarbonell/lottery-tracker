@@ -4,7 +4,7 @@
  */
 import { ME, ME_COLOUR, DRAWS, PRIZES } from './model.js';
 import { ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
-import { escapeHtml as esc, formatEuro, formatPercent, formatDate, plural } from './utils.js';
+import { escapeHtml as esc, formatEuro, formatPercent, formatDecimos, formatDate, plural } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
 
@@ -85,7 +85,7 @@ export function ticketDetail(state, id) {
   const ticket = state.tickets[id];
   const lines = participants(ticket)
     .map((row) => {
-      const parts = [row.share ? `${formatPercent(row.percent)} · ${formatEuro(row.value)}` : 'sin parte'];
+      const parts = [row.share ? `${formatDecimos(row.parts)} · ${formatEuro(row.value)}` : 'sin parte'];
       const me = row.personId === ME;
       if (ticket.customPayment || !row.share) parts.push(`${me ? 'pones' : 'pone'} ${formatEuro(row.puts)}`);
       if (row.giftReceived) parts.push(`🎁 ${me ? 'te' : 'le'} regalan ${formatEuro(row.giftReceived)}`);
@@ -104,7 +104,7 @@ export function ticketDetail(state, id) {
       <dt>Dónde</dt><dd>${esc(ticket.place || '—')}</dd>
       <dt>Precio</dt><dd>${ticket.quantity > 1 ? `${ticket.quantity} décimos × ${formatEuro(ticket.price)} = ${formatEuro(ticketTotal(ticket))}` : formatEuro(ticket.price)}</dd>
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
-      <dt>Tu parte</dt><dd>${myRow ? `${formatPercent(myRow.percent)} · ${formatEuro(myShare(ticket))}` : '—'}</dd>
+      <dt>Tu parte</dt><dd>${myRow ? `${formatDecimos(myRow.parts)} (${formatPercent(myRow.percent)}) · ${formatEuro(myShare(ticket))}` : '—'}</dd>
       <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${costBreakdown(ticket)}</dd>
       <dt>Participan</dt><dd>${lines || '—'}</dd>
       ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> el décimo · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}

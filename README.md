@@ -26,7 +26,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 ## Features
 
 - **Tickets**: number, friendly name ("the one from the hairdresser"), draw (Christmas or *El Niño*), where it was bought, price, notes and photos.
-- **Shared tickets**: pick who takes part and how many parts each person has (1 each by default, 2 for someone who takes double). The app shows each part as a percentage and in euros, split to the cent.
+- **Shared tickets**: pick who takes part and what fraction of a décimo each one has (½, ⅓, ¼, one whole…). Ticking someone splits it evenly, and the app warns if the parts don't add up to the décimos bought. Each part is shown as a percentage and in euros, split to the cent.
 - **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
 - **Taking part is separate from paying**: by default each person pays for their own part, but *Otro reparto* lets each one put in any amount (say, my father pays for my mother's part as well). The prize is always shared by parts, debts follow what each person puts in, and gifts are worked out from the difference 🎁.
 - **People with a face**: add a photo to each person, or they get a coloured circle with 👤. Each new person gets a random colour that nobody else has yet, so they are easy to tell apart.
@@ -35,6 +35,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 - **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
 - **Countdown** to the draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
+- **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour and help**: five short cards the first time the app opens, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 
@@ -67,7 +68,7 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
 | **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
-| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become parts while every debt stays the same) and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
+| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become fractions of a décimo while every debt stays the same) and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
 | **Pure money logic, unit-tested** | All calculations live in `js/calculations.js`, with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
 
 ## Project structure
@@ -86,6 +87,7 @@ js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Countdown to the draw
 js/tour.js            Welcome tour shown on first open
+js/text-size.js       Text size setting
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest
 tests/                Unit tests

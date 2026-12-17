@@ -5,7 +5,7 @@
  */
 import { ME, PRIZES, DEFAULT_TICKET_PRICE } from './model.js';
 import { roundCents, ticketTotal, totalParts, participants } from './calculations.js';
-import { $, $$, escapeHtml as esc, formatEuro, formatPercent, newId } from './utils.js';
+import { $, $$, escapeHtml as esc, formatEuro, formatPercent, formatDecimos, fractionText, parseFraction, newId } from './utils.js';
 import { compressImage } from './photos.js';
 import { toast, promptDialog, confirmDialog } from './dialogs.js';
 import { personName, peopleList, photosOf, avatar } from './views.js';
@@ -39,8 +39,26 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     return ids;
   }
 
-  const formatParts = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
-  const readParts = (input) => Math.max(0, Number(String(input.value).replace(',', '.')) || 0);
+  const round6 = (n) => Math.round(n * 1e6) / 1e6;
+  const same = (a, b) => Math.abs(a - b) < 1e-4;
+
+  /** Each person's share of the décimos is typed as a fraction: 1/2, 1/26, 1 1/2, 0,5… */
+  const partsInput = (row) => $('.frac', row);
+  function readParts(row) {
+    const value = parseFraction(partsInput(row).value);
+    return Number.isFinite(value) && value > 0 ? round6(value) : 0;
+  }
+  function setParts(row, parts) {
+    partsInput(row).value = parts > 0 ? fractionText(parts) : '';
+  }
+
+  /** Gives every ticked person the same share of the décimos (⅓ each for three people). */
+  function splitEvenly() {
+    const rows = checkedRows();
+    for (const row of $$('#eShares .share')) {
+      setParts(row, rows.includes(row) ? round6(formQuantity() / rows.length) : 0);
+    }
+  }
 
   function renderShares(shares, paidBy) {
     const state = getState();
@@ -49,17 +67,14 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       .map((personId) => {
         const share = shares.find((s) => s.personId === personId);
         const name = esc(personName(state, personId));
-        const off = share ? '' : 'disabled';
         return `
           <div class="share" data-person="${esc(personId)}">
             <input type="checkbox" ${share ? 'checked' : ''} aria-label="Participa ${name}">
             ${avatar(state, personId)}
-            <span class="who">${name}<small class="pv"></small></span>
-            <span class="stepper">
-              <button type="button" data-step="-1" aria-label="Una parte menos para ${name}" ${off}>−</button>
-              <input type="text" inputmode="decimal" value="${formatParts(share ? share.parts : 1)}" aria-label="Partes de ${name}" ${off}>
-              <button type="button" data-step="1" aria-label="Una parte más para ${name}" ${off}>+</button>
-            </span>
+            <span class="who">${name}</span>
+            <small class="pv"></small>
+            <input class="frac" type="text" inputmode="text" autocomplete="off" placeholder="1/2"
+              value="${share?.parts > 0 ? fractionText(share.parts) : ''}" aria-label="Parte del décimo de ${name}" ${share ? '' : 'disabled'}>
           </div>`;
       })
       .join('');
@@ -81,7 +96,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       const personId = row.dataset.person;
       const share = {
         personId,
-        parts: readParts($('[type=text]', row)),
+        parts: readParts(row),
         paid: previous.find((s) => s.personId === personId)?.paid ?? false,
       };
       if (customPayment && personId !== paidBy) share.contribution = roundCents(customAmounts[personId] ?? 0);
@@ -102,12 +117,33 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
 
   /** Shows what each part is worth, next to each name. */
   function updatePartValues() {
-    const rows = participants(draftTicket());
+    const ticket = draftTicket();
+    const rows = participants(ticket);
     for (const row of $$('#eShares .share')) {
       const info = rows.find((r) => r.share && r.personId === row.dataset.person);
-      $('.pv', row).textContent = info ? `${formatPercent(info.percent)} · ${formatEuro(info.value)}` : '';
+      const typed = partsInput(row).value.trim();
+      const invalid = Boolean(info) && typed !== '' && !readParts(row);
+      partsInput(row).classList.toggle('bad', invalid);
+      $('.pv', row).textContent = !info
+        ? ''
+        : invalid
+          ? 'Escribe una fracción, por ejemplo 1/3'
+          : `${formatDecimos(info.parts)} · ${formatPercent(info.percent)} · ${formatEuro(info.value)}`;
     }
+
+    // The parts should cover exactly the décimos bought.
+    const sum = totalParts(ticket);
+    const quantity = ticket.quantity;
+    $('#ePartsHint').innerHTML = !ticket.shares.length
+      ? ''
+      : same(sum, quantity)
+        ? `Entre todos: ${formatDecimos(quantity)} ✔`
+        : `<span class="neg">Entre todos suman ${formatDecimos(sum)} y ${quantity > 1 ? `son ${formatDecimos(quantity)}` : 'es 1 décimo'}.
+           ${sum < quantity ? `Falta ${formatDecimos(quantity - sum)}.` : `Sobra ${formatDecimos(sum - quantity)}.`}</span>`;
   }
+
+  /** True when the parts add up to the décimos bought. */
+  const partsAddUp = () => same(totalParts(draftTicket()), formQuantity());
 
   /** "Otro reparto": one euro field per participant, and the payer covers the rest. */
   function renderPayments() {
@@ -125,7 +161,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
         return `
           <div class="pay" data-person="${esc(row.personId)}">
             ${avatar(state, row.personId)}
-            <span class="who">${name}<small class="pnote"></small></span>
+            <span class="who">${name}</span>
+            <small class="pnote"></small>
             <input type="number" step="0.01" min="0" inputmode="decimal" ${value}
               ${row.isPayer ? 'readonly tabindex="-1"' : ''} aria-label="Lo que pone ${name}">
           </div>`;
@@ -167,7 +204,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
   function refresh() {
     for (const row of $$('#eShares .share')) {
       const on = $('[type=checkbox]', row).checked;
-      for (const el of $$('button, [type=text]', row)) el.disabled = !on;
+      partsInput(row).disabled = !on;
+      partsInput(row).placeholder = on ? '1/2' : '';
     }
     renderPayments();
   }
@@ -179,24 +217,34 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     }
   }
 
+  // Ticking or unticking someone shares the décimos out evenly again.
   $('#eShares').addEventListener('change', (event) => {
-    if (event.target.type !== 'checkbox') return;
-    const partsInput = $('[type=text]', event.target.closest('.share'));
-    if (event.target.checked && !readParts(partsInput)) partsInput.value = '1';
-    if (customPayment) fillMissingAmounts();
-    refresh();
-  });
-  $('#eShares').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-step]');
-    if (!button) return;
-    const input = $('[type=text]', button.closest('.share'));
-    const parts = readParts(input);
-    input.value = formatParts(button.dataset.step === '1' ? Math.floor(parts) + 1 : parts > 1 ? Math.ceil(parts) - 1 : parts);
-    updatePayments();
+    if (event.target.type === 'checkbox') {
+      splitEvenly();
+      if (customPayment) fillMissingAmounts();
+      refresh();
+    } else {
+      // Tidy what was typed once the field is left: "0,5" becomes "1/2".
+      const row = event.target.closest('.share');
+      if (event.target.classList.contains('frac') && readParts(row)) setParts(row, readParts(row));
+      updatePayments();
+    }
   });
   $('#eShares').addEventListener('input', updatePayments);
+  $('#eEqual').addEventListener('click', () => {
+    splitEvenly();
+    updatePayments();
+  });
   $('#ePrice').addEventListener('input', updatePayments);
-  $('#eQty').addEventListener('input', updatePayments);
+
+  // More décimos: everyone keeps the same proportion (½ of 1 becomes 1 of 2).
+  let lastQuantity = 1;
+  $('#eQty').addEventListener('input', () => {
+    const quantity = formQuantity();
+    for (const row of checkedRows()) setParts(row, round6((readParts(row) * quantity) / lastQuantity));
+    lastQuantity = quantity;
+    updatePayments();
+  });
 
   $('#ePays').addEventListener('input', (event) => {
     const row = event.target.closest('.pay');
@@ -229,6 +277,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     const id = await askNewPerson();
     if (!id) return;
     renderShares([...shares, { personId: id, parts: 1, paid: false }], paidBy);
+    splitEvenly();
+    updatePayments();
     if (customPayment) {
       fillMissingAmounts();
       renderPayments();
@@ -239,8 +289,11 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     if ($('#ePayer').value === NEW_PERSON) {
       const shares = readShares();
       const id = await askNewPerson();
-      // The new person paid; they only take part if they are ticked as well.
-      renderShares(shares, id ?? lastPayer);
+      if (id) {
+        // A new person is ticked as taking part straight away, and the décimos are shared out again.
+        renderShares([...shares, { personId: id, parts: 1, paid: false }], id);
+        splitEvenly();
+      } else renderShares(shares, lastPayer);
     }
     lastPayer = $('#ePayer').value;
     if (customPayment) fillMissingAmounts();
@@ -308,6 +361,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       ? state.tickets[id]
       : { name: '', number: '', draw: 'navidad', place: '', price: DEFAULT_TICKET_PRICE, quantity: 1, paidBy: ME, notes: '', prize: 0,
           customPayment: false, shares: [{ personId: ME, parts: 1, paid: false }] };
+    $('#eQty').value = ticket.quantity ?? 1;
+    lastQuantity = formQuantity();
 
     $('#eTitle').textContent = id ? 'Editar décimo' : 'Nuevo décimo';
     $('#eName').value = ticket.name;
@@ -315,7 +370,6 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     $('#eDraw').value = ticket.draw;
     $('#ePlace').value = ticket.place;
     $('#ePrice').value = ticket.price;
-    $('#eQty').value = ticket.quantity ?? 1;
     $('#eNotes').value = ticket.notes;
     $('#ePrize').value = ticket.prize || '';
     customPayment = Boolean(ticket.customPayment);
@@ -330,6 +384,11 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
 
     $('#eDel').hidden = !id;
     dialog.showModal();
+    // Always start at the top, even if the form was scrolled the last time it was open.
+    dialog.scrollTop = 0;
+    for (const el of $$('#dEdit .db')) el.scrollTop = 0;
+    // A new ticket starts with its number.
+    if (!id) $('#eNum').focus();
   }
 
   $('#eform').addEventListener('submit', (event) => {
@@ -337,6 +396,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
     const shares = readShares();
     if (!shares.length) return toast('Marca al menos a una persona que participe');
     if (!totalParts({ shares })) return toast('Pon al menos una parte a alguien');
+    if (!partsAddUp()) return toast('Las partes no suman los décimos que hay: revísalas');
     const draft = draftTicket();
     const othersPut = participants(draft).filter((r) => !r.isPayer).reduce((sum, r) => sum + r.puts, 0);
     if (customPayment && roundCents(othersPut) > ticketTotal(draft)) return toast('Entre todos ponen más de lo que cuesta');
@@ -351,6 +411,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPerson, onOp
       quantity: formQuantity(),
       paidBy: $('#ePayer').value,
       customPayment,
+      partsUnit: 'decimo',
       shares,
       notes: $('#eNotes').value,
       prize: roundCents($('#ePrize').value),

@@ -12,6 +12,7 @@ import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
 import { createTour } from './tour.js';
+import { initTextSize } from './text-size.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -280,6 +281,7 @@ function bindEvents() {
 /* ---------- start ---------- */
 
 async function start() {
+  initTextSize();
   $('#prizes').innerHTML = views.prizesTable();
   startCountdown();
   render();

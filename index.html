@@ -19,6 +19,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
+  <!-- Applies the chosen text size before the first paint (see js/text-size.js). -->
+  <script>
+    try {
+      const size = { grande: '118.75%', 'muy-grande': '137.5%', enorme: '156.25%' }[localStorage.getItem('decimos-text-size')];
+      if (size) document.documentElement.style.fontSize = size;
+    } catch {}
+  </script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -69,7 +76,7 @@
     <section id="s-people">
       <h2>Personas</h2>
       <p class="hint">Solo existen en tu móvil. Crea a la gente con la que compartes décimos.</p>
-      <form id="pform" class="bar" style="margin-top:12px">
+      <form id="pform" class="bar" style="margin-top:0.75rem">
         <input id="pname" placeholder="Nombre (p. ej. Mamá, Lucía, Trabajo)" aria-label="Nombre de la persona" autocomplete="off">
         <button class="btn">Añadir</button>
       </form>
@@ -108,12 +115,17 @@
     <!-- Help -->
     <section id="s-help">
       <h2>Cómo funciona</h2>
-      <button class="btn sec sm" id="tourAgain" style="margin-bottom:12px">👋 Ver el tour de bienvenida</button>
+      <div class="card">
+        <h3>Tamaño de la letra</h3>
+        <p class="hint">Hazla más grande si te cuesta leer. También puedes ampliar con dos dedos.</p>
+        <div class="seg sizes" id="textSize"></div>
+      </div>
+      <button class="btn sec sm" id="tourAgain" style="margin-bottom:0.75rem">👋 Ver el tour de bienvenida</button>
       <div class="card steps">
         <ol>
           <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes ponerles foto; si no, salen con un círculo de color.</li>
           <li><b>Apunta cada décimo</b> con el botón <b>+</b>: nombre, número, dónde se compró, precio y una foto del billete.</li>
-          <li><b>Marca quién participa</b> y cuántas partes lleva cada uno. Lo normal es 1 parte por persona.</li>
+          <li><b>Marca quién participa</b> y qué parte del décimo lleva cada uno: medio, un tercio… Al marcar a alguien se reparte a partes iguales.</li>
           <li><b>Elige quién lo pagó y cuánto pone cada uno.</b> Si cada uno paga su parte, no tienes que tocar nada. Si no, usa <i>Otro reparto</i>.</li>
           <li><b>Mira las cuentas</b> en <i>Cuentas</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
           <li><b>Guarda una copia</b> de vez en cuando desde <i>Resumen</i>.</li>
@@ -124,7 +136,7 @@
       <div class="faq">
         <details>
           <summary>¿Qué diferencia hay entre «participar» y «poner dinero»?</summary>
-          <p>Las <b>partes</b> dicen de quién es el décimo y cómo se reparte el premio. El <b>dinero</b> es lo que pone cada uno. Normalmente coinciden, pero no siempre: si tu padre paga su parte y la de tu madre, tu madre sigue teniendo su parte del premio aunque no ponga nada.</p>
+          <p>La <b>parte</b> (medio décimo, un tercio…) dice de quién es el décimo y cómo se reparte el premio. El <b>dinero</b> es lo que pone cada uno. Normalmente coinciden, pero no siempre: si tu padre paga su parte y la de tu madre, tu madre sigue teniendo su parte del premio aunque no ponga nada.</p>
         </details>
         <details>
           <summary>¿Cómo apunto un décimo que me han regalado?</summary>
@@ -136,7 +148,7 @@
         </details>
         <details>
           <summary>Alguien lleva más que los demás. ¿Cómo lo pongo?</summary>
-          <p>Súbele las partes con el botón <b>+</b>. Si lleva 2 partes y los demás 1, le toca el doble del precio y el doble del premio. La app te enseña el porcentaje y lo que vale cada parte.</p>
+          <p>Escribe su parte en la casilla que hay junto a su nombre. Por ejemplo, 1/2 para una persona y 1/4 para otras dos. Entre todos tienen que sumar los décimos que hay; si no, la app te avisa de cuánto falta o sobra.</p>
         </details>
         <details>
           <summary>Tengo varios décimos con el mismo número. ¿Los apunto uno a uno?</summary>
@@ -148,7 +160,11 @@
         </details>
         <details>
           <summary>¿Cómo se calcula el premio?</summary>
-          <p>Después del sorteo, edita el décimo y pon el premio por décimo. La app reparte el premio según las partes y descuenta el 20 % de lo que pase de 40.000 € por décimo. Es una estimación: compruébalo siempre en un punto de venta oficial.</p>
+          <p>Después del sorteo, edita el décimo y pon el premio por décimo. La app reparte el premio según la parte de cada uno y descuenta el 20 % de lo que pase de 40.000 € por décimo. Es una estimación: compruébalo siempre en un punto de venta oficial.</p>
+        </details>
+        <details>
+          <summary>Veo la letra muy pequeña. ¿Se puede agrandar?</summary>
+          <p>Sí. Arriba de esta pantalla, en <i>Tamaño de la letra</i>, elige <i>Grande</i>, <i>Muy grande</i> o <i>Enorme</i>: se agranda toda la app. También puedes ampliar con dos dedos.</p>
         </details>
         <details>
           <summary>¿Dónde se guardan mis datos? ¿Los ve alguien?</summary>
@@ -196,9 +212,6 @@
     <form id="eform">
       <div class="dh"><h2 id="eTitle">Nuevo décimo</h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
       <div class="db">
-        <label for="eName">Nombre para reconocerlo</label>
-        <input id="eName" placeholder="Décimo de la peluquería" required>
-
         <div class="row2">
           <div>
             <label for="eNum">Número</label>
@@ -209,6 +222,9 @@
             <select id="eDraw"><option value="navidad">Navidad</option><option value="nino">El Niño</option></select>
           </div>
         </div>
+
+        <label for="eName">Nombre para reconocerlo</label>
+        <input id="eName" placeholder="Décimo de la peluquería" required>
 
         <label for="ePlace">¿Dónde se compró?</label>
         <input id="ePlace" placeholder="Administración nº 3, bar, trabajo…">
@@ -226,9 +242,11 @@
         <p class="hint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
         <label>¿Quién participa?</label>
-        <p class="hint">Cada uno lleva una parte del décimo y del premio: normalmente 1 cada uno. Pon 2 si alguien lleva el doble.</p>
+        <p class="hint">Escribe qué parte del décimo lleva cada uno: 1/2, 1/3, 1/26, 1… Al marcar a alguien se reparte a partes iguales. Es también su parte del premio.</p>
         <div class="shares" id="eShares"></div>
+        <p class="hint" id="ePartsHint"></p>
         <div class="chips">
+          <button type="button" class="btn sec sm" id="eEqual">Repartir a partes iguales</button>
           <button type="button" class="btn sec sm" id="eAddP">+ Nueva persona</button>
         </div>
 

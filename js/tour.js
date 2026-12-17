@@ -7,9 +7,9 @@ import { $, escapeHtml as esc } from './utils.js';
 const STEPS = [
   { icon: '🎄', title: '¡Hola!', text: 'Aquí llevas el control de tus décimos de Navidad y de quién te debe qué. Te lo enseño en un momento.' },
   { icon: '🎟️', title: 'Apunta tus décimos', text: 'Pulsa el botón <b>+</b> para añadir uno: número, dónde lo compraste, precio y una foto del billete.' },
-  { icon: '👥', title: 'Compártelos con tu gente', text: 'Marca quién participa y cuántas partes lleva cada uno. Si alguien pone otra cantidad o le regaláis su parte, usa <b>Otro reparto</b>.' },
+  { icon: '👥', title: 'Compártelos con tu gente', text: 'Marca quién participa y qué parte del décimo lleva: medio, un tercio… Si alguien pone otra cantidad o le regaláis su parte, usa <b>Otro reparto</b>.' },
   { icon: '💸', title: 'Cuentas claras', text: 'En <b>Cuentas</b> ves quién te debe y a quién debes, y puedes copiar un mensaje para mandarlo por WhatsApp.' },
-  { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Resumen</b>. Si tienes dudas, mira en <b>Ayuda</b>.' },
+  { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Resumen</b>. En <b>Ayuda</b> puedes poner la letra más grande y resolver dudas.' },
 ];
 
 /** @param {{ onFinish: () => void }} deps  Called when the tour is closed in any way. */

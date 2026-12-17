@@ -2,8 +2,8 @@
  * Data model: shapes, constants and migration of stored data.
  *
  * A ticket keeps two things apart:
- *   - participation: what part of the décimo (and of any prize) belongs to each person,
- *     as a number of parts;
+ *   - participation: what part of the décimos (and of any prize) belongs to each person,
+ *     in décimos: ½ is half a décimo, 1 is a whole one;
  *   - payment: how much money each person puts in. By default each person pays for
  *     their own part; with customPayment, each one puts in whatever was agreed, and
  *     whoever paid for the ticket covers the rest.
@@ -15,7 +15,8 @@
  *
  * @typedef {Object} Share  One participant of a ticket.
  * @property {string}  personId       A person id, or ME for the app's owner.
- * @property {number}  parts          Their part of the ticket, relative to the others' (1 each by default).
+ * @property {number}  parts          How many décimos are theirs: 0.5 for half, 0.333333 for a third, 1 for one.
+ *                                    They should add up to the ticket's quantity; if not, they count in proportion.
  * @property {number}  [contribution] Euros they put in. Only used with customPayment, and never
  *                                    for whoever paid for the ticket (they cover the rest).
  * @property {boolean} paid           Whether they have paid the payer back.
@@ -138,6 +139,7 @@ function migrateTicket(t) {
     paidBy: String(t.paidBy ?? t.payer ?? ME),
     shares: [],
     customPayment: Boolean(t.customPayment),
+    partsUnit: 'decimo',
     notes: String(t.notes ?? ''),
     prize: Number(t.prize) || 0,
     createdAt: Number(t.createdAt ?? t.at) || 0,
@@ -152,14 +154,34 @@ function migrateTicket(t) {
       paid: Boolean(s.paid),
       ...(ticket.customPayment && s.contribution !== undefined ? { contribution: Math.max(0, Number(s.contribution) || 0) } : {}),
     }));
+    // Parts saved before they were counted in décimos were relative (1, 1, 1): turn them into décimos (⅓ each).
+    if (t.partsUnit !== 'decimo') {
+      const total = ticket.shares.reduce((sum, s) => sum + s.parts, 0);
+      if (total > 0) for (const s of ticket.shares) s.parts = snapToFraction((s.parts / total) * ticket.quantity, 0);
+    }
   }
   return ticket;
+}
+
+const round6 = (n) => Math.round(n * 1e6) / 1e6;
+
+/**
+ * Turns 0.3335 décimos (6.67 € of 20 €) into ⅓: the closest fraction with a denominator
+ * up to 12, if it is worth the same to within a cent.
+ */
+function snapToFraction(decimos, price) {
+  for (let den = 1; den <= 12; den++) {
+    const fraction = Math.round(decimos * den) / den;
+    const tolerance = price > 0 ? 0.011 / price : 1e-3;
+    if (Math.abs(fraction - decimos) <= tolerance) return round6(fraction);
+  }
+  return round6(decimos);
 }
 
 /**
  * Converts shares saved by earlier versions, where each person had one amount in euros
  * (their part and their payment at once, or nothing to pay if it was a gift).
- * Amounts become parts (10 € / 10 € / 20 € → 1 / 1 / 2), and what each person had to pay
+ * Amounts become décimos (10 € of a 20 € décimo → ½), and what each person had to pay
  * is kept exactly: if "each pays their part" would change it, custom payments are used.
  */
 function convertLegacyShares(oldShares, ticket) {
@@ -169,11 +191,10 @@ function convertLegacyShares(oldShares, ticket) {
     paid: Boolean(s.paid ?? s.ok),
     gift: Boolean(s.gift),
   }));
-  const positive = old.map((s) => s.amount).filter((a) => a > 0);
-  const unit = positive.length ? Math.min(...positive) : 1;
+  const unit = ticket.price > 0 ? ticket.price : 1;
   const shares = old.map((s) => ({
     personId: s.personId,
-    parts: niceNumber(s.amount / unit),
+    parts: snapToFraction(s.amount / unit, ticket.price),
     paid: s.paid,
     contribution: s.gift ? 0 : s.amount,
   }));
@@ -189,8 +210,3 @@ function convertLegacyShares(oldShares, ticket) {
   };
 }
 
-/** Rounds 1.0015 to 1 and 2.5 stays 2.5, so converted parts look like what people meant. */
-function niceNumber(n) {
-  const whole = Math.round(n);
-  return Math.abs(n - whole) < 0.02 * Math.max(1, whole) ? whole : Math.round(n * 100) / 100;
-}

@@ -13,6 +13,68 @@ export function escapeHtml(value) {
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 export const formatEuro = (n) => euro.format(roundCents(n));
 
+const FRACTION_GLYPHS = {
+  '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘',
+  '1/6': '⅙', '5/6': '⅚', '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞', '1/10': '⅒',
+};
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+/** Splits 1.5 into [1, 1, 2] (1 + 1/2), trying small denominators first; null if no fraction fits. */
+function toFraction(n) {
+  const whole = Math.floor(n + 1e-6);
+  const rest = n - whole;
+  if (rest < 1e-4) return [whole, 0, 1];
+  for (let den = 2; den <= 100; den++) {
+    const num = Math.round(rest * den);
+    if (num > 0 && num < den && Math.abs(rest * den - num) < 1e-4 * den) {
+      const g = gcd(num, den);
+      return [whole, num / g, den / g];
+    }
+  }
+  return null;
+}
+
+/** 0.5 → "½", 1.333… → "1 ⅓", 1/26 → "1/26", 2 → "2". Falls back to decimals. */
+export function formatFraction(n) {
+  const parts = toFraction(n);
+  if (!parts) return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 }).format(n);
+  const [whole, num, den] = parts;
+  if (!num) return String(whole);
+  const fraction = FRACTION_GLYPHS[`${num}/${den}`] ?? `${num}/${den}`;
+  return whole ? `${whole} ${fraction}` : fraction;
+}
+
+/** The same in plain characters, easy to edit by hand: 1.5 → "1 1/2", 1/26 → "1/26". */
+export function fractionText(n) {
+  const parts = toFraction(n);
+  if (!parts) return String(Math.round(n * 1e4) / 1e4).replace('.', ',');
+  const [whole, num, den] = parts;
+  if (!num) return String(whole);
+  return whole ? `${whole} ${num}/${den}` : `${num}/${den}`;
+}
+
+/**
+ * Reads what someone typed as a fraction: "1/26", "1 1/2", "½", "0,5", "2".
+ * @returns {number} NaN if it cannot be read.
+ */
+export function parseFraction(text) {
+  let s = String(text ?? '').trim().replace(',', '.');
+  for (const [plain, glyph] of Object.entries(FRACTION_GLYPHS)) s = s.replace(glyph, ` ${plain}`);
+  s = s.trim();
+  let m;
+  if ((m = s.match(/^(\d+(?:\.\d+)?)$/))) return Number(m[1]);
+  if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : NaN;
+  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : NaN;
+  return NaN;
+}
+
+/** How much of a décimo someone has: "½ de décimo", "1 décimo", "1 ½ décimos". */
+export function formatDecimos(n) {
+  const text = formatFraction(n);
+  if (n < 1 - 1e-6) return `${text} de décimo`;
+  return Math.abs(n - 1) < 1e-6 ? '1 décimo' : `${text} décimos`;
+}
+
 const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 /** 33.333 → "33,3 %" */
 export const formatPercent = (n) => `${percent.format(n)} %`;

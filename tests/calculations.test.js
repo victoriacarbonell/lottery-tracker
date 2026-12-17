@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState, pickColour, AVATAR_COLOURS } from '../js/model.js';
+import { formatFraction, formatDecimos, fractionText, parseFraction } from '../js/utils.js';
 import {
   splitEvenly, splitByWeights, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, payments, participants,
   computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
@@ -154,19 +155,19 @@ test('migrateState upgrades data saved by the first version', () => {
   assert.equal(state.tickets.t1.number, '00001');
   assert.equal(state.tickets.t1.paidBy, ME);
   assert.equal(state.tickets.t1.customPayment, false);
-  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', parts: 1, paid: true });
+  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', parts: 0.5, paid: true }, '10 € of a 20 € décimo is half of it');
   assert.equal(state.photos.f1.ticketId, 't1');
   assert.equal(state.photos.bad, undefined, 'non-image data is dropped');
   assert.deepEqual(migrateState(null), { people: {}, tickets: {}, photos: {} });
   assert.equal(migrateState({ tickets: { t: { price: 20 } } }).tickets.t.quantity, 1, 'no quantity means one décimo');
 });
 
-test('migration turns euro amounts into parts and keeps gifts and debts as they were', () => {
+test('migration turns euro amounts into fractions of a décimo and keeps gifts and debts as they were', () => {
   const old = (shares, paidBy = ME, extra = {}) =>
     migrateState({ tickets: { t: { price: 20, quantity: 1, paidBy, shares, ...extra } } }).tickets.t;
 
   const uneven = old([{ personId: ME, amount: 5 }, { personId: 'ana', amount: 15 }]);
-  assert.deepEqual(uneven.shares.map((s) => s.parts), [1, 3]);
+  assert.deepEqual(uneven.shares.map((s) => s.parts), [0.25, 0.75]);
   assert.equal(uneven.customPayment, false);
 
   // Javier paid and gave me my half: it becomes a custom payment of 0 € for me.
@@ -193,4 +194,46 @@ test('each person gets their own avatar colour while there are free ones', () =>
   assert.deepEqual(migrateState(raw).people, first);
   assert.equal(migrateState({ people: { x: { name: 'X', colour: 'red;background:url(x)' } } }).people.x.colour, AVATAR_COLOURS[0], 'unknown colours are replaced');
   assert.equal(migrateState({ people: { x: { name: 'X', photo: 'javascript:alert(1)' } } }).people.x.photo, undefined);
+});
+
+test('parts saved as relative numbers become fractions of a décimo', () => {
+  const old = (shares, quantity = 1) => migrateState({ tickets: { t: { price: 20, quantity, paidBy: ME, customPayment: false, shares } } }).tickets.t;
+  // Three people with 1 part each of one décimo: a third each.
+  const thirds = old([share(ME), share('ana'), share('luis')]);
+  assert.deepEqual(thirds.shares.map((s) => s.parts), [0.333333, 0.333333, 0.333333]);
+  assert.deepEqual(computeBalances([thirds]).ana.owedToMe, 6.67);
+  // Four people sharing two décimos: half a décimo each.
+  assert.deepEqual(old([share(ME), share('a'), share('b'), share('c')], 2).shares.map((s) => s.parts), [0.5, 0.5, 0.5, 0.5]);
+  // 6.67 € of a 20 € décimo is a third, not 0.3335.
+  const legacy = migrateState({ tickets: { t: { price: 20, paidBy: ME, shares: [
+    { personId: ME, amount: 6.67 }, { personId: 'ana', amount: 6.67 }, { personId: 'luis', amount: 6.66 },
+  ] } } }).tickets.t;
+  assert.deepEqual(legacy.shares.map((s) => s.parts), [0.333333, 0.333333, 0.333333]);
+  assert.equal(legacy.customPayment, false);
+});
+
+test('fractions of a décimo read naturally', () => {
+  assert.equal(formatFraction(0.5), '½');
+  assert.equal(formatFraction(0.333333), '⅓');
+  assert.equal(formatFraction(1 / 7), '1/7');
+  assert.equal(formatFraction(1.5), '1 ½');
+  assert.equal(formatFraction(2), '2');
+  assert.equal(formatDecimos(0.25), '¼ de décimo');
+  assert.equal(formatDecimos(1), '1 décimo');
+  assert.equal(formatDecimos(2.5), '2 ½ décimos');
+});
+
+test('typed fractions are understood in several ways', () => {
+  assert.equal(parseFraction('1/2'), 0.5);
+  assert.equal(parseFraction(' 1 / 26 '), 1 / 26);
+  assert.equal(parseFraction('1 1/2'), 1.5);
+  assert.equal(parseFraction('0,25'), 0.25);
+  assert.equal(parseFraction('½'), 0.5);
+  assert.equal(parseFraction('2'), 2);
+  assert.ok(Number.isNaN(parseFraction('1/0')));
+  assert.ok(Number.isNaN(parseFraction('medio')));
+  assert.equal(fractionText(1 / 26), '1/26');
+  assert.equal(fractionText(0.038462), '1/26', 'stored with 6 decimals, still reads as 1/26');
+  assert.equal(fractionText(1.5), '1 1/2');
+  assert.equal(formatFraction(1 / 26), '1/26');
 });
