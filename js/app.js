@@ -11,6 +11,7 @@ import { startCountdown } from './countdown.js';
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
+import { createTour } from './tour.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -226,7 +227,14 @@ function showSection(name) {
   scrollTo(0, 0);
 }
 
+function markTourSeen() {
+  meta = { ...meta, tourSeen: true };
+  saveMeta(meta).catch(() => {});
+}
+const tour = createTour({ onFinish: markTourSeen });
+
 function bindEvents() {
+  $('#tourAgain').addEventListener('click', () => tour.open());
   $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
@@ -284,6 +292,9 @@ async function start() {
   bindEvents();
   render();
   if (raw) scheduleSave(); // rewrites data from older versions in the current format
+
+  // The welcome tour shows once to everyone, new or not; it can be opened again from Ayuda.
+  if (!meta.tourSeen) tour.open();
 
   const durable = await requestPersistentStorage();
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

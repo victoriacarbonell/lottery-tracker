@@ -28,7 +28,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with fa
 - **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
 - **Countdown** to the draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
-- **Help tab**: a short guide and answers to common questions (gifts, parts, prizes, where the data lives), inside the app.
+- **Welcome tour and help**: five short cards the first time the app opens, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 
 ## ⚠️ Where your data is stored
@@ -75,9 +75,10 @@ js/views.js           HTML builders for each screen (all user input is escaped)
 js/ticket-form.js     New / edit ticket dialog
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
-js/photos.js          Image compression
+js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Countdown to the draw
+js/tour.js            Welcome tour shown on first open
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest
 tests/                Unit tests

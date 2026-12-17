@@ -355,6 +355,17 @@ dialog.small .db { padding-top: 18px; }
 .seg button[aria-pressed=true] { background: var(--gold); color: var(--on-gold); }
 .tag.gift { background: var(--gold); color: var(--on-gold); }
 
+/* Welcome tour */
+.tour .db { padding-top: 28px; text-align: center; }
+.tour-icon { font-size: 64px; line-height: 1; }
+.tour h2 { margin: 14px 0 8px; font-size: 26px; }
+.tour p { margin: 0; color: var(--muted); font-size: 16px; min-height: 4.5em; }
+.dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
+.dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: width .2s; }
+.dots span.on { width: 22px; border-radius: 4px; background: var(--gold); }
+.tour .foot { align-items: center; }
+.tour-nav { display: flex; gap: 8px; }
+
 /* Help */
 .steps ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
 .faq { display: grid; gap: 8px; margin-bottom: 12px; }

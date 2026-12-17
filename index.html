@@ -108,6 +108,7 @@
     <!-- Help -->
     <section id="s-help">
       <h2>Cómo funciona</h2>
+      <button class="btn sec sm" id="tourAgain" style="margin-bottom:12px">👋 Ver el tour de bienvenida</button>
       <div class="card steps">
         <ol>
           <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes ponerles foto; si no, salen con un círculo de color.</li>
@@ -267,6 +268,20 @@
   </dialog>
 
   <!-- Confirm / prompt -->
+  <dialog id="dTour" class="small tour" aria-labelledby="tourTitle">
+    <div class="db">
+      <div id="tourBody" aria-live="polite"></div>
+      <div class="dots" id="tourDots" role="img"></div>
+      <div class="foot">
+        <button class="btn sec" id="tourSkip">Saltar</button>
+        <span class="tour-nav">
+          <button class="btn sec" id="tourBack" aria-label="Anterior">←</button>
+          <button class="btn" id="tourNext">Siguiente</button>
+        </span>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dAsk" class="small">
     <div class="db">
       <p id="askTxt" style="font-weight:600;white-space:pre-wrap"></p>
