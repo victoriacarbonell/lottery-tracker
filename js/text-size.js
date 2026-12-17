@@ -15,6 +15,9 @@ export const TEXT_SIZES = [
   { id: 'enorme', label: 'Enorme', scale: '156.25%' },
 ];
 const KEY = 'decimos-text-size';
+// Each button shows its label at the size it gives, in px so the preview does not grow
+// with the size already chosen (in rem, «Enorme» would not fit in its button).
+const PREVIEW_PX = [14, 16.5, 19, 22];
 
 function current() {
   try {
@@ -32,7 +35,7 @@ function apply(id) {
 
 export function initTextSize() {
   $('#textSize').innerHTML = TEXT_SIZES.map(
-    (s, i) => `<button type="button" data-size="${s.id}" aria-pressed="false" style="font-size:${0.8 + i * 0.16}rem">${s.label}</button>`,
+    (s, i) => `<button type="button" data-size="${s.id}" aria-pressed="false" style="font-size:${PREVIEW_PX[i]}px">${s.label}</button>`,
   ).join('');
   $('#textSize').addEventListener('click', (event) => {
     const button = event.target.closest('[data-size]');

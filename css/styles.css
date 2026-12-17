@@ -111,13 +111,15 @@ main section { display: none; padding-bottom: 1rem; }
 main section.on { display: block; }
 
 .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0 0.875rem; }
-.bar input, .bar select { flex: 1 1 10rem; }
+.bar input { flex: 1 1 10rem; }
+.bar select { flex: 1 0 auto; width: auto; } /* wide enough for «Todos los sorteos» */
 
 input, select, textarea {
   width: 100%;
-  min-height: 2.75rem;
+  min-height: calc(2.775rem + 2px); /* padding + one line + border: dropdowns as tall as text fields */
   padding: 0.6875rem 0.75rem;
   font-size: 1rem; /* 1rem stops iOS from zooming into fields */
+  line-height: 1.4; /* same height for text fields and dropdowns */
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 0.625rem;
@@ -162,8 +164,12 @@ label.btn { margin: 0; font-size: 1rem; display: inline-flex; align-items: cente
 .card h3 { margin: 0 0 0.375rem; }
 .empty { text-align: center; padding: 1.875rem 1rem; color: var(--muted); border-style: dashed; }
 
-.sumline { display: flex; justify-content: space-between; gap: 0.625rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.sumline { display: flex; justify-content: space-between; align-items: baseline; gap: 0.625rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .sumline:last-child { border: 0; }
+/* The label wraps if it has to; the amount never splits. */
+.sumline > span { min-width: 0; }
+.sumline > b { flex: none; white-space: nowrap; }
+#prizes .sumline > span { white-space: nowrap; }
 .sumline.sub { padding-left: 1rem; color: var(--muted); font-size: 0.9375rem; }
 
 /* ==========================================================
@@ -186,6 +192,23 @@ label.btn { margin: 0; font-size: 1rem; display: inline-flex; align-items: cente
 .ticket .amt small { display: block; font-weight: 500; color: var(--muted); font-size: 0.8125rem; }
 .ticket .tags { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 0.375rem; }
 
+/* With big text the number, name and amount do not fit side by side:
+   number and amount on top, then the name, where it was bought and the tags. */
+@container (max-width: 21rem) {
+  .ticket { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n amt" "h h" "meta meta" "tags tags"; }
+  .ticket .n { grid-area: n; }
+  .ticket .amt { grid-area: amt; }
+  .ticket h3 { grid-area: h; }
+  .ticket .meta { grid-area: meta; }
+  .ticket .tags { grid-area: tags; }
+}
+/* Small phone with huge text: not even the number and the amount fit side by side. */
+@container (max-width: 12.5rem) {
+  .ticket { grid-template-columns: minmax(0, 1fr); grid-template-areas: "n" "amt" "h" "meta" "tags"; }
+  .ticket .amt { text-align: left; }
+  .ticket .amt small { display: inline; margin-left: 0.375rem; }
+}
+
 .tag { display: inline-block; font-size: 0.8125rem; border-radius: 62.4375rem; padding: 0.125rem 0.625rem; background: var(--tag); }
 .tag.owe { background: var(--tag-owe); }
 .tag.prize { background: var(--gold); color: var(--on-gold); font-weight: 700; }
@@ -196,7 +219,7 @@ label.btn { margin: 0; font-size: 1rem; display: inline-flex; align-items: cente
 .person { padding: 0.875rem 1rem; margin-bottom: 0.75rem; }
 .person .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.625rem; }
 .person h3 { margin: 0; font-size: 1.25rem; }
-.person .top h3:not(.named) { flex: 1; min-width: 0; }
+.person .top h3:not(.named) { flex: 1 1 5rem; min-width: 0; overflow-wrap: break-word; }
 .person h3.named { display: flex; align-items: center; gap: 0.625rem; }
 
 /* Avatars: a photo in a circle, or a coloured circle with 👤 */
@@ -325,6 +348,14 @@ dialog.small .db { padding-top: 1.125rem; }
 .foot.start { justify-content: flex-start; }
 
 .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.625rem; }
+/* If one label takes two lines, both fields still line up at the bottom. */
+.row2 > div { display: flex; flex-direction: column; }
+.row2 > div > input, .row2 > div > select { margin-top: auto; }
+/* Small phone with huge text: one field per line. */
+.db { container-type: inline-size; }
+@container (max-width: 13rem) {
+  .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 .chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
 
 .shares { display: grid; gap: 0.5rem; }
@@ -355,7 +386,9 @@ dialog.small .db { padding-top: 1.125rem; }
 #eShares, #ePays { container-type: inline-size; }
 @container (max-width: 22rem) {
   .share { grid-template-columns: 1.375rem 2.125rem minmax(0, 1fr); grid-template-areas: "chk av who" "chk av frac" "pv pv pv"; }
-  .share > .frac { justify-self: start; }
+  .share > .frac { justify-self: start; max-width: 100%; }
+  /* Here the empty box of someone who does not take part would leave a gap. */
+  .share > .frac:disabled { display: none; }
   .pay { grid-template-columns: 2.125rem minmax(0, 1fr); grid-template-areas: "av who" "av in" "note note"; }
   .pay > input { justify-self: start; width: 8rem; }
 }
@@ -372,18 +405,23 @@ dialog.small .db { padding-top: 1.125rem; }
 
 /* Welcome tour */
 .tour .db { padding-top: 1.75rem; text-align: center; }
-.tour-icon { font-size: 4rem; line-height: 1; }
+.tour-icon { font-size: min(4rem, 16vw); line-height: 1; }
 .tour h2 { margin: 0.875rem 0 0.5rem; font-size: 1.625rem; }
 .tour p { margin: 0; color: var(--muted); font-size: 1rem; min-height: 4.5em; }
 .dots { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.125rem; }
 .dots span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--line); transition: width .2s; }
 .dots span.on { width: 1.375rem; border-radius: 0.25rem; background: var(--gold); }
 .tour .foot { align-items: center; }
+.tour-nav { margin-left: auto; }
+dialog.tour { max-height: calc(100dvh - 2rem); }
 .tour-nav { display: flex; gap: 0.5rem; }
 
 /* Text size */
 .seg.sizes { grid-template-columns: repeat(4, 1fr); margin: 0.625rem 0 0; }
 .seg.sizes button { min-height: 3rem; padding: 0 0.125rem; line-height: 1.1; }
+@container (max-width: 21rem) {
+  .seg.sizes { grid-template-columns: 1fr 1fr; }
+}
 
 /* Help */
 .steps ol { margin: 0; padding-left: 1.375rem; display: grid; gap: 0.625rem; }
@@ -420,6 +458,12 @@ dialog.small .db { padding-top: 1.125rem; }
 .kv { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 0.375rem 0.75rem; margin: 0.875rem 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 500; white-space: pre-wrap; }
+/* With big text the label goes above its value, so the value gets the whole width. */
+.view { container-type: inline-size; }
+@container (max-width: 21rem) {
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kv dd { margin-bottom: 0.625rem; }
+}
 .note { padding: 0.625rem 0.75rem; white-space: pre-wrap; background: var(--card); border-left: 0.25rem solid var(--gold); border-radius: 0.5rem; }
 
 /* Full-screen photo viewer */
