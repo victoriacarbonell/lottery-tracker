@@ -1,10 +1,10 @@
 <h1 align="center">
-  <img src="docs/assets/banner.svg" alt="Xmas Lottery Tracker: my Christmas lottery tickets, who paid and who owes, on my phone" width="100%">
+  <img src="docs/assets/banner.svg" alt="Mis loterías: my lottery tickets all year round, who paid and who owes, on my phone" width="100%">
 </h1>
 
 <p align="center">
   <a href="https://xmas-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
-  <img src="https://img.shields.io/badge/PWA-offline-c4122f" alt="Installable PWA that works offline">
+  <img src="https://img.shields.io/badge/PWA-offline-2b59c3" alt="Installable PWA that works offline">
   <img src="https://img.shields.io/badge/dependencies-0-e8b21c" alt="No dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
 </p>
