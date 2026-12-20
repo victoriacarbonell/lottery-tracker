@@ -68,12 +68,16 @@ export function parseFraction(text) {
   return NaN;
 }
 
-/** How much of a décimo someone has: "½ de décimo", "1 décimo", "1 ½ décimos". */
-export function formatDecimos(n) {
+/**
+ * How much of a ticket someone has: "½ de décimo", "1 décimo", "1 ½ décimos",
+ * or "⅓ de boleto" in games other than the Lotería Nacional.
+ */
+export function formatParts(n, unit = 'décimo') {
   const text = formatFraction(n);
-  if (n < 1 - 1e-6) return `${text} de décimo`;
-  return Math.abs(n - 1) < 1e-6 ? '1 décimo' : `${text} décimos`;
+  if (n < 1 - 1e-6) return `${text} de ${unit}`;
+  return Math.abs(n - 1) < 1e-6 ? `1 ${unit}` : `${text} ${unit}s`;
 }
+export const formatDecimos = (n) => formatParts(n, 'décimo');
 
 const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 /** 33.333 → "33,3 %" */

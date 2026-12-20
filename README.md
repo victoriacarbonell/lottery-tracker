@@ -9,39 +9,41 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
 </p>
 
-A mobile-first web app to keep track of the tickets I buy for the Spanish Christmas Lottery (*Lotería de Navidad*), and to sort out who owes whom when they are shared.
+A mobile-first web app to keep track of the lottery tickets I buy all year round, from the Spanish Christmas Lottery (*Lotería de Navidad*) to Euromillones, La Primitiva or La Quiniela, and to sort out who owes whom when they are shared.
 
-In Spain it is common to share a *décimo* (a tenth of a lottery ticket) with family, friends or coworkers, and by mid-December it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
+In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
 
 **Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
 
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
-| Tickets | New ticket assistant | Choosing who plays | Parts and groups | Summary in words |
-|---|---|---|---|---|
-| ![Ticket list](docs/screenshots/tickets.png) | ![Assistant asking what the ticket is for](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
+| Tickets | Choosing the game | Choosing who plays | Numbers | Parts and groups | Summary in words |
+|---|---|---|---|---|---|
+| ![Ticket list with upcoming draws and the Christmas countdown](docs/screenshots/tickets.png) | ![Assistant asking which game it is](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Euromillones ticket with two bets](docs/screenshots/ticket-bets.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
 
-| Ticket detail | People and groups | Balances | Totals |
-|---|---|---|---|
-| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending breakdown](docs/screenshots/summary.png) |
+| Ticket detail | La Quiniela | People and groups | Balances | Totals | Rest of the year |
+|---|---|---|---|---|---|
+| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![Everyday blue look with the next draw](docs/screenshots/everyday.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
 ## Features
 
-- **Tickets**: number, friendly name ("the one from the hairdresser"), draw (Christmas or *El Niño*), where it was bought, price, notes and photos.
-- **New-ticket assistant**: the + button first asks what the ticket is for (just for me, a gift, or shared with everyone paying their part) and fills in parts and payments, so the usual cases need no fractions. Anything else goes to the full form.
+- **All the usual games**: *décimos* of the Lotería Nacional (Christmas, *El Niño*, Thursdays and Saturdays), Euromillones, La Primitiva, Bonoloto, El Gordo de la Primitiva, EuroDreams and La Quiniela. Each ticket has its draw date, which the app suggests from the game's draw days, and the usual price, worked out from the number of bets (doubles and triples included in La Quiniela). Both can be changed by hand.
+- **Tickets**: the number or the bets (numbers, stars, *número clave*, *reintegro*, or 1 X 2 and the *pleno al 15*), a friendly name ("the one from the hairdresser"), where it was bought, price, notes and photos. The numbers are optional: an automatic bet or a photo is enough.
+- **Upcoming and past draws**: the list shows the draws still to come first, then the ones already drawn, and can be filtered by game.
+- **New-ticket assistant**: the + button first asks which game it is and what the ticket is for (just for me, a gift, or shared with everyone paying their part) and fills in parts and payments, so the usual cases need no fractions. Anything else goes to the full form.
 - **Shared tickets**: pick who takes part and what fraction of a décimo each one has (½, ⅓, ¼, one whole…). Ticking someone splits it evenly, and the app warns if the parts don't add up to the décimos bought. Each part is shown as a percentage and in euros, split to the cent.
 - **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
 - **Plain-words summary** before saving: "you play it with 25 more people, each one owes you 0,77 €, the prize is split evenly", to check it is what you meant.
 - **Taking part is separate from paying**: by default each person pays for their own part, *Es un regalo* makes it a gift in one tap, and *Otro reparto* lets each one put in any amount (say, my father pays for my mother's part as well). The prize is always shared by parts, debts follow what each person puts in, and gifts are worked out from the difference 🎁.
 - **Many people at once and groups**: paste a list of names (one per line, say from a WhatsApp group) to add them all, and save groups such as "Family" to tick everyone in one tap.
-- **Copy a ticket**: start a new ticket from an existing one, handy for one décimo for each child.
+- **Copy a ticket**: start a new ticket from an existing one. For Christmas it is another décimo of the same draw (handy for one for each child); for weekly games it keeps the numbers and the people and moves to the following draw.
 - **People with a face**: add a photo to each person, or they get a coloured circle with 👤. Each new person gets a random colour that nobody else has yet, so they are easy to tell apart.
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
-- **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending.
-- **Prize estimate**: after the draw, enter the prize per ticket and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
-- **Countdown** to the draw.
+- **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
+- **Prize estimate**: after the draw, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
+- **Christmas look and countdown** from December to 6 January, with a countdown to the Christmas draw and then to *El Niño*. The rest of the year the app is blue and the header shows my next draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour and help**: five short cards the first time the app opens, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
@@ -86,6 +88,7 @@ index.html            Markup and dialogs
 css/styles.css        Styles (light and dark theme, mobile-first)
 js/app.js             Entry point: state, rendering and event wiring
 js/model.js           Data shapes, constants and migration of stored data
+js/games.js           The games: draw days, prices, bets and dates (pure functions)
 js/calculations.js    Parts, payments, balances, totals and prize estimate (pure functions)
 js/views.js           HTML builders for each screen (all user input is escaped)
 js/ticket-form.js     New / edit ticket dialog
@@ -96,7 +99,7 @@ js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
-js/countdown.js       Countdown to the draw
+js/countdown.js       Header: Christmas look and countdown, next draw
 js/tour.js            Welcome tour shown on first open
 js/text-size.js       Text size setting
 sw.js                 Service worker (offline support)

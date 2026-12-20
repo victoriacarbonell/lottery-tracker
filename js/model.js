@@ -21,18 +21,22 @@
  *                                    for whoever paid for the ticket (they cover the rest).
  * @property {boolean} paid           Whether they have paid the payer back.
  *
- * @typedef {Object} Ticket  One "décimo" (a tenth of a lottery ticket).
- * @property {string}  name       Friendly label, e.g. "Décimo de la peluquería".
- * @property {string}  number     The 5-digit lottery number.
- * @property {'navidad'|'nino'} draw  Which draw it belongs to.
+ * @typedef {Object} Ticket  One entry: décimos of the Lotería Nacional, or one ticket of another game.
+ * @property {string}  game       A key of GAMES (games.js): 'nacional', 'euromillones', 'quiniela'…
+ * @property {string}  name       Friendly label, e.g. "Décimo de la peluquería". May be empty.
+ * @property {string}  number     The 5-digit lottery number (Lotería Nacional only).
+ * @property {string}  draw       Lotería Nacional only: a key of NACIONAL_DRAWS ('navidad', 'nino', 'jueves', 'sabado').
+ * @property {string}  drawDate   Day of the draw, YYYY-MM-DD.
+ * @property {object[]} bets      Other games: the bets on the ticket (see cleanBets in games.js).
+ * @property {number|null} reintegro  La Primitiva and Bonoloto: the reintegro, 0 to 9, if known.
  * @property {string}  place      Where it was bought.
- * @property {number}  price      What one décimo cost.
- * @property {number}  quantity   How many décimos with this number the entry covers (usually 1).
+ * @property {number}  price      What one décimo cost, or the whole ticket in other games.
+ * @property {number}  quantity   How many décimos with this number the entry covers (usually 1; always 1 in other games).
  * @property {string}  paidBy     Who paid for it up front (person id or ME).
  * @property {Share[]} shares     Who takes part, and how big each part is.
  * @property {boolean} customPayment  Whether people put in amounts other than their part is worth.
  * @property {string}  notes
- * @property {number}  prize      Prize per décimo after the draw (0 = none / unknown).
+ * @property {number}  prize      Prize per décimo after the draw, or for the whole ticket in other games (0 = none / unknown).
  * @property {number}  createdAt
  *
  * @typedef {{ ticketId: string, dataUrl: string, createdAt: number }} Photo
@@ -46,13 +50,12 @@
  */
 
 import { splitByWeights } from './calculations.js';
+import { GAMES, NACIONAL_DRAWS, cleanBets, isDateStamp, dateStamp, nextDrawDate } from './games.js';
 
 /** Id used for the app's owner ("Yo"). Never stored as a Person. */
 export const ME = 'me';
 
 export const DEFAULT_TICKET_PRICE = 20;
-
-export const DRAWS = { navidad: 'Navidad', nino: 'El Niño' };
 
 /** Official prizes per décimo for the Christmas draw (Sorteo de Navidad). */
 export const PRIZES = [
@@ -155,15 +158,37 @@ export function migrateState(raw) {
 /** Only inline images are accepted: anything else could be unsafe to render. */
 const isImageDataUrl = (value) => typeof value === 'string' && value.startsWith('data:image/');
 
+/**
+ * The day of the draw. Tickets saved before the app knew other games had no date:
+ * they were all for Navidad or El Niño of the season they were saved in.
+ */
+function migrateDrawDate(t, game, draw) {
+  if (isDateStamp(t.drawDate)) return t.drawDate;
+  const saved = dateStamp(Number(t.createdAt ?? t.at) || Date.now());
+  // From July on, El Niño is the one of next January.
+  if (draw === 'nino') return nextDrawDate(game, draw, saved.slice(5, 7) >= '07' ? saved : `${saved.slice(0, 4)}-01-01`);
+  if (draw === 'navidad') return `${saved.slice(0, 4)}-12-22`;
+  return nextDrawDate(game, draw, saved);
+}
+
 /** @returns {Ticket} */
 function migrateTicket(t) {
+  const game = GAMES[t.game] ? t.game : 'nacional';
+  const nacional = game === 'nacional';
+  const draw = nacional ? (NACIONAL_DRAWS[t.draw] ? t.draw : 'navidad') : '';
+  const reintegro = Number(t.reintegro);
   const ticket = {
+    game,
     name: String(t.name ?? ''),
-    number: String(t.number ?? t.num ?? ''),
-    draw: t.draw === 'nino' ? 'nino' : 'navidad',
+    number: nacional ? String(t.number ?? t.num ?? '') : '',
+    draw,
+    drawDate: migrateDrawDate(t, game, draw),
+    bets: cleanBets(game, t.bets),
+    reintegro: GAMES[game].reintegro && t.reintegro !== null && t.reintegro !== '' && Number.isInteger(reintegro) && reintegro >= 0 && reintegro <= 9 ? reintegro : null,
     place: String(t.place ?? ''),
     price: Number(t.price) || 0,
-    quantity: Math.max(1, Math.round(Number(t.quantity) || 1)),
+    // Other games are one ticket each; parts are parts of that ticket.
+    quantity: nacional ? Math.max(1, Math.round(Number(t.quantity) || 1)) : 1,
     paidBy: String(t.paidBy ?? t.payer ?? ME),
     shares: [],
     customPayment: Boolean(t.customPayment),

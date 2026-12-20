@@ -8,14 +8,20 @@
   --ink: light-dark(#1d1416, #f6ece6);
   --muted: light-dark(#6f6264, #b9a9a8);
   --line: light-dark(#eadfd4, #3a2a2e);
-  --red: #c4122f;
-  --red-text: light-dark(#9e0d25, #ff5a6e);
+  /* Everyday blue; red from December to 6 January (html.xmas, see applySeason in js/countdown.js). */
+  --accent: #2b59c3;
+  --accent-text: light-dark(#1f46a3, #8fb0ff);
   --gold: #e8b21c;
   --on-gold: #2a1a00;
   --ok: light-dark(#1d7a46, #5fd08f);
   --warn: light-dark(#b3261e, #ff8a80);
   --tag: light-dark(#f6ebe0, #33232a);
   --tag-owe: light-dark(#fde3e1, #4a1e22);
+}
+
+:root.xmas {
+  --accent: #c4122f;
+  --accent-text: light-dark(#9e0d25, #ff5a6e);
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -59,7 +65,7 @@ button { cursor: pointer; }
    Header and countdown
    ========================================================== */
 header {
-  background: var(--red);
+  background: var(--accent);
   color: #fff;
   padding: calc(2.5rem + env(safe-area-inset-top)) 0 1.5rem;
   position: relative;
@@ -76,6 +82,8 @@ header .deco { position: absolute; right: -30px; top: -10px; width: 13.75rem; op
 .cd b { display: block; font: 800 clamp(1.625rem, 8vw, 2.5rem)/1 Fraunces, serif; }
 .cd span { font-size: 0.8125rem; opacity: .9; }
 .cdmsg { margin-top: 0.75rem; font-weight: 600; }
+.cdmsg:empty { display: none; }
+.next-draw { margin-top: 0.75rem; padding: 0.625rem 0.75rem; background: rgba(255, 255, 255, .14); border-radius: 0.75rem; }
 
 /* ==========================================================
    Key figures
@@ -133,7 +141,7 @@ label { display: block; font-weight: 600; font-size: 0.875rem; margin: 0.875rem 
   padding: 0.6875rem 1.125rem;
   min-height: 2.75rem;
   font-weight: 600;
-  background: var(--red);
+  background: var(--accent);
   color: #fff;
 }
 .btn.sec { background: transparent; color: var(--ink); border: 1px solid var(--line); }
@@ -185,7 +193,7 @@ label.btn { margin: 0; font-size: 1rem; display: inline-flex; align-items: cente
   align-items: center;
   text-align: left;
 }
-.ticket .n { grid-row: span 2; font: 800 1.75rem/1 Fraunces, serif; color: var(--red-text); letter-spacing: .04em; }
+.ticket .n { grid-row: span 2; font: 800 1.75rem/1 Fraunces, serif; color: var(--accent-text); letter-spacing: .04em; }
 .ticket h3 { margin: 0; font-size: 1.125rem; line-height: 1.2; }
 .ticket .meta { color: var(--muted); font-size: 0.875rem; }
 .ticket .amt { grid-row: span 2; text-align: right; font-weight: 700; }
@@ -290,7 +298,7 @@ nav button {
   color: var(--muted);
 }
 nav button svg { width: 1.5rem; height: 1.5rem; }
-nav button.on { color: var(--red-text); }
+nav button.on { color: var(--accent-text); }
 
 .fab {
   position: fixed;
@@ -337,7 +345,7 @@ dialog.small { height: fit-content; max-height: 80dvh; width: calc(100% - 2rem);
   align-items: center;
   gap: 0.5rem;
   padding: calc(1.5rem + env(safe-area-inset-top)) 1rem 0.875rem;
-  background: var(--red);
+  background: var(--accent);
   color: #fff;
 }
 .dh h2 { margin: 0; font-size: 1.375rem; }
@@ -418,6 +426,7 @@ dialog.small .db { padding-top: 1.125rem; }
 /* New-ticket assistant */
 .dtitle { margin: 0 0 0.75rem; font-size: 1.375rem; }
 .kinds { display: grid; gap: 0.5rem; }
+.kinds.games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
 .kind { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 0.875rem; text-align: left; background: var(--card); color: inherit; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; cursor: pointer; }
 .kind:active, .kind:focus-visible { border-color: var(--gold); }
 .kind-icon { flex: none; font-size: 1.75rem; line-height: 1; }
@@ -477,7 +486,7 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 .faq { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; }
 .faq details { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0 0.875rem; }
 .faq summary { padding: 0.875rem 0; font-weight: 600; cursor: pointer; }
-.faq details[open] summary { color: var(--red-text); }
+.faq details[open] summary { color: var(--accent-text); }
 .faq p { margin: 0 0 0.875rem; color: var(--muted); }
 
 /* Photos */
@@ -503,7 +512,7 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 .pick input { display: none; }
 
 /* Ticket detail */
-.view .big { margin: 1rem 0 0.25rem; font: 800 clamp(2.75rem, 14vw, 4.5rem)/1 Fraunces, serif; color: var(--red-text); letter-spacing: .06em; }
+.view .big { margin: 1rem 0 0.25rem; font: 800 clamp(2.75rem, 14vw, 4.5rem)/1 Fraunces, serif; color: var(--accent-text); letter-spacing: .06em; }
 .kv { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 0.375rem 0.75rem; margin: 0.875rem 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 500; white-space: pre-wrap; }
@@ -544,3 +553,53 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ==========================================================
+   Games: numbers, La Quiniela, sections of the list
+   ========================================================== */
+.list-head { margin: 0.5rem 0 -0.25rem; font-size: 1rem; color: var(--muted); }
+.list-head:first-child { margin-top: 0; }
+.ticket .n.icon { font-size: 2rem; line-height: 1; }
+.tag.game { font-weight: 600; }
+.tag.combo { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.tag.combo small { font-size: inherit; color: var(--muted); }
+.sum-head { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.row2.single { grid-template-columns: minmax(0, 1fr); }
+
+.bets { display: grid; gap: 0.625rem; margin-top: 0.5rem; }
+.bet { padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); }
+.bet-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
+.balls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.balls + .balls { margin-top: 0.5rem; }
+.balls-label { flex-basis: 100%; font-size: 0.8125rem; color: var(--muted); }
+input.ball {
+  width: 2.75rem; min-width: 2.75rem; height: 2.75rem; min-height: 2.75rem; padding: 0;
+  border-radius: 50%; text-align: center; font-weight: 700; font-size: 1.0625rem;
+}
+input.ball.extra { background: light-dark(#fff6d6, #3a3010); border-color: var(--gold); }
+.bet-err { display: block; margin-top: 0.375rem; font-size: 0.8125rem; }
+.bet-err:empty { display: none; }
+#eReintBox input { margin-top: 0.25rem; }
+
+.qgrid { display: grid; grid-template-columns: 2rem repeat(3, minmax(0, 1fr)); gap: 0.25rem; align-items: center; }
+.qn { text-align: right; padding-right: 0.25rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.qs {
+  min-height: 2.5rem; border: 1px solid var(--line); border-radius: 0.5rem;
+  background: var(--bg); color: inherit; font: inherit; font-weight: 700;
+}
+.qs[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.qpleno { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.625rem; }
+.qpleno span:first-child { font-weight: 600; flex-basis: 100%; }
+.qpleno select { width: auto; flex: 1 0 4rem; }
+
+.nballs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0.875rem 0 0.25rem; }
+.nball {
+  display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.nball.extra { background: var(--gold); color: var(--on-gold); }
+.nlabel { font-size: 0.8125rem; color: var(--muted); margin-left: 0.25rem; }
+.qview { margin: 0.875rem 0 0.25rem; }
+.qview ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: 0.25rem; margin: 0.375rem 0; padding: 0; list-style: none; counter-reset: match; }
+.qview li { counter-increment: match; padding: 0.25rem 0.375rem; border: 1px solid var(--line); border-radius: 0.5rem; font-weight: 700; text-align: center; }
+.qview li::before { content: counter(match) " "; color: var(--muted); font-weight: 500; font-size: 0.8125rem; }

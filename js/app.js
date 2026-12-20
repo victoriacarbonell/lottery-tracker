@@ -7,7 +7,8 @@ import { $, $$, formatEuro, newId, sameName, plural } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
-import { startCountdown } from './countdown.js';
+import { startCountdown, nextDrawHtml } from './countdown.js';
+import { GAMES, NACIONAL_DRAWS, ticketTitle, drawAfter, formatDrawDate, dateStamp } from './games.js';
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
@@ -103,7 +104,7 @@ function saveTicket(id, ticket, { added, removedIds }) {
     for (const photo of added) s.photos[photo.id] = { ticketId: id, dataUrl: photo.dataUrl, createdAt: Date.now() };
     for (const photoId of removedIds) delete s.photos[photoId];
   });
-  toast('Décimo guardado 🍀');
+  toast('Guardado 🍀');
 }
 
 function deleteTicket(id) {
@@ -111,7 +112,7 @@ function deleteTicket(id) {
     delete s.tickets[id];
     for (const [photoId] of views.photosOf(s, id)) delete s.photos[photoId];
   });
-  toast('Décimo borrado');
+  toast('Borrado');
 }
 
 /* ---------- rendering ---------- */
@@ -124,7 +125,9 @@ function render() {
   $('#kOwed').textContent = formatEuro(totals.owedToMe);
   $('#kOwe').textContent = formatEuro(totals.iOwe);
 
-  $('#tlist').innerHTML = views.ticketsView(state, { query: $('#q').value.trim().toLowerCase(), draw: $('#fdraw').value });
+  $('#tlist').innerHTML = views.ticketsView(state, { query: $('#q').value.trim().toLowerCase(), game: $('#fgame').value });
+  $('#nextDraw').innerHTML = nextDrawHtml(tickets);
+  $('#nextDraw').hidden = !$('#nextDraw').innerHTML;
   $('#plist').innerHTML = views.peopleView(state);
   $('#glist').innerHTML = views.groupsView(state);
   $('#mlist').innerHTML = views.balancesView(state);
@@ -139,7 +142,7 @@ function renderBackupReminder(ticketCount) {
   $('#bkBanner').hidden = !show;
   if (show) {
     $('#bkBannerTxt').textContent =
-      days === null ? 'Aún no tienes copia de seguridad de tus décimos' : `Tu última copia es de hace ${days} días`;
+      days === null ? 'Aún no tienes copia de seguridad de tus loterías' : `Tu última copia es de hace ${days} días`;
   }
 }
 
@@ -164,19 +167,36 @@ const assistant = createAssistant({
   onDone: (preset) => ticketForm.open(null, preset),
 });
 
-/** Opens the form for a new ticket that starts as a copy of another: handy for one décimo per child. */
+/**
+ * Opens the form for a new ticket that starts as a copy of another. For Navidad and El Niño
+ * it is another décimo of the same draw (one per child, say), so the number is left blank.
+ * Anything else is usually the same play again, so it keeps the numbers and moves to the
+ * following draw.
+ */
 function copyTicket(id) {
   const { number, prize, shares, createdAt, ...rest } = state.tickets[id];
+  const sameDraw = rest.game === 'nacional' && NACIONAL_DRAWS[rest.draw]?.month;
+  const base = { ...rest, prize: 0, shares: shares.map((s) => ({ ...s, paid: false })) };
+  if (sameDraw) {
+    return ticketForm.open(null, {
+      ticket: { ...base, number: '' },
+      title: 'Copia del décimo',
+      hint: 'Es una copia: cambia lo que sea distinto (el número, quién lo juega…) y guárdala.',
+    });
+  }
+  // The draw after the copied one, or the next one from today if that was long ago.
+  const after = drawAfter(rest.game, rest.draw, rest.drawDate);
+  const drawDate = after >= dateStamp() ? after : drawAfter(rest.game, rest.draw, dateStamp(Date.now() - 86_400_000));
   ticketForm.open(null, {
-    ticket: { ...rest, number: '', prize: 0, shares: shares.map((s) => ({ ...s, paid: false })) },
-    title: 'Copia del décimo',
-    hint: 'Es una copia: cambia lo que sea distinto (el número, quién lo juega…) y guárdala.',
+    ticket: { ...base, number, drawDate },
+    title: 'Copia para otro sorteo',
+    hint: `Es una copia con los mismos números y la misma gente para el ${formatDrawDate(drawDate)}. Cambia lo que sea distinto y guárdala.`,
   });
 }
 
 function openTicketDetail(id) {
   if (!state.tickets[id]) return;
-  $('#vTitle').textContent = state.tickets[id].name;
+  $('#vTitle').textContent = ticketTitle(state.tickets[id]);
   $('#vBody').innerHTML = views.ticketDetail(state, id);
   $('#vEdit').onclick = () => {
     $('#dView').close();
@@ -232,7 +252,7 @@ async function deletePerson(id) {
   const name = views.personName(state, id);
   const isUsed = views.ticketList(state).some((t) => t.paidBy === id || t.shares.some((s) => s.personId === id));
   const message = isUsed
-    ? `${name} aparece en algún décimo. Si la borras, saldrá como "(borrada)". ¿Borrar igualmente?`
+    ? `${name} aparece en algún décimo o boleto. Si la borras, saldrá como "(borrada)". ¿Borrar igualmente?`
     : `¿Borrar a ${name}?`;
   if (await confirmDialog(message, { confirmLabel: 'Borrar', danger: true })) {
     commit((s) => {
@@ -293,7 +313,7 @@ async function restoreBackup(file) {
   } catch {
     return toast('Ese archivo no es una copia válida');
   }
-  const ok = await confirmDialog('Se añadirán los décimos, personas, grupos y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
+  const ok = await confirmDialog('Se añadirán los décimos, boletos, personas, grupos y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
   if (!ok) return;
   commit((s) => {
     for (const key of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[key], imported[key]);
@@ -321,7 +341,7 @@ function bindEvents() {
   $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
-  $('#fdraw').addEventListener('change', render);
+  $('#fgame').addEventListener('change', render);
   $('#fab').addEventListener('click', () => assistant.open());
   $('#pMany').addEventListener('click', askAndAddPeople);
   $('#gNew').addEventListener('click', () => openGroup());
@@ -368,6 +388,7 @@ function bindEvents() {
 async function start() {
   initTextSize();
   $('#prizes').innerHTML = views.prizesTable();
+  $('#fgame').insertAdjacentHTML('beforeend', Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.name}</option>`).join(''));
   startCountdown();
   render();
 

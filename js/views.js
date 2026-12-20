@@ -2,9 +2,13 @@
  * HTML builders for each screen. They read state and return strings;
  * every user-provided value goes through escapeHtml.
  */
-import { ME, ME_COLOUR, DRAWS, PRIZES } from './model.js';
-import { ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
-import { escapeHtml as esc, formatEuro, formatPercent, formatDecimos, formatDate, plural } from './utils.js';
+import { ME, ME_COLOUR, PRIZES } from './model.js';
+import {
+  GAMES, gameOf, isNacional, unitOf, drawName, drawIcon, ticketTitle, ticketLabel, betText, betCount, isEmptyBet,
+  formatDrawDate, formatShortDate, relativeDay, dateStamp,
+} from './games.js';
+import { roundCents, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
+import { escapeHtml as esc, formatEuro, formatPercent, formatParts, formatDate, plural } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
 
@@ -64,18 +68,33 @@ export const photosOf = (state, ticketId) =>
 
 function matchesSearch(state, ticket, query) {
   if (!query) return true;
-  const haystack = [ticket.name, ticket.number, ticket.place, ticket.notes, ...ticket.shares.map((s) => personName(state, s.personId))];
+  const haystack = [
+    ticket.name, ticket.number, ticket.place, ticket.notes, drawName(ticket), gameOf(ticket).short,
+    ...ticket.bets.map((bet) => betText(ticket.game, bet)), ...ticket.shares.map((s) => personName(state, s.personId)),
+  ];
   return haystack.join(' ').toLowerCase().includes(query);
 }
 
-function ticketCard(state, ticket) {
+/** The ticket's numbers: the Lotería Nacional number, or the first bet and how many more there are. */
+function numbersLine(ticket) {
+  if (isNacional(ticket) || !ticket.bets.length) return '';
+  const filled = ticket.bets.filter((bet) => !isEmptyBet(bet));
+  if (!filled.length) return '';
+  const first = gameOf(ticket).quiniela ? `${filled.length} ${plural(filled.length, 'columna')}` : betText(ticket.game, filled[0]);
+  const more = !gameOf(ticket).quiniela && ticket.bets.length > 1 ? ` <small>+${ticket.bets.length - 1} ${plural(ticket.bets.length - 1, 'apuesta')}</small>` : '';
+  return `<span class="tag combo">${esc(first)}${more}</span>`;
+}
+
+function ticketCard(state, ticket, today) {
   const others = ticket.shares.filter((s) => s.personId !== ME).map((s) => personName(state, s.personId));
   const photoCount = photosOf(state, ticket.id).length;
+  const nacional = isNacional(ticket);
   const tags = [
+    `<span class="tag game">${drawIcon(ticket)} ${esc(nacional ? drawName(ticket) : gameOf(ticket).short)} · ${esc(formatShortDate(ticket.drawDate, today))}</span>`,
+    numbersLine(ticket),
     ticket.quantity > 1 && `<span class="tag">${ticket.quantity} décimos</span>`,
     myGiftReceived(ticket) && '<span class="tag gift">🎁 regalo</span>',
     myGiftsGiven(ticket) && `<span class="tag gift">🎁 regalas ${formatEuro(myGiftsGiven(ticket))}</span>`,
-    ticket.draw === 'nino' && '<span class="tag">El Niño</span>',
     others.length ? `<span class="tag">con ${esc(others.join(', '))}</span>` : '<span class="tag">entero para mí</span>',
     pendingDebts(ticket).length && '<span class="tag owe">pendiente de pagar</span>',
     photoCount && `<span class="tag">📷 ${photoCount}</span>`,
@@ -84,23 +103,57 @@ function ticketCard(state, ticket) {
 
   return `
     <button class="ticket" data-view="${esc(ticket.id)}">
-      <span class="n">${esc(ticket.number || '·····')}</span>
-      <h3>${esc(ticket.name)}</h3>
+      ${nacional ? `<span class="n">${esc(ticket.number || '·····')}</span>` : `<span class="n icon" aria-hidden="true">${gameOf(ticket).icon}</span>`}
+      <h3>${esc(ticketTitle(ticket))}</h3>
       <span class="amt">${formatEuro(myShare(ticket))}<small>de ${formatEuro(ticketTotal(ticket))}</small></span>
       <span class="meta">${esc(ticket.place || 'Sin sitio')} · pagó ${esc(personName(state, ticket.paidBy))}</span>
       <span class="tags">${tags.join('')}</span>
     </button>`;
 }
 
-export function ticketsView(state, { query, draw }) {
+/**
+ * The list of tickets: first the draws still to come, the closest first, then the ones
+ * already drawn, the latest first.
+ */
+export function ticketsView(state, { query, game, today = dateStamp() }) {
   const all = ticketList(state);
-  const visible = all.filter((t) => (!draw || t.draw === draw) && matchesSearch(state, t, query));
-  if (visible.length) return visible.map((t) => ticketCard(state, t)).join('');
-  return `<div class="empty">${
-    all.length
-      ? 'Nada coincide con la búsqueda.'
-      : 'Aún no has apuntado ningún décimo.<br>Pulsa el botón <b>+</b> para añadir el primero.'
-  }</div>`;
+  const visible = all.filter((t) => (!game || t.game === game) && matchesSearch(state, t, query));
+  if (!visible.length) {
+    return `<div class="empty">${
+      all.length
+        ? 'Nada coincide con la búsqueda.'
+        : 'Aún no has apuntado nada.<br>Pulsa el botón <b>+</b> para añadir tu primer décimo o boleto.'
+    }</div>`;
+  }
+  const byDate = (a, b) => a.drawDate.localeCompare(b.drawDate) || b.createdAt - a.createdAt;
+  const coming = visible.filter((t) => t.drawDate >= today).sort(byDate);
+  const past = visible.filter((t) => t.drawDate < today).sort((a, b) => byDate(b, a));
+  const section = (title, tickets) =>
+    tickets.length ? `<h3 class="list-head">${title}</h3>${tickets.map((t) => ticketCard(state, t, today)).join('')}` : '';
+  return section('Próximos sorteos', coming) + section('Ya sorteados', past);
+}
+
+/** The bets of a ticket of a number game or La Quiniela, as balls or signs. */
+function betsView(ticket) {
+  const info = gameOf(ticket);
+  if (isNacional(ticket)) return '';
+  const filled = ticket.bets.filter((bet) => !isEmptyBet(bet));
+  if (!filled.length) return '<p class="hint">Sin números apuntados.</p>';
+  if (info.quiniela) {
+    return filled
+      .map((bet, i) => `
+        <div class="qview">
+          <b>Columna ${i + 1}</b>
+          <ol>${bet.signs.map((sign) => `<li>${esc(sign || '·')}</li>`).join('')}</ol>
+          ${bet.pleno.some(Boolean) ? `<span>Pleno al 15: <b>${esc(bet.pleno.map((g) => g || '?').join(' – '))}</b></span>` : ''}
+        </div>`)
+      .join('');
+  }
+  const balls = (numbers, kind = '') => numbers.map((n) => `<span class="nball ${kind}">${n}</span>`).join('');
+  return filled
+    .map((bet) => `
+      <div class="nballs">${balls(bet.main)}${info.extra && bet.extra.length ? `<span class="nlabel">${esc(info.extra.label)}</span>${balls(bet.extra, 'extra')}` : ''}</div>`)
+    .join('') + (ticket.reintegro !== null && ticket.reintegro !== undefined ? `<p class="hint">Reintegro: <b>${ticket.reintegro}</b></p>` : '');
 }
 
 /** Explains "Te cuesta" when it is not simply the value of the owner's part. */
@@ -114,9 +167,12 @@ function costBreakdown(ticket) {
 
 export function ticketDetail(state, id) {
   const ticket = state.tickets[id];
+  const unit = unitOf(ticket);
+  const nacional = isNacional(ticket);
+  const today = dateStamp();
   const lines = participants(ticket)
     .map((row) => {
-      const parts = [row.share ? `${formatDecimos(row.parts)} · ${formatEuro(row.value)}` : 'sin parte'];
+      const parts = [row.share ? `${formatParts(row.parts, unit)} · ${formatEuro(row.value)}` : 'sin parte'];
       const me = row.personId === ME;
       if (ticket.customPayment || !row.share) parts.push(`${me ? 'pones' : 'pone'} ${formatEuro(row.puts)}`);
       if (row.giftReceived) parts.push(`🎁 ${me ? 'te' : 'le'} regalan ${formatEuro(row.giftReceived)}`);
@@ -129,16 +185,21 @@ export function ticketDetail(state, id) {
   const myRow = participants(ticket).find((r) => r.share && r.personId === ME);
 
   return `
-    <div class="big">${esc(ticket.number || '·····')}</div>
-    <span class="tag">${esc(DRAWS[ticket.draw])}</span>
+    ${nacional ? `<div class="big">${esc(ticket.number || '·····')}</div>` : betsView(ticket)}
+    <span class="tag game">${drawIcon(ticket)} ${esc(drawName(ticket))}</span>
     <dl class="kv">
+      <dt>Sorteo</dt><dd>${esc(formatDrawDate(ticket.drawDate, today))} (${esc(relativeDay(ticket.drawDate, today))})</dd>
       <dt>Dónde</dt><dd>${esc(ticket.place || '—')}</dd>
-      <dt>Precio</dt><dd>${ticket.quantity > 1 ? `${ticket.quantity} décimos × ${formatEuro(ticket.price)} = ${formatEuro(ticketTotal(ticket))}` : formatEuro(ticket.price)}</dd>
+      <dt>Precio</dt><dd>${
+        ticket.quantity > 1
+          ? `${ticket.quantity} décimos × ${formatEuro(ticket.price)} = ${formatEuro(ticketTotal(ticket))}`
+          : nacional ? formatEuro(ticket.price) : `${formatEuro(ticket.price)} · ${betCount(ticket.game, ticket.bets)} ${plural(betCount(ticket.game, ticket.bets), 'apuesta')}`
+      }</dd>
       <dt>Lo pagó</dt><dd>${esc(personName(state, ticket.paidBy))}</dd>
-      <dt>Tu parte</dt><dd>${myRow ? `${formatDecimos(myRow.parts)} (${formatPercent(myRow.percent)}) · ${formatEuro(myShare(ticket))}` : '—'}</dd>
+      <dt>Tu parte</dt><dd>${myRow ? `${formatParts(myRow.parts, unit)} (${formatPercent(myRow.percent)}) · ${formatEuro(myShare(ticket))}` : '—'}</dd>
       <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${costBreakdown(ticket)}</dd>
       <dt>Lo juegan</dt><dd>${lines || '—'}</dd>
-      ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> el décimo · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
+      ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> ${nacional ? 'el décimo' : 'en total'} · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
     </dl>
     ${ticket.notes ? `<div class="note">${esc(ticket.notes)}</div>` : ''}
     ${photos.length ? `<div class="photos">${photos.map(([photoId, p]) => `<button class="ph" data-photo="${esc(photoId)}"><img src="${esc(p.dataUrl)}" alt="Foto del billete"></button>`).join('')}</div>` : ''}
@@ -163,7 +224,7 @@ export function peopleView(state) {
             <button class="avbtn" data-avatar="${esc(p.id)}" aria-label="${p.photo ? 'Cambiar' : 'Añadir'} foto de ${esc(p.name)}">
               ${avatar(state, p.id, 'lg')}<span class="cam" aria-hidden="true">📷</span>
             </button>
-            <h3>${esc(p.name)}</h3><span class="muted">${count} ${plural(count, 'décimo')}</span>
+            <h3>${esc(p.name)}</h3><span class="muted">${count} ${plural(count, 'boleto')}</span>
           </div>
           <div class="acts">
             <button class="btn sec sm" data-rename="${esc(p.id)}">Cambiar nombre</button>
@@ -178,7 +239,7 @@ export function peopleView(state) {
 export function groupsView(state) {
   const groups = groupList(state);
   if (!groups.length) {
-    return '<p class="hint">Guarda grupos como «Familia» o «Los del trabajo» para marcarlos de un toque al apuntar un décimo.</p>';
+    return '<p class="hint">Guarda grupos como «Familia» o «Los del trabajo» para marcarlos de un toque al apuntar un décimo o un boleto.</p>';
   }
   return groups
     .map(
@@ -207,7 +268,7 @@ export function balancesView(state) {
     .map(([personId, entry]) => {
       const net = netBalance(entry);
       const lines = entry.items
-        .map((item) => `<li>${esc(item.ticket.name)}${item.ticket.number ? ` (${esc(item.ticket.number)})` : ''}: ${item.direction === 'owedToMe' ? 'te debe' : 'le debes'} ${formatEuro(item.amount)}</li>`)
+        .map((item) => `<li>${esc(ticketLabel(item.ticket))}: ${item.direction === 'owedToMe' ? 'te debe' : 'le debes'} ${formatEuro(item.amount)}</li>`)
         .join('');
       return `
         <div class="person">
@@ -230,10 +291,10 @@ export function balanceMessage(state, personId) {
   const entry = computeBalances(ticketList(state))[personId];
   const net = netBalance(entry);
   const lines = entry.items.map(
-    (item) => `· ${item.ticket.name}${item.ticket.number ? ` (${item.ticket.number})` : ''}: ${item.direction === 'owedToMe' ? 'me debes' : 'te debo'} ${formatEuro(item.amount)}`,
+    (item) => `· ${ticketLabel(item.ticket)}: ${item.direction === 'owedToMe' ? 'me debes' : 'te debo'} ${formatEuro(item.amount)}`,
   );
   return [
-    `¡Hola ${personName(state, personId)}! Cuentas de la lotería de Navidad 🎄`,
+    `¡Hola ${personName(state, personId)}! Cuentas de la lotería 🍀`,
     ...lines,
     `${net > 0 ? 'En total me debes' : 'En total te debo'} ${formatEuro(Math.abs(net))}`,
   ].join('\n');
@@ -244,19 +305,34 @@ export function balanceMessage(state, personId) {
 export function summaryView(state, totals) {
   const tickets = ticketList(state);
   const rows = [
-    ['Décimos apuntados', tickets.length],
-    ['Décimos en los que llevas parte', tickets.filter((t) => myShare(t) > 0).length],
+    ['Décimos y boletos apuntados', tickets.length],
+    ['En los que llevas parte', tickets.filter((t) => myShare(t) > 0).length],
     ['Lo que te has gastado', formatEuro(totals.spent)],
-    ['en tu parte de los décimos', formatEuro(totals.spentOnOwnParts), 'sub'],
-    ['en décimos que has regalado', formatEuro(totals.spentOnGifts), 'sub'],
+    ['en tu parte', formatEuro(totals.spentOnOwnParts), 'sub'],
+    ['en lo que has regalado', formatEuro(totals.spentOnGifts), 'sub'],
     ['Lo que has adelantado tú', formatEuro(totals.advanced)],
     ['Te deben', formatEuro(totals.owedToMe)],
     ['Debes', formatEuro(totals.iOwe)],
     ['Premio para ti (aprox., neto)', formatEuro(totals.estimatedPrize)],
   ];
-  return rows
-    .map(([label, value, kind]) => `<div class="sumline${kind ? ` ${kind}` : ''}"><span>${label}</span><b>${esc(value)}</b></div>`)
-    .join('');
+  const line = ([label, value, kind]) => `<div class="sumline${kind ? ` ${kind}` : ''}"><span>${label}</span><b>${esc(value)}</b></div>`;
+  return rows.map(line).join('') + gamesSummary(tickets, line);
+}
+
+/** What the owner spent and won in each game, only for the games they have played. */
+function gamesSummary(tickets, line) {
+  const games = Object.entries(GAMES)
+    .map(([id, game]) => ({ game, tickets: tickets.filter((t) => t.game === id) }))
+    .filter((g) => g.tickets.length);
+  if (games.length < 2) return '';
+  const rows = games.flatMap(({ game, tickets: list }) => {
+    const prize = roundCents(list.reduce((sum, t) => sum + estimateNetPrize(t), 0));
+    return [
+      [`${game.icon} ${esc(game.name)} (${list.length})`, `${formatEuro(roundCents(list.reduce((sum, t) => sum + myCost(t), 0)))} gastado`],
+      ...(prize ? [['premio para ti (aprox.)', formatEuro(prize), 'sub']] : []),
+    ];
+  });
+  return `<h3 class="sum-head">Por juego</h3>${rows.map(line).join('')}`;
 }
 
 export const prizesTable = () =>

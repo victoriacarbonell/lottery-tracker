@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mis décimos de Navidad</title>
-  <meta name="description" content="Controla tus décimos de lotería de Navidad: quién participa, quién pagó y quién debe a quién.">
+  <title>Mis loterías</title>
+  <meta name="description" content="Controla tus décimos y boletos de lotería todo el año: quién participa, quién pagó y quién debe a quién.">
 
   <!-- Installable app (PWA) -->
-  <meta name="theme-color" content="#c4122f">
+  <meta name="theme-color" content="#2b59c3">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Décimos">
+  <meta name="apple-mobile-web-app-title" content="Loterías">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -25,6 +25,12 @@
       const size = { grande: '118.75%', 'muy-grande': '137.5%', enorme: '156.25%' }[localStorage.getItem('decimos-text-size')];
       if (size) document.documentElement.style.fontSize = size;
     } catch {}
+    // Christmas look from December to 6 January (see applySeason in js/countdown.js).
+    const today = new Date();
+    if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
+      document.documentElement.classList.add('xmas');
+      document.querySelector('meta[name=theme-color]').content = '#c4122f';
+    }
   </script>
   <script type="module" src="js/app.js"></script>
 </head>
@@ -33,10 +39,10 @@
     <svg class="deco" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="6"/>
       <circle cx="50" cy="50" r="30" fill="#fff"/>
-      <circle cx="50" cy="50" r="18" fill="#c4122f"/>
+      <circle cx="50" cy="50" r="18" style="fill: var(--accent)"/>
     </svg>
     <div class="wrap">
-      <h1>Mis décimos de Navidad</h1>
+      <h1>Mis loterías</h1>
       <div class="status"><span class="dot" id="sdot"></span><span id="stxt">Cargando…</span></div>
       <div class="cd" id="cd">
         <div><b id="cdD">–</b><span>días</span></div>
@@ -44,7 +50,8 @@
         <div><b id="cdM">–</b><span>min</span></div>
         <div><b id="cdS">–</b><span>seg</span></div>
       </div>
-      <div class="cdmsg" id="cdmsg">Sorteo de Navidad · 22 de diciembre de 2026</div>
+      <div class="cdmsg" id="cdmsg"></div>
+      <div class="next-draw" id="nextDraw" hidden></div>
     </div>
   </header>
 
@@ -63,10 +70,8 @@
       </div>
       <div class="bar">
         <input id="q" type="search" placeholder="Buscar…" aria-label="Buscar">
-        <select id="fdraw" aria-label="Filtrar por sorteo">
-          <option value="">Todos los sorteos</option>
-          <option value="navidad">Navidad</option>
-          <option value="nino">El Niño</option>
+        <select id="fgame" aria-label="Filtrar por juego">
+          <option value="">Todos los juegos</option>
         </select>
       </div>
       <div class="list" id="tlist"></div>
@@ -75,7 +80,7 @@
     <!-- People -->
     <section id="s-people">
       <h2>Personas</h2>
-      <p class="hint">Solo existen en tu móvil. Crea a la gente con la que compartes décimos.</p>
+      <p class="hint">Solo existen en tu móvil. Crea a la gente con la que compartes décimos y boletos.</p>
       <form id="pform" class="bar" style="margin-top:0.75rem">
         <input id="pname" placeholder="Nombre" aria-label="Nombre de la persona" autocomplete="off">
         <button class="btn">Añadir</button>
@@ -132,7 +137,7 @@
       <div class="card steps">
         <ol>
           <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes añadir a varias de golpe pegando una lista, ponerles foto y guardar grupos como «Familia».</li>
-          <li><b>Apunta cada décimo</b> con el botón <b>+</b>. Primero te pregunta para quién es: solo para ti, un regalo o compartido. Luego rellenas el número, dónde se compró, el precio y una foto del billete.</li>
+          <li><b>Apunta cada décimo o boleto</b> con el botón <b>+</b>. Primero eliges el juego (Navidad, Lotería Nacional, Euromillones, Primitiva, Bonoloto, El Gordo, EuroDreams o Quiniela) y para quién es: solo para ti, un regalo o compartido. Luego rellenas el número o la combinación, el día del sorteo, el precio y una foto.</li>
           <li><b>Marca quién lo juega.</b> Se reparte a partes iguales; si alguien lleva más, escribe su parte (1/2, 1/3…). Con los grupos y <i>Marcar a todos</i> marcas a muchos de un toque.</li>
           <li><b>Elige cómo se paga:</b> <i>Cada uno su parte</i>, <i>Es un regalo</i> u <i>Otro reparto</i> si cada uno pone otra cantidad. Antes de guardar, lee el resumen: te lo cuenta en palabras.</li>
           <li><b>Mira las cuentas</b> en <i>Cuentas</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
@@ -142,6 +147,18 @@
 
       <h2>Preguntas frecuentes</h2>
       <div class="faq">
+        <details>
+          <summary>¿Qué loterías puedo apuntar?</summary>
+          <p>Los décimos de la <b>Lotería Nacional</b> (Navidad, El Niño, jueves y sábados), <b>Euromillones</b>, <b>La Primitiva</b>, <b>Bonoloto</b>, <b>El Gordo de la Primitiva</b>, <b>EuroDreams</b> y <b>La Quiniela</b>. Para cada uno, la app te propone el día del próximo sorteo y el precio de siempre, pero puedes cambiarlos.</p>
+        </details>
+        <details>
+          <summary>Jugamos la misma combinación todas las semanas. ¿La apunto cada vez?</summary>
+          <p>Abre el boleto de la semana pasada y pulsa <i>Hacer una copia</i>: se copia con los mismos números, la misma gente y el día del siguiente sorteo. Solo tienes que guardarlo.</p>
+        </details>
+        <details>
+          <summary>¿Tengo que apuntar los números?</summary>
+          <p>No. Si es una automática o no te apetece escribirlos, déjalos en blanco y hazle una foto al boleto. Lo importante para las cuentas es quién lo juega y quién lo pagó.</p>
+        </details>
         <details>
           <summary>¿Qué diferencia hay entre «participar» y «poner dinero»?</summary>
           <p>La <b>parte</b> (medio décimo, un tercio…) dice de quién es el décimo y cómo se reparte el premio. El <b>dinero</b> es lo que pone cada uno. Normalmente coinciden, pero no siempre: si tu padre paga su parte y la de tu madre, tu madre sigue teniendo su parte del premio aunque no ponga nada.</p>
@@ -164,7 +181,7 @@
         </details>
         <details>
           <summary>¿Para qué sirven los grupos?</summary>
-          <p>Para no marcar a la misma gente cada vez. Crea un grupo como «Familia» en <i>Personas</i> y, al apuntar un décimo, pulsa <i>👥 Familia</i>: se marcan todos. Pulsando otra vez se desmarcan.</p>
+          <p>Para no marcar a la misma gente cada vez. Crea un grupo como «Familia» en <i>Personas</i> y, al apuntar un décimo o un boleto, pulsa <i>👥 Familia</i>: se marcan todos. Pulsando otra vez se desmarcan.</p>
         </details>
         <details>
           <summary>Alguien lleva más que los demás. ¿Cómo lo pongo?</summary>
@@ -180,7 +197,7 @@
         </details>
         <details>
           <summary>¿Cómo se calcula el premio?</summary>
-          <p>Después del sorteo, edita el décimo y pon el premio por décimo. La app reparte el premio según la parte de cada uno y descuenta el 20 % de lo que pase de 40.000 € por décimo. Es una estimación: compruébalo siempre en un punto de venta oficial.</p>
+          <p>Después del sorteo, edita el décimo o el boleto y pon el premio: por décimo en la Lotería Nacional y el total del boleto en los demás juegos. La app reparte el premio según la parte de cada uno y descuenta el 20 % de lo que pase de 40.000 €. Es una estimación: compruébalo siempre en un punto de venta oficial.</p>
         </details>
         <details>
           <summary>Veo la letra muy pequeña. ¿Se puede agrandar?</summary>
@@ -202,12 +219,12 @@
     </section>
   </main>
 
-  <button class="fab" id="fab" aria-label="Añadir décimo">+</button>
+  <button class="fab" id="fab" aria-label="Añadir décimo o boleto">+</button>
 
   <nav>
     <button data-section="tickets" class="on">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg>
-      Décimos
+      Boletos
     </button>
     <button data-section="people">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.5 4.5 4"/></svg>
@@ -233,37 +250,56 @@
       <div class="dh"><h2 id="eTitle">Nuevo décimo</h2><button type="button" data-close aria-label="Cerrar">✕</button></div>
       <div class="db">
         <p class="intro" id="eIntro" hidden></p>
-        <div class="row2">
+        <label for="eGame">Juego</label>
+        <select id="eGame"></select>
+
+        <div class="row2" id="eNacional">
           <div>
             <label for="eNum">Número</label>
             <input id="eNum" inputmode="numeric" maxlength="5" placeholder="00000" pattern="[0-9]{5}" title="5 cifras">
           </div>
           <div>
             <label for="eDraw">Sorteo</label>
-            <select id="eDraw"><option value="navidad">Navidad</option><option value="nino">El Niño</option></select>
+            <select id="eDraw"></select>
           </div>
         </div>
 
-        <label for="eName">Nombre para reconocerlo</label>
-        <input id="eName" placeholder="Ej.: peluquería" required>
+        <div id="eBetsBox" hidden>
+          <label>Tus números</label>
+          <p class="hint" id="eBetsHint"></p>
+          <div class="bets" id="eBets"></div>
+          <div class="chips"><button type="button" class="btn sec sm" id="eAddBet">+ Añadir apuesta</button></div>
+          <div id="eReintBox">
+            <label for="eReint">Reintegro</label>
+            <input id="eReint" class="ball" type="text" inputmode="numeric" maxlength="1" placeholder="0-9" autocomplete="off">
+          </div>
+        </div>
+
+        <label for="eDate">Día del sorteo</label>
+        <input id="eDate" type="date">
+        <p class="hint" id="eDateHint"></p>
+
+        <label for="eName">Nombre para reconocerlo (si quieres)</label>
+        <input id="eName" placeholder="Ej.: peluquería">
 
         <label for="ePlace">¿Dónde se compró?</label>
         <input id="ePlace" placeholder="Ej.: Administración nº 3">
 
-        <div class="row2">
+        <div class="row2" id="ePriceRow">
           <div>
-            <label for="ePrice">Precio por décimo (€)</label>
+            <label for="ePrice" id="ePriceLabel">Precio por décimo (€)</label>
             <input id="ePrice" type="number" step="0.01" min="0" value="20" inputmode="decimal">
           </div>
-          <div>
+          <div id="eQtyBox">
             <label for="eQty">Décimos</label>
             <input id="eQty" type="number" step="1" min="1" value="1" inputmode="numeric">
           </div>
         </div>
-        <p class="hint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
+        <p class="hint" id="ePriceHint"></p>
+        <p class="hint" id="eQtyHint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
-        <label>¿Quién juega este décimo?</label>
-        <p class="hint">Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.</p>
+        <label id="eSharesLabel">¿Quién juega este décimo?</label>
+        <p class="hint" id="eSharesHint">Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.</p>
         <div class="chips" id="eGroups"></div>
         <div class="shares" id="eShares"></div>
         <p class="hint" id="ePartsHint"></p>
@@ -290,14 +326,14 @@
         <label>Fotos del billete</label>
         <div class="photos" id="ePhotos"></div>
 
-        <label for="ePrize">Premio por décimo tras el sorteo (€)</label>
+        <label for="ePrize" id="ePrizeLabel">Premio por décimo tras el sorteo (€)</label>
         <input id="ePrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Vacío por ahora">
         <div class="chips" id="ePrizeChips"></div>
 
         <div class="summary-box" id="eSummary" aria-live="polite"></div>
 
         <div class="foot">
-          <button type="button" class="btn danger" id="eDel">Borrar décimo</button>
+          <button type="button" class="btn danger" id="eDel">Borrar</button>
           <button class="btn" id="eSave">Guardar</button>
         </div>
       </div>
@@ -329,7 +365,7 @@
   <!-- New-ticket assistant -->
   <dialog id="dKind" class="small" aria-labelledby="kTitle">
     <div class="db">
-      <h2 id="kTitle" class="dtitle">¿Para quién es este décimo?</h2>
+      <h2 id="kTitle" class="dtitle">¿Qué has comprado?</h2>
       <div id="kBody"></div>
       <div class="foot sticky">
         <button type="button" class="btn sec" id="kBack">Cancelar</button>

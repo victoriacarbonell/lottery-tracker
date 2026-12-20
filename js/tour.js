@@ -8,8 +8,8 @@
 import { $, escapeHtml as esc } from './utils.js';
 
 const STEPS = [
-  { icon: '🎄', title: '¡Hola!', text: 'Aquí llevas el control de tus décimos de Navidad y de quién te debe qué. Te lo enseño en un momento.' },
-  { icon: '🎟️', title: 'Apunta tus décimos', text: 'Pulsa el botón <b>+</b> y elige para quién es: solo para ti, un regalo o compartido. Luego pon el número, el precio y una foto del billete.' },
+  { icon: '🍀', title: '¡Hola!', text: 'Aquí llevas el control de tus loterías de todo el año (décimos, Euromillones, Primitiva, Quiniela…) y de quién te debe qué. Te lo enseño en un momento.' },
+  { icon: '🎟️', title: 'Apunta lo que compras', text: 'Pulsa el botón <b>+</b>, elige el juego y para quién es: solo para ti, un regalo o compartido. Luego pon el número o tu combinación, el precio y una foto.' },
   { icon: '👥', title: 'Compártelos con tu gente', text: 'Marca quién lo juega y se reparte solo. En <b>Personas</b> puedes añadir a muchos de golpe y guardar grupos como «Familia». Antes de guardar, la app te lo resume en palabras.' },
   { icon: '💸', title: 'Cuentas claras', text: 'En <b>Cuentas</b> ves quién te debe y a quién debes, y puedes copiar un mensaje para mandarlo por WhatsApp.' },
   { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Resumen</b>. En <b>Ayuda</b> puedes poner la letra más grande y resolver dudas.' },

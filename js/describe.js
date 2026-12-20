@@ -6,7 +6,8 @@
  */
 import { ME } from './model.js';
 import { ticketTotal, participants, payments, roundCents } from './calculations.js';
-import { formatEuro, formatDecimos } from './utils.js';
+import { formatEuro, formatParts } from './utils.js';
+import { unitOf } from './games.js';
 import { personName } from './views.js';
 
 /** "tú, Carmen y Javier" */
@@ -24,7 +25,7 @@ function amountRange(amounts) {
 
 /**
  * @param {object} state  For people's names.
- * @param {object} ticket  price, quantity, paidBy, customPayment and shares, as in the model.
+ * @param {object} ticket  game, price, quantity, paidBy, customPayment and shares, as in the model.
  * @returns {string[]} Sentences, in order.
  */
 export function describeTicket(state, ticket) {
@@ -32,11 +33,13 @@ export function describeTicket(state, ticket) {
   const total = ticketTotal(ticket);
   const quantity = ticket.quantity ?? 1;
   const payerIsMe = ticket.paidBy === ME;
+  const unit = unitOf(ticket);
+  const parts = (n) => formatParts(n, unit);
   const sentences = [];
 
   sentences.push(
     quantity > 1
-      ? `Son ${quantity} décimos de ${formatEuro(ticket.price)}: ${formatEuro(total)} en total, ${payerIsMe ? 'que pagas tú' : `que pagó ${name(ticket.paidBy)}`}.`
+      ? `Son ${quantity} ${unit}s de ${formatEuro(ticket.price)}: ${formatEuro(total)} en total, ${payerIsMe ? 'que pagas tú' : `que pagó ${name(ticket.paidBy)}`}.`
       : `Cuesta ${formatEuro(total)} y ${payerIsMe ? 'lo pagas tú' : `lo pagó ${name(ticket.paidBy)}`}.`,
   );
 
@@ -60,9 +63,9 @@ export function describeTicket(state, ticket) {
     const verb = iPlay ? 'Lo jugáis' : 'Lo juegan';
     sentences.push(
       equal
-        ? `${verb} ${who}: cada persona lleva ${formatDecimos(players[0].parts)}.`
+        ? `${verb} ${who}: cada persona lleva ${parts(players[0].parts)}.`
         : players.length <= MAX_NAMES
-          ? `${verb} ${listJoin(players.map((r) => `${name(r.personId)} (${formatDecimos(r.parts)})`))}.`
+          ? `${verb} ${listJoin(players.map((r) => `${name(r.personId)} (${parts(r.parts)})`))}.`
           : `${verb} ${who}, con partes distintas.`,
     );
   }

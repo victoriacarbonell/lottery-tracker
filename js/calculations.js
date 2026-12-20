@@ -7,7 +7,7 @@
  */
 import { ME } from './model.js';
 
-/** Christmas lottery prizes are tax-free up to this amount per décimo (Spain, since 2023). */
+/** Lottery prizes are tax-free up to this amount per décimo or bet (Spain, since 2023). */
 export const TAX_FREE_AMOUNT = 40000;
 /** Tax rate on the part of a prize above TAX_FREE_AMOUNT. */
 export const PRIZE_TAX_RATE = 0.2;
@@ -154,7 +154,8 @@ export function estimateNetPrize(ticket) {
   const mine = ticket.shares.find((s) => s.personId === ME)?.parts || 0;
   const parts = totalParts(ticket);
   if (!ticket.prize || !mine || !parts) return 0;
-  // The prize and the tax-free allowance are both per décimo.
+  // The prize and the tax-free allowance are both per décimo; other games count as one
+  // ticket, which is only an approximation when several of its bets win.
   const quantity = ticket.quantity ?? 1;
   const fraction = mine / parts;
   const gross = ticket.prize * quantity * fraction;

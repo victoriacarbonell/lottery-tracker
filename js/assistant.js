@@ -1,11 +1,37 @@
 /**
- * New-ticket assistant: before the form, it asks what the ticket is for, so the usual
- * cases need no fractions or payment settings: just for me, a gift, or shared with
- * everyone paying their part. Anything else goes straight to the full form.
+ * New-ticket assistant: before the form, it asks which game it is and who it is for, so
+ * the usual cases need no fractions or payment settings: just for me, a gift, or shared
+ * with everyone paying their part. Anything else goes straight to the full form.
  */
 import { ME } from './model.js';
-import { $, $$, toggleGroup, plural } from './utils.js';
+import { $, $$, escapeHtml as esc, toggleGroup, plural } from './utils.js';
 import { pickRows, groupChips, peopleList, personName } from './views.js';
+import { GAMES, NACIONAL_DRAWS, isChristmasSeason, nextDrawDate, dateStamp } from './games.js';
+import { listJoin } from './describe.js';
+
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+/** "Martes y viernes", "De lunes a sábado". */
+function daysText(days) {
+  if (days.length === 6 && !days.includes(0)) return 'De lunes a sábado';
+  const text = listJoin(days.map((d) => WEEKDAYS[d]));
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+/** The choices of the first step: each one is a game, and a draw for the Lotería Nacional. */
+function gameChoices(today = dateStamp()) {
+  const weekly = nextDrawDate('nacional', 'jueves', today) <= nextDrawDate('nacional', 'sabado', today) ? 'jueves' : 'sabado';
+  const christmas = [
+    { id: 'navidad', game: 'nacional', draw: 'navidad', icon: '🎄', title: 'Navidad', text: '22 de diciembre' },
+    { id: 'nino', game: 'nacional', draw: 'nino', icon: '👶', title: 'El Niño', text: '6 de enero' },
+  ];
+  const others = [
+    { id: 'nacional', game: 'nacional', draw: weekly, icon: '🎫', title: 'Lotería Nacional', text: 'Jueves y sábados' },
+    ...Object.entries(GAMES)
+      .filter(([id]) => id !== 'nacional')
+      .map(([id, g]) => ({ id, game: id, draw: '', icon: g.icon, title: g.name, text: daysText(g.days) })),
+  ];
+  return isChristmasSeason(today) ? [...christmas, ...others] : [...others, ...christmas];
+}
 
 const KINDS = [
   { id: 'mine', icon: '🙋', title: 'Es solo para mí', text: 'Lo juegas tú entero.' },
@@ -24,12 +50,32 @@ const round6 = (n) => Math.round(n * 1e6) / 1e6;
  */
 export function createAssistant({ getState, onAddPeople, onDone }) {
   const dialog = $('#dKind');
+  let step = 'games';
+  let choice = null;
   let kind = null;
   let ticked = new Set();
 
+  const unit = () => GAMES[choice?.game ?? 'nacional'].unit;
+
+  function showGames() {
+    step = 'games';
+    choice = null;
+    $('#kTitle').textContent = '¿Qué has comprado?';
+    $('#kBody').innerHTML = `<div class="kinds games">${gameChoices().map(
+      (g) => `
+        <button type="button" class="kind" data-choice="${g.id}">
+          <span class="kind-icon" aria-hidden="true">${g.icon}</span>
+          <span><b>${esc(g.title)}</b><small>${esc(g.text)}</small></span>
+        </button>`,
+    ).join('')}</div>`;
+    $('#kBack').textContent = 'Cancelar';
+    $('#kNext').hidden = true;
+  }
+
   function showKinds() {
+    step = 'kinds';
     kind = null;
-    $('#kTitle').textContent = '¿Para quién es este décimo?';
+    $('#kTitle').textContent = `¿Para quién es este ${unit()}?`;
     $('#kBody').innerHTML = `<div class="kinds">${KINDS.map(
       (k) => `
         <button type="button" class="kind" data-kind="${k.id}">
@@ -37,7 +83,7 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
           <span><b>${k.title}</b><small>${k.text}</small></span>
         </button>`,
     ).join('')}</div>`;
-    $('#kBack').textContent = 'Cancelar';
+    $('#kBack').textContent = 'Atrás';
     $('#kNext').hidden = true;
   }
 
@@ -45,6 +91,7 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
   const choosable = () => [...(kind === 'shared' ? [ME] : []), ...peopleList(getState()).map((p) => p.id)];
 
   function showPeople() {
+    step = 'people';
     const state = getState();
     const ids = choosable();
     $('#kTitle').textContent = kind === 'gift' ? '¿A quién se lo regalas?' : '¿Con quién lo compartes?';
@@ -64,7 +111,7 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
     let text = '';
     if (kind === 'gift' && count === 1) text = `Se lo regalas a ${personName(state, [...ticked][0])}.`;
     else if (kind === 'gift' && count > 1) text = `Lo regalas entre ${count} personas.`;
-    else if (kind === 'shared' && count > 1) text = `${count} ${plural(count, 'persona')}: cada una lleva 1/${count} de décimo.`;
+    else if (kind === 'shared' && count > 1) text = `${count} ${plural(count, 'persona')}: cada una lleva 1/${count} de ${unit()}.`;
     const el = $('#kCount');
     if (el) el.textContent = text;
   }
@@ -81,6 +128,8 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
     showPeople();
   }
 
+  const numbersWord = () => (choice.game === 'nacional' ? 'el número' : 'los números');
+
   function next() {
     const ids = choosable().filter((id) => ticked.has(id));
     if (!ids.length) return ($('#kCount').innerHTML = '<span class="neg">Marca al menos a una persona.</span>');
@@ -90,22 +139,27 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
         ? {
             ticket: { shares, customPayment: true },
             payMode: 'gift',
-            hint: 'Ya está apuntado como regalo: nadie te tiene que pagar nada. Rellena el número y lo demás.',
+            hint: `Ya está apuntado como regalo: nadie te tiene que pagar nada. Rellena ${numbersWord()} y lo demás.`,
           }
         : {
             ticket: { shares },
             payMode: 'parts',
-            hint: 'Ya está repartido a partes iguales y cada uno te paga su parte. Rellena el número y lo demás.',
+            hint: `Ya está repartido a partes iguales y cada uno te paga su parte. Rellena ${numbersWord()} y lo demás.`,
           },
     );
   }
 
   function finish(preset) {
     dialog.close();
-    onDone(preset);
+    onDone({ ...preset, ticket: { ...preset.ticket, game: choice.game, draw: choice.draw } });
   }
 
   $('#kBody').addEventListener('click', async (event) => {
+    const choiceButton = event.target.closest('[data-choice]');
+    if (choiceButton) {
+      choice = gameChoices().find((g) => g.id === choiceButton.dataset.choice);
+      return showKinds();
+    }
     const kindButton = event.target.closest('[data-kind]');
     if (kindButton) return choose(kindButton.dataset.kind);
 
@@ -130,12 +184,16 @@ export function createAssistant({ getState, onAddPeople, onDone }) {
     else ticked.delete(event.target.value);
     updateCount();
   });
-  $('#kBack').addEventListener('click', () => (kind ? showKinds() : dialog.close()));
+  $('#kBack').addEventListener('click', () => {
+    if (step === 'people') showKinds();
+    else if (step === 'kinds') showGames();
+    else dialog.close();
+  });
   $('#kNext').addEventListener('click', next);
 
   return {
     open() {
-      showKinds();
+      showGames();
       dialog.showModal();
     },
   };
