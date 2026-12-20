@@ -19,11 +19,11 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 | Tickets | Choosing the game | Choosing who plays | Numbers | Parts and groups | Summary in words |
 |---|---|---|---|---|---|
-| ![Ticket list with upcoming draws and the Christmas countdown](docs/screenshots/tickets.png) | ![Assistant asking which game it is](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Euromillones ticket with two bets](docs/screenshots/ticket-bets.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
+| ![Ticket list with the next draw and upcoming draws](docs/screenshots/tickets.png) | ![Assistant asking which game it is](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Euromillones ticket with two bets](docs/screenshots/ticket-bets.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
 
-| Ticket detail | La Quiniela | People and groups | Balances | Totals | Rest of the year |
+| Ticket detail | La Quiniela | People and groups | Balances | Totals | What's new |
 |---|---|---|---|---|---|
-| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![Everyday blue look with the next draw](docs/screenshots/everyday.png) |
+| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![What's new cards shown once to people who already used the app](docs/screenshots/news.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
@@ -43,10 +43,10 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
 - **Prize estimate**: after the draw, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
-- **Christmas look and countdown** from December to 6 January, with a countdown to the Christmas draw and then to *El Niño*. The rest of the year the app is blue and the header shows my next draw.
+- **Christmas look and countdown** from December to 6 January: red colours, a sprig of holly and a little snow in the header, a red app icon with holly, and a countdown to the Christmas draw and then to *El Niño*. The rest of the year the app and its icon are blue and the header shows my next draw.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
-- **Welcome tour and help**: five short cards the first time the app opens, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
+- **Welcome tour, what's new and help**: five short cards the first time the app opens, a few cards about what's new shown once to people who already used it, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 
 ## ⚠️ Where your data is stored
@@ -100,10 +100,10 @@ js/backup.js          Export and import of backups
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Header: Christmas look and countdown, next draw
-js/tour.js            Welcome tour shown on first open
+js/tour.js            Welcome tour on first open, and what's new
 js/text-size.js       Text size setting
 sw.js                 Service worker (offline support)
-manifest.webmanifest  PWA manifest
+manifest.webmanifest  PWA manifest (manifest-xmas.webmanifest: red icons for Christmas)
 tests/                Unit tests
 ```
 

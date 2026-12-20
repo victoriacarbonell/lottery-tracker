@@ -74,6 +74,21 @@ header {
 header .wrap { position: relative; z-index: 1; }
 header .deco { position: absolute; right: -30px; top: -10px; width: 13.75rem; opacity: .18; }
 
+/* Christmas: a sprig of holly by the title and a little snow (December to 6 January). */
+header .holly { display: none; position: absolute; z-index: 2; top: calc(0.5rem + env(safe-area-inset-top)); right: 0.75rem; width: min(4.5rem, 18vw); }
+:root.xmas header .holly { display: block; }
+:root.xmas header::before {
+  content: ""; position: absolute; inset: -40px 0 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, .7) 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, .45) 0 1.5px, transparent 2px);
+  background-size: 90px 70px, 55px 45px;
+  background-position: 10px 0, 35px 20px;
+  animation: snow 12s linear infinite;
+}
+@keyframes snow { to { background-position: 10px 70px, 35px 65px; } }
+@media (prefers-reduced-motion: reduce) { :root.xmas header::before { animation: none; } }
+
 .status { font-size: 0.8125rem; opacity: .9; display: flex; gap: 0.375rem; align-items: center; margin-top: 0.375rem; }
 .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #fff; flex: none; }
 
@@ -120,7 +135,7 @@ main section.on { display: block; }
 
 .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0 0.875rem; }
 .bar input { flex: 1 1 10rem; }
-.bar select { flex: 1 0 auto; width: auto; } /* wide enough for «Todos los sorteos» */
+.bar select { flex: 1 0 auto; width: auto; max-width: 100%; } /* as wide as «Todos los juegos», never wider than the screen */
 
 input, select, textarea {
   width: 100%;
@@ -348,8 +363,9 @@ dialog.small { height: fit-content; max-height: 80dvh; width: calc(100% - 2rem);
   background: var(--accent);
   color: #fff;
 }
-.dh h2 { margin: 0; font-size: 1.375rem; }
-.dh button { min-width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 62.4375rem; background: rgba(255, 255, 255, .18); color: #fff; font-size: 1.25rem; }
+/* On a small phone with big text, the title shrinks a little rather than run under the close button. */
+.dh h2 { margin: 0; font-size: min(1.375rem, 7.5vw); overflow-wrap: break-word; }
+.dh button { flex: none; min-width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 62.4375rem; background: rgba(255, 255, 255, .18); color: #fff; font-size: 1.25rem; }
 .db { padding: 0.25rem 1rem 1.5rem; }
 dialog.small .db { padding-top: 1.125rem; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.625rem; margin-top: 1.375rem; }
@@ -455,6 +471,7 @@ dialog.small .db { padding-top: 1.125rem; }
 .member .av { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
 
 /* Welcome tour */
+.again { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .tour .db { padding-top: 1.75rem; text-align: center; }
 /* The cards sit side by side and the track slides; while a finger drags it, it follows the finger. */
 dialog.tour { touch-action: pan-y; }
@@ -473,6 +490,9 @@ dialog.tour { touch-action: pan-y; }
 .tour-nav { margin-left: auto; }
 dialog.tour { max-height: calc(100dvh - 2rem); }
 .tour-nav { display: flex; gap: 0.5rem; }
+/* Narrower buttons, so «¡Entendido!» and «Siguiente» fit beside ← with the biggest text. */
+.tour-nav .btn { padding-inline: 0.75rem; }
+#tourBack { min-width: 44px; padding-inline: 0.5rem; }
 
 /* Text size */
 .seg.sizes { grid-template-columns: repeat(4, 1fr); margin: 0.625rem 0 0; }
@@ -568,7 +588,8 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 
 .bets { display: grid; gap: 0.625rem; margin-top: 0.5rem; }
 .bet { padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); }
-.bet-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
+.bet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
+.bet-head b { white-space: nowrap; }
 .balls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
 .balls + .balls { margin-top: 0.5rem; }
 .balls-label { flex-basis: 100%; font-size: 0.8125rem; color: var(--muted); }
@@ -588,9 +609,11 @@ input.ball.extra { background: light-dark(#fff6d6, #3a3010); border-color: var(-
   background: var(--bg); color: inherit; font: inherit; font-weight: 700;
 }
 .qs[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
-.qpleno { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.625rem; }
-.qpleno span:first-child { font-weight: 600; flex-basis: 100%; }
-.qpleno select { width: auto; flex: 1 0 4rem; }
+.qpleno { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.625rem; }
+.qpleno > b { flex-basis: 100%; }
+.qteam { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 8rem; margin: 0; font-weight: 400; }
+.qteam span { color: var(--muted); font-size: 0.875rem; }
+.qteam select { flex: 1 1 4rem; width: auto; }
 
 .nballs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0.875rem 0 0.25rem; }
 .nball {
@@ -598,6 +621,7 @@ input.ball.extra { background: light-dark(#fff6d6, #3a3010); border-color: var(-
   background: var(--accent); color: #fff; font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .nball.extra { background: var(--gold); color: var(--on-gold); }
+.nextra { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
 .nlabel { font-size: 0.8125rem; color: var(--muted); margin-left: 0.25rem; }
 .qview { margin: 0.875rem 0 0.25rem; }
 .qview ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: 0.25rem; margin: 0.375rem 0; padding: 0; list-style: none; counter-reset: match; }

@@ -30,6 +30,10 @@
     if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
       document.documentElement.classList.add('xmas');
       document.querySelector('meta[name=theme-color]').content = '#c4122f';
+      // The Christmas icon, with holly: for the tab, and for installing the app in this season.
+      document.querySelector('link[rel=manifest]').href = 'manifest-xmas.webmanifest';
+      document.querySelector('link[rel=icon]').href = 'icons/xmas/icon-192.png';
+      document.querySelector('link[rel=apple-touch-icon]').href = 'icons/xmas/apple-touch-icon.png';
     }
   </script>
   <script type="module" src="js/app.js"></script>
@@ -40,6 +44,13 @@
       <circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="6"/>
       <circle cx="50" cy="50" r="30" fill="#fff"/>
       <circle cx="50" cy="50" r="18" style="fill: var(--accent)"/>
+    </svg>
+    <svg class="holly" viewBox="-130 -110 260 170" aria-hidden="true">
+      <g transform="rotate(-150) scale(1.15)"><path d="M0 0 Q8 -20 22 -14 Q28 -32 44 -22 Q54 -36 66 -22 Q80 -28 84 -12 Q96 -10 100 0 Q96 10 84 12 Q80 28 66 22 Q54 36 44 22 Q28 32 22 14 Q8 20 0 0 Z" fill="#2f8f4e"/><path d="M6 0 Q50 -3 94 0" stroke="#7cc48f" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g transform="rotate(-40) scale(1.15)"><path d="M0 0 Q8 -20 22 -14 Q28 -32 44 -22 Q54 -36 66 -22 Q80 -28 84 -12 Q96 -10 100 0 Q96 10 84 12 Q80 28 66 22 Q54 36 44 22 Q28 32 22 14 Q8 20 0 0 Z" fill="#23793f"/><path d="M6 0 Q50 -3 94 0" stroke="#7cc48f" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <circle cx="-12" cy="6" r="17" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
+      <circle cx="16" cy="10" r="15" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
+      <circle cx="2" cy="-16" r="15" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
     </svg>
     <div class="wrap">
       <h1>Mis loterías</h1>
@@ -133,7 +144,10 @@
         <p class="hint">Hazla más grande si te cuesta leer. También puedes ampliar con dos dedos.</p>
         <div class="seg sizes" id="textSize"></div>
       </div>
-      <button class="btn sec sm" id="tourAgain" style="margin-bottom:0.75rem">👋 Ver el tour de bienvenida</button>
+      <div class="again">
+        <button class="btn sec sm" id="tourAgain">👋 Ver el tour de bienvenida</button>
+        <button class="btn sec sm" id="newsAgain">✨ Ver las novedades</button>
+      </div>
       <div class="card steps">
         <ol>
           <li><b>Crea a tu gente</b> en <i>Personas</i>. Puedes añadir a varias de golpe pegando una lista, ponerles foto y guardar grupos como «Familia».</li>
@@ -283,7 +297,7 @@
         <input id="eName" placeholder="Ej.: peluquería">
 
         <label for="ePlace">¿Dónde se compró?</label>
-        <input id="ePlace" placeholder="Ej.: Administración nº 3">
+        <input id="ePlace" placeholder="Ej.: el estanco">
 
         <div class="row2" id="ePriceRow">
           <div>

@@ -152,7 +152,7 @@ function betsView(ticket) {
   const balls = (numbers, kind = '') => numbers.map((n) => `<span class="nball ${kind}">${n}</span>`).join('');
   return filled
     .map((bet) => `
-      <div class="nballs">${balls(bet.main)}${info.extra && bet.extra.length ? `<span class="nlabel">${esc(info.extra.label)}</span>${balls(bet.extra, 'extra')}` : ''}</div>`)
+      <div class="nballs">${balls(bet.main)}${info.extra && bet.extra.length ? `<span class="nextra"><span class="nlabel">${esc(info.extra.label)}</span>${balls(bet.extra, 'extra')}</span>` : ''}</div>`)
     .join('') + (ticket.reintegro !== null && ticket.reintegro !== undefined ? `<p class="hint">Reintegro: <b>${ticket.reintegro}</b></p>` : '');
 }
 

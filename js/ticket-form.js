@@ -333,7 +333,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
   let priceTouched = false;
   let dateTouched = false;
 
-  $('#eGame').innerHTML = Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${esc(g.name)}</option>`).join('');
+  // Short names with no icon, so the longest one still fits with the biggest text on a small phone.
+  $('#eGame').innerHTML = Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${esc(g.short)}</option>`).join('');
   $('#eDraw').innerHTML = Object.entries(NACIONAL_DRAWS).map(([id, d]) => `<option value="${id}">${esc(d.name)}</option>`).join('');
 
   /** The draw of the Lotería Nacional that makes sense today: Navidad, then El Niño, then a Saturday. */
@@ -363,7 +364,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     $('#eSharesLabel').textContent = nacional ? '¿Quién juega este décimo?' : '¿Quién juega este boleto?';
     $('#eSharesHint').textContent = `Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.`;
     $('#ePrizeLabel').textContent = nacional ? 'Premio por décimo tras el sorteo (€)' : 'Premio total del boleto tras el sorteo (€)';
-    $('#eName').placeholder = nacional ? 'Ej.: peluquería' : 'Ej.: los del trabajo';
+    $('#eName').placeholder = nacional ? 'Ej.: peluquería' : 'Ej.: la peña';
     if (!nacional) $('#eQty').value = 1;
     showPrizeChips();
     if (!editingId) $('#eTitle').textContent = titleFor(game);
@@ -456,7 +457,10 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       <div class="bet quini" data-bet="${i}">
         <div class="bet-head"><b>Columna ${i + 1}</b>${total > 1 ? '<button type="button" class="btn sec sm" data-remove-bet>Quitar</button>' : ''}</div>
         <div class="qgrid">${rows}</div>
-        <div class="qpleno"><span>Pleno al 15</span>${goals(0)}<span aria-hidden="true">–</span>${goals(1)}</div>
+        <div class="qpleno"><b>Pleno al 15</b>
+          <label class="qteam"><span>Casa</span>${goals(0)}</label>
+          <label class="qteam"><span>Fuera</span>${goals(1)}</label>
+        </div>
         <small class="bet-err neg" role="alert"></small>
       </div>`;
   }

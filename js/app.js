@@ -12,7 +12,7 @@ import { GAMES, NACIONAL_DRAWS, ticketTitle, drawAfter, formatDrawDate, dateStam
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
-import { createTour } from './tour.js';
+import { createTour, NEWS_VERSION } from './tour.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
@@ -330,14 +330,16 @@ function showSection(name) {
   scrollTo(0, 0);
 }
 
+/** Whoever has seen the welcome tour (which already shows everything) has nothing new to see. */
 function markTourSeen() {
-  meta = { ...meta, tourSeen: true };
+  meta = { ...meta, tourSeen: true, newsSeen: NEWS_VERSION };
   saveMeta(meta).catch(() => {});
 }
 const tour = createTour({ onFinish: markTourSeen });
 
 function bindEvents() {
   $('#tourAgain').addEventListener('click', () => tour.open());
+  $('#newsAgain').addEventListener('click', () => tour.open('news'));
   $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
@@ -388,7 +390,7 @@ function bindEvents() {
 async function start() {
   initTextSize();
   $('#prizes').innerHTML = views.prizesTable();
-  $('#fgame').insertAdjacentHTML('beforeend', Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.name}</option>`).join(''));
+  $('#fgame').insertAdjacentHTML('beforeend', Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.short}</option>`).join(''));
   startCountdown();
   render();
 
@@ -401,8 +403,10 @@ async function start() {
   render();
   if (raw) scheduleSave(); // rewrites data from older versions in the current format
 
-  // The welcome tour shows once to everyone, new or not; it can be opened again from Ayuda.
+  // The welcome tour shows once to new people; those who already used the app see, once, what
+  // is new. Both can be opened again from Ayuda.
   if (!meta.tourSeen) tour.open();
+  else if ((meta.newsSeen ?? 0) < NEWS_VERSION) tour.open('news');
 
   const durable = await requestPersistentStorage();
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
