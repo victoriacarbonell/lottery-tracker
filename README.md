@@ -52,7 +52,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 ## ⚠️ Where your data is stored
 
-**All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, nothing is uploaded anywhere and nobody else can see it.
+**All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, none of it is uploaded anywhere and nobody else can see it. The published site only counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics) (page, country and device type, without cookies), never tickets or people.
 
 This also means that **the data is lost if you**:
 
