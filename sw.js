@@ -3,12 +3,11 @@
  * Strategy: network first (so updates arrive), cached copy when offline.
  * Bump CACHE_NAME whenever the list of files changes.
  */
-const CACHE_NAME = 'decimos-v9';
+const CACHE_NAME = 'decimos-v10';
 const APP_FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'manifest-xmas.webmanifest',
   'css/styles.css',
   'js/app.js',
   'js/assistant.js',
@@ -32,9 +31,6 @@ const APP_FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
-  'icons/xmas/icon-192.png',
-  'icons/xmas/icon-512.png',
-  'icons/xmas/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {

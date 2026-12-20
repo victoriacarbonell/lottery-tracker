@@ -32,16 +32,10 @@ function seasonDraw(now = new Date()) {
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
-/** Applies the Christmas look (red) or the everyday one (blue) to the whole app. */
+/** Shows the Christmas decoration (holly, snow, countdown) from December to 6 January. */
 export function applySeason(today = dateStamp()) {
   const christmas = isChristmasSeason(today);
   document.documentElement.classList.toggle('xmas', christmas);
-  $('meta[name=theme-color]')?.setAttribute('content', christmas ? '#c4122f' : '#2b59c3');
-  // Red icon with holly at Christmas, blue the rest of the year.
-  const icons = christmas ? 'icons/xmas/' : 'icons/';
-  $('link[rel=manifest]')?.setAttribute('href', christmas ? 'manifest-xmas.webmanifest' : 'manifest.webmanifest');
-  $('link[rel=icon]')?.setAttribute('href', `${icons}icon-192.png`);
-  $('link[rel=apple-touch-icon]')?.setAttribute('href', `${icons}apple-touch-icon.png`);
   return christmas;
 }
 

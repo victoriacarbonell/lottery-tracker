@@ -4,14 +4,14 @@
 
 <p align="center">
   <a href="https://xmas-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
-  <img src="https://img.shields.io/badge/PWA-offline-2b59c3" alt="Installable PWA that works offline">
+  <img src="https://img.shields.io/badge/PWA-offline-c4122f" alt="Installable PWA that works offline">
   <img src="https://img.shields.io/badge/dependencies-0-e8b21c" alt="No dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
 </p>
 
 A mobile-first web app to keep track of the lottery tickets I buy all year round, from the Spanish Christmas Lottery (*Lotería de Navidad*) to Euromillones, La Primitiva or La Quiniela, and to sort out who owes whom when they are shared.
 
-In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone, with no account and no server.
+In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone. Everything stays on the device unless I turn on the optional encrypted copy online.
 
 **Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
 
@@ -23,7 +23,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 | Ticket detail | La Quiniela | People and groups | Balances | Totals | What's new |
 |---|---|---|---|---|---|
-| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![What's new cards shown once to people who already used the app](docs/screenshots/news.png) |
+| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![What's new card offering the automatic copy online](docs/screenshots/news.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
@@ -43,7 +43,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another copies a ready-to-send WhatsApp message.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
 - **Prize estimate**: after the draw, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per ticket are taxed at 20 %, and the allowance is split in proportion to each person's parts.
-- **Christmas look and countdown** from December to 6 January: red colours, a sprig of holly and a little snow in the header, a red app icon with holly, and a countdown to the Christmas draw and then to *El Niño*. The rest of the year the app and its icon are blue and the header shows my next draw.
+- **Christmas decoration and countdown** from December to 6 January: a sprig of holly and a little snow in the header, and a countdown to the Christmas draw and then to *El Niño*. The rest of the year the header shows my next draw instead. The app's colours and icon stay the same all year.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour, what's new and help**: five short cards the first time the app opens, a few cards about what's new shown once to people who already used it, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
@@ -103,11 +103,11 @@ js/cloud.js           Automatic encrypted copy online: sign-in, encryption and u
 js/config.js          Supabase project URL and publishable key (empty = no online copy)
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
-js/countdown.js       Header: Christmas look and countdown, next draw
+js/countdown.js       Header: Christmas decoration and countdown, next draw
 js/tour.js            Welcome tour on first open, and what's new
 js/text-size.js       Text size setting
 sw.js                 Service worker (offline support)
-manifest.webmanifest  PWA manifest (manifest-xmas.webmanifest: red icons for Christmas)
+manifest.webmanifest  PWA manifest
 supabase/             SQL for the online copy (table, row level security)
 tests/                Unit tests
 ```

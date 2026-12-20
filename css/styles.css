@@ -8,20 +8,14 @@
   --ink: light-dark(#1d1416, #f6ece6);
   --muted: light-dark(#6f6264, #b9a9a8);
   --line: light-dark(#eadfd4, #3a2a2e);
-  /* Everyday blue; red from December to 6 January (html.xmas, see applySeason in js/countdown.js). */
-  --accent: #2b59c3;
-  --accent-text: light-dark(#1f46a3, #8fb0ff);
+  --accent: #c4122f;
+  --accent-text: light-dark(#9e0d25, #ff5a6e);
   --gold: #e8b21c;
   --on-gold: #2a1a00;
   --ok: light-dark(#1d7a46, #5fd08f);
   --warn: light-dark(#b3261e, #ff8a80);
   --tag: light-dark(#f6ebe0, #33232a);
   --tag-owe: light-dark(#fde3e1, #4a1e22);
-}
-
-:root.xmas {
-  --accent: #c4122f;
-  --accent-text: light-dark(#9e0d25, #ff5a6e);
 }
 
 * { box-sizing: border-box; min-width: 0; }

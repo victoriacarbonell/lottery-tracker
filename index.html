@@ -7,7 +7,7 @@
   <meta name="description" content="Controla tus décimos y boletos de lotería todo el año: quién participa, quién pagó y quién debe a quién.">
 
   <!-- Installable app (PWA) -->
-  <meta name="theme-color" content="#2b59c3">
+  <meta name="theme-color" content="#c4122f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,15 +25,10 @@
       const size = { grande: '118.75%', 'muy-grande': '137.5%', enorme: '156.25%' }[localStorage.getItem('decimos-text-size')];
       if (size) document.documentElement.style.fontSize = size;
     } catch {}
-    // Christmas look from December to 6 January (see applySeason in js/countdown.js).
+    // Christmas decoration from December to 6 January (see applySeason in js/countdown.js).
     const today = new Date();
     if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
       document.documentElement.classList.add('xmas');
-      document.querySelector('meta[name=theme-color]').content = '#c4122f';
-      // The Christmas icon, with holly: for the tab, and for installing the app in this season.
-      document.querySelector('link[rel=manifest]').href = 'manifest-xmas.webmanifest';
-      document.querySelector('link[rel=icon]').href = 'icons/xmas/icon-192.png';
-      document.querySelector('link[rel=apple-touch-icon]').href = 'icons/xmas/apple-touch-icon.png';
     }
   </script>
   <script type="module" src="js/app.js"></script>
