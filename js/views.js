@@ -344,4 +344,47 @@ export function lastBackupText(meta) {
   return `Última copia: hace ${days} ${plural(days, 'día')} (${formatDate(meta.lastBackup)})`;
 }
 
+/** "ahora mismo", "hace 5 min", "hoy a las 18:42", "el 17/12/2026 a las 18:42". */
+export function whenText(timestamp, now = Date.now()) {
+  const minutes = Math.floor((now - timestamp) / 60_000);
+  if (minutes < 1) return 'ahora mismo';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const time = new Date(timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  if (new Date(timestamp).toDateString() === new Date(now).toDateString()) return `hoy a las ${time}`;
+  return `el ${formatDate(timestamp)} a las ${time}`;
+}
+
+/** The "Copia automática en internet" card: off, on, or needing to sign in again. */
+export function cloudView(cloud, { on, failing }) {
+  if (!cloud?.username) {
+    return `
+      <p class="hint">Guarda tus datos en internet, cifrados, cada vez que cambias algo. Solo necesitas un usuario y una contraseña (sin email) y con ellos los recuperas en cualquier móvil, aunque se borre el historial.</p>
+      <div class="foot start">
+        <button class="btn" data-cloud="signUp">Activar</button>
+        <button class="btn sec" data-cloud="signIn">Ya tengo usuario: entrar</button>
+      </div>`;
+  }
+  if (!on) {
+    return `
+      <p class="cloud-state">⚠️ En pausa</p>
+      <p class="hint">Vuelve a entrar como <b>${esc(cloud.username)}</b> para seguir guardando tus datos en internet.</p>
+      <div class="foot start">
+        <button class="btn" data-cloud="signIn">Entrar</button>
+        <button class="btn sec" data-cloud="signOut">Dejar de usarla aquí</button>
+      </div>`;
+  }
+  const status = failing
+    ? '⚠️ No se ha podido subir la última copia. Se volverá a intentar cuando haya conexión.'
+    : cloud.lastSync
+      ? `Última copia: ${whenText(cloud.lastSync)}.`
+      : 'Subiendo la primera copia…';
+  return `
+    <p class="cloud-state">✅ Activada · ${esc(cloud.username)}</p>
+    <p class="hint">${esc(status)}</p>
+    <div class="foot start">
+      <button class="btn sec" data-cloud="signOut">Salir en este móvil</button>
+      <button class="btn danger" data-cloud="delete">Borrar mi copia y mi usuario</button>
+    </div>`;
+}
+
 export const daysSince = (timestamp) => Math.floor((Date.now() - timestamp) / 86_400_000);

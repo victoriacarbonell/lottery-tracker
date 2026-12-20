@@ -12,10 +12,11 @@ import { GAMES, NACIONAL_DRAWS, ticketTitle, drawAfter, formatDrawDate, dateStam
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
-import { createTour, NEWS_VERSION } from './tour.js';
+import { createTour, NEWS_VERSION, hasNews } from './tour.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
+import { cloudConfigured, normalizeUsername, MIN_PASSWORD, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -34,6 +35,7 @@ function commit(mutate) {
   mutate(state);
   render();
   scheduleSave();
+  scheduleCloud();
 }
 
 /**
@@ -133,6 +135,13 @@ function render() {
   $('#mlist').innerHTML = views.balancesView(state);
   $('#summary').innerHTML = views.summaryView(state, totals);
   renderBackupReminder(tickets.length);
+  renderCloud();
+}
+
+function renderCloud() {
+  $('#cloudCard').hidden = !cloudConfigured();
+  if (cloudConfigured()) $('#cloudBody').innerHTML = views.cloudView(meta.cloud, { on: cloudOn(), failing: cloudFailing });
+  updateStatus();
 }
 
 function renderBackupReminder(ticketCount) {
@@ -146,9 +155,14 @@ function renderBackupReminder(ticketCount) {
   }
 }
 
-function setStatus(text, color) {
-  $('#stxt').textContent = text;
-  $('#sdot').style.background = color;
+let durable = false;
+
+function updateStatus() {
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const inCloud = cloudOn();
+  const where = installed ? 'Guardado en este móvil' : 'Guardado en este navegador';
+  $('#stxt').textContent = inCloud ? `${where} y en internet` : installed ? where : `${where} · añádela a la pantalla de inicio`;
+  $('#sdot').style.background = inCloud || installed || durable ? '#7CFC9A' : '#ffd166';
 }
 
 /* ---------- ticket detail & photo viewer ---------- */
@@ -321,6 +335,218 @@ async function restoreBackup(file) {
   toast('Copia restaurada ✔');
 }
 
+/* ---------- automatic copy in the cloud ---------- */
+
+// meta.cloud = { username, session, key, lastSync, pending, signedOut } while it is on.
+// The key is a CryptoKey kept in IndexedDB, so the password is never stored.
+let cloudFailing = false;
+let account = null;
+
+const cloud = createUploader({
+  getState: () => state,
+  onUploaded: () => {
+    cloudFailing = false;
+    // An automatic copy counts as a backup: no need to remind about saving one by hand.
+    meta = { ...meta, lastBackup: Date.now(), cloud: { ...meta.cloud, lastSync: Date.now(), pending: false } };
+    saveMeta(meta).catch(() => {});
+    render();
+  },
+  onFailed: (error) => {
+    if (error.reason === 'signedOut') {
+      cloud.use(null);
+      meta = { ...meta, cloud: { ...meta.cloud, signedOut: true } };
+      saveMeta(meta).catch(() => {});
+    } else {
+      cloudFailing = true;
+    }
+    renderCloud();
+  },
+});
+
+const cloudOn = () => Boolean(cloudConfigured() && meta.cloud?.username && !meta.cloud.signedOut && meta.cloud.key instanceof CryptoKey);
+
+/** Starts copying for the stored account (after opening the app, signing up or signing in). */
+function connectAccount() {
+  account = createAccount(meta.cloud.session, {
+    onSession: (session) => {
+      meta = { ...meta, cloud: { ...meta.cloud, session } };
+      saveMeta(meta).catch(() => {});
+    },
+  });
+  cloud.use(account, meta.cloud.key);
+}
+
+/** Uploads a few seconds after the last change. The pending mark survives closing the app. */
+function scheduleCloud() {
+  if (!cloud.active) return;
+  if (!meta.cloud.pending) {
+    meta = { ...meta, cloud: { ...meta.cloud, pending: true } };
+    saveMeta(meta).catch(() => {});
+  }
+  cloud.schedule();
+}
+
+const ACCOUNT_TEXT = {
+  signUp: {
+    title: 'Crea tu usuario',
+    intro: 'Con tu usuario y tu contraseña recuperas tus datos en cualquier móvil, aunque se borre el historial. No hace falta email.',
+    yes: 'Crear y activar',
+    other: 'Ya tengo usuario: entrar',
+  },
+  signIn: {
+    title: 'Entra con tu usuario',
+    intro: 'Lo que tengas guardado en internet se añadirá a lo de este móvil (no se borra nada) y, desde ahora, se guardará solo.',
+    yes: 'Entrar',
+    other: 'No tengo usuario: crear uno',
+  },
+};
+
+const ACCOUNT_ERRORS = {
+  taken: 'Ese usuario ya existe. Elige otro o, si es tuyo, entra con él.',
+  wrong: 'Usuario o contraseña incorrectos.',
+  offline: 'No hay conexión. Prueba de nuevo cuando la tengas.',
+  server: 'No se ha podido conectar con el servidor. Prueba más tarde.',
+  signedOut: 'Vuelve a entrar con tu usuario.',
+};
+
+/**
+ * The username and password dialog. Resolves when the person is in (true) or gives up (false).
+ * @param {'signUp'|'signIn'} startMode
+ */
+function openAccountDialog(startMode, username = '') {
+  const dialog = $('#dAccount');
+  let mode = startMode;
+  const show = () => {
+    const t = ACCOUNT_TEXT[mode];
+    $('#accTitle').textContent = t.title;
+    $('#accIntro').textContent = t.intro;
+    $('#accYes').textContent = t.yes;
+    $('#accOther').textContent = t.other;
+    $('#accOther').hidden = Boolean(meta.cloud?.username); // signing in again: same user
+    $('#accAckRow').hidden = mode !== 'signUp';
+    $('#accPass').autocomplete = mode === 'signUp' ? 'new-password' : 'current-password';
+    $('#accPassHint').hidden = mode !== 'signUp';
+    $('#accErr').textContent = '';
+  };
+  $('#accUser').value = username;
+  $('#accUser').readOnly = Boolean(meta.cloud?.username);
+  $('#accPass').value = '';
+  $('#accPass').type = 'password';
+  $('#accShow').checked = false;
+  $('#accAck').checked = false;
+  $('#accYes').disabled = false;
+  show();
+
+  return new Promise((resolve) => {
+    const finish = (result) => {
+      $('#accForm').onsubmit = $('#accNo').onclick = $('#accOther').onclick = dialog.oncancel = null;
+      dialog.close();
+      resolve(result);
+    };
+    $('#accShow').onchange = () => ($('#accPass').type = $('#accShow').checked ? 'text' : 'password');
+    $('#accOther').onclick = () => {
+      mode = mode === 'signUp' ? 'signIn' : 'signUp';
+      show();
+    };
+    $('#accNo').onclick = () => finish(false);
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      if (!$('#accYes').disabled) finish(false);
+    };
+    $('#accForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const error = (text) => {
+        $('#accErr').textContent = text;
+        $('#accErr').scrollIntoView({ block: 'nearest' }); // with big text it may be out of sight
+      };
+      const name = normalizeUsername($('#accUser').value);
+      const password = $('#accPass').value;
+      if (!name) return error('El usuario debe tener de 3 a 30 letras o números (también valen . - _), sin espacios.');
+      if (password.length < MIN_PASSWORD) return error(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+      if (mode === 'signUp' && !$('#accAck').checked) return error('Marca que la has apuntado: si la olvidas, no se puede recuperar.');
+      $('#accYes').disabled = true;
+      $('#accYes').textContent = 'Un momento…';
+      try {
+        await (mode === 'signUp' ? startSignUp(name, password) : startSignIn(name, password));
+        finish(true);
+      } catch (e) {
+        error(ACCOUNT_ERRORS[e.reason] ?? ACCOUNT_ERRORS.server);
+        $('#accYes').disabled = false;
+        $('#accYes').textContent = ACCOUNT_TEXT[mode].yes;
+      }
+    };
+    dialog.showModal();
+    setTimeout(() => (username ? $('#accPass') : $('#accUser')).focus(), 50);
+  });
+}
+
+async function startSignUp(username, password) {
+  const session = await signUp(username, password);
+  const key = await deriveKey(username, password);
+  meta = { ...meta, cloud: { username, session, key, lastSync: 0, pending: true } };
+  await saveMeta(meta).catch(() => {});
+  connectAccount();
+  await cloud.now();
+  renderCloud();
+  toast(cloudFailing ? 'Activada: la copia se subirá cuando haya conexión' : 'Copia automática activada ✔');
+}
+
+async function startSignIn(username, password) {
+  const session = await signIn(username, password);
+  const key = await deriveKey(username, password);
+  const found = await createAccount(session).download(key);
+  meta = { ...meta, cloud: { username, session, key, lastSync: meta.cloud?.lastSync ?? 0, pending: true } };
+  await saveMeta(meta).catch(() => {});
+  connectAccount();
+  if (found) {
+    const imported = migrateState(found);
+    commit((s) => {
+      for (const k of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[k], imported[k]);
+    });
+  }
+  await cloud.now();
+  renderCloud();
+  const tickets = found ? Object.keys(migrateState(found).tickets).length : 0;
+  toast(found ? `Datos recuperados: ${tickets} ${plural(tickets, 'boleto')} ✔` : 'Has entrado. Tus datos se guardarán solos ✔');
+}
+
+async function signOutHere() {
+  const ok = await confirmDialog(
+    'Este móvil dejará de guardar en internet. Tus datos siguen aquí y la copia de internet no se borra: puedes volver a entrar cuando quieras. ¿Salir?',
+    { confirmLabel: 'Salir' },
+  );
+  if (!ok) return;
+  if (meta.cloud?.pending && cloud.active) await cloud.now(); // the last changes first
+  await account?.signOut();
+  cloud.use(null);
+  account = null;
+  cloudFailing = false;
+  meta = { ...meta, cloud: null };
+  saveMeta(meta).catch(() => {});
+  renderCloud();
+  toast('Has salido. Tus datos siguen en este móvil');
+}
+
+async function deleteAccount() {
+  const ok = await confirmDialog(
+    `Se borrará tu copia de internet y el usuario «${meta.cloud.username}». Los datos de este móvil no cambian. ¿Borrar?`,
+    { confirmLabel: 'Borrar', danger: true },
+  );
+  if (!ok) return;
+  try {
+    await account.deleteAll();
+  } catch (e) {
+    return toast(e.reason === 'offline' ? 'No hay conexión: prueba más tarde' : 'No se ha podido borrar: prueba más tarde');
+  }
+  cloud.use(null);
+  account = null;
+  cloudFailing = false;
+  meta = { ...meta, cloud: null };
+  saveMeta(meta).catch(() => {});
+  renderCloud();
+  toast('Copia y usuario borrados');
+}
+
 /* ---------- event wiring ---------- */
 
 function showSection(name) {
@@ -335,7 +561,11 @@ function markTourSeen() {
   meta = { ...meta, tourSeen: true, newsSeen: NEWS_VERSION };
   saveMeta(meta).catch(() => {});
 }
-const tour = createTour({ onFinish: markTourSeen });
+const tour = createTour({
+  onFinish: markTourSeen,
+  onAction: (action) => action === 'cloud' && openAccountDialog('signUp'),
+  canDo: (action) => action !== 'cloud' || !meta.cloud?.username,
+});
 
 function bindEvents() {
   $('#tourAgain').addEventListener('click', () => tour.open());
@@ -375,6 +605,15 @@ function bindEvents() {
   });
   $('#avIn').addEventListener('change', (event) => setAvatar(event.target.files[0]));
 
+  $('#cloudBody').addEventListener('click', (event) => {
+    const action = event.target.closest('[data-cloud]')?.dataset.cloud;
+    if (action === 'signUp') openAccountDialog('signUp');
+    if (action === 'signIn') openAccountDialog('signIn', meta.cloud?.username ?? '');
+    if (action === 'signOut') signOutHere();
+    if (action === 'delete') deleteAccount();
+  });
+  // Closing or leaving the app: upload what is still waiting, if there is time.
+  document.addEventListener('visibilitychange', () => document.hidden && meta.cloud?.pending && cloud.now());
   $('#bkDown').addEventListener('click', backup);
   $('#bkBannerBtn').addEventListener('click', backup);
   $('#bkCopy').addEventListener('click', copyBackup);
@@ -403,17 +642,23 @@ async function start() {
   render();
   if (raw) scheduleSave(); // rewrites data from older versions in the current format
 
-  // The welcome tour shows once to new people; those who already used the app see, once, what
-  // is new. Both can be opened again from Ayuda.
-  if (!meta.tourSeen) tour.open();
-  else if ((meta.newsSeen ?? 0) < NEWS_VERSION) tour.open('news');
+  document.documentElement.classList.toggle('cloud', cloudConfigured());
+  if (cloudOn()) {
+    connectAccount();
+    if (meta.cloud.pending) cloud.schedule(); // a change that had not been uploaded yet
+  }
+  renderCloud();
 
-  const durable = await requestPersistentStorage();
-  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  setStatus(
-    installed ? 'Guardado en este móvil' : 'Guardado en este navegador · añádela a la pantalla de inicio',
-    installed || durable ? '#7CFC9A' : '#ffd166',
-  );
+  if (!meta.tourSeen) {
+    // The welcome tour shows once to new people; those who already used the app see, once,
+    // what is new. Both can be opened again from Ayuda.
+    tour.open();
+  } else if (hasNews(meta.newsSeen ?? 0)) {
+    tour.open('news', meta.newsSeen ?? 0);
+  }
+
+  durable = await requestPersistentStorage();
+  updateStatus();
 
   if ('serviceWorker' in navigator && isSecureContext) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

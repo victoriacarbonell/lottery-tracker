@@ -48,10 +48,11 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour, what's new and help**: five short cards the first time the app opens, a few cards about what's new shown once to people who already used it, plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
+- **Automatic copy online** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a one-time notice offer to turn it on.
 
 ## ⚠️ Where your data is stored
 
-**All data is stored only in your browser, on your device** (IndexedDB). There is no server and no account: nothing is uploaded anywhere, and nobody else can see it.
+**All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, nothing is uploaded anywhere and nobody else can see it.
 
 This also means that **the data is lost if you**:
 
@@ -63,7 +64,7 @@ To avoid losing it:
 
 1. **Don't clear the browser's data for this site** if you want to keep your tickets.
 2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
-3. **Save a backup now and then** (*Resumen → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, use *Restaurar copia*.
+3. **Turn on the automatic copy** (*Resumen → Copia automática en internet*) and keep the secret code somewhere safe, or **save a backup now and then** (*Resumen → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
 Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
 
@@ -73,7 +74,8 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 
 | Decision | Why |
 |---|---|
-| **No backend** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
+| **No backend of its own** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
+| **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. It is a backup, not live sync between phones. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
@@ -97,6 +99,8 @@ js/describe.js        A ticket told in plain words, shown before saving
 js/people-tools.js    Dialogs to add several people and to edit groups
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
+js/cloud.js           Automatic encrypted copy online: sign-in, encryption and upload
+js/config.js          Supabase project URL and publishable key (empty = no online copy)
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Header: Christmas look and countdown, next draw
@@ -104,6 +108,7 @@ js/tour.js            Welcome tour on first open, and what's new
 js/text-size.js       Text size setting
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest (manifest-xmas.webmanifest: red icons for Christmas)
+supabase/             SQL for the online copy (table, row level security)
 tests/                Unit tests
 ```
 
@@ -133,6 +138,14 @@ Any static host works. On **Vercel**: *Add New → Project* → import the repos
 
 - **iPhone (Safari):** Share → *Add to Home Screen*.
 - **Android (Chrome):** ⋮ menu → *Install app*.
+
+### Automatic copy online (optional)
+
+Without this step the app works the same, only on the device, and the option does not show.
+
+1. Create a project on [Supabase](https://supabase.com/) and run [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql) in its SQL editor.
+2. In *Authentication*, keep the *Email* provider on and turn off *Confirm email* (there are no real addresses to confirm).
+3. Copy the project URL and the publishable (anon) key, both in the project settings, into [`js/config.js`](js/config.js). The key is meant to be public: row level security decides what each person can reach.
 
 When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
 

@@ -123,9 +123,13 @@
         <div id="prizes"></div>
         <p class="hint">Los premios de más de 40.000 € por décimo pagan un 20 % sobre lo que exceda. El cálculo de la app es aproximado: compruébalo siempre en un punto de venta oficial.</p>
       </div>
+      <div class="card" id="cloudCard" hidden>
+        <h3>☁️ Copia automática en internet</h3>
+        <div id="cloudBody"></div>
+      </div>
       <div class="card">
         <h3>Copia de seguridad</h3>
-        <p class="hint">Tus datos están solo en este móvil. Si borras la app, cambias de móvil o lo restauras, se pierden: guarda una copia de vez en cuando (en Archivos, Drive o mándatela por WhatsApp).</p>
+        <p class="hint">Un archivo con todos tus datos, para guardarlo tú. Si borras la app, cambias de móvil o lo restauras sin ninguna copia, los datos se pierden: guarda una de vez en cuando (en Archivos, Drive o mándatela por WhatsApp).</p>
         <p class="hint" id="bklast"></p>
         <div class="foot start">
           <button class="btn" id="bkDown">Guardar copia</button>
@@ -219,11 +223,13 @@
         </details>
         <details>
           <summary>¿Dónde se guardan mis datos? ¿Los ve alguien?</summary>
-          <p>Solo en este móvil, dentro del navegador. No hay cuentas ni servidor, así que nadie más puede verlos.</p>
+          <p>En este móvil, dentro del navegador. Nadie más puede verlos.</p>
+          <p class="if-cloud">Si activas la <i>Copia automática en internet</i> (en <i>Resumen</i>), también se guardan en un servidor, pero cifrados en tu móvil con tu contraseña antes de salir: sin ella nadie puede leerlos, ni siquiera quien hizo la app.</p>
         </details>
         <details>
           <summary>¿Puedo perder mis datos?</summary>
           <p>Sí, si borras los datos del navegador, desinstalas la app, cambias de móvil o lo restauras. Para no perderlos, guarda una copia en <i>Resumen</i> y mándatela a Archivos, Drive o WhatsApp. Con <i>Restaurar copia</i> la recuperas.</p>
+          <p class="if-cloud">Lo más cómodo es activar la <i>Copia automática en internet</i>, en <i>Resumen</i>: se guarda sola cada vez que cambias algo y, entrando con tu usuario y tu contraseña, lo recuperas todo en cualquier móvil. Apunta la contraseña: como no hay email, si la olvidas no se puede recuperar.</p>
         </details>
         <details>
           <summary>¿Funciona sin internet?</summary>
@@ -430,6 +436,27 @@
         <button class="btn" id="askYes">Aceptar</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- Username and password of the automatic copy -->
+  <dialog id="dAccount" class="small" aria-labelledby="accTitle">
+    <form class="db" id="accForm" novalidate>
+      <h2 id="accTitle" class="dtitle">Crea tu usuario</h2>
+      <p class="hint" id="accIntro"></p>
+      <label for="accUser">Usuario</label>
+      <input id="accUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ej.: lucia.garcia">
+      <label for="accPass">Contraseña</label>
+      <input id="accPass" type="password" autocomplete="new-password">
+      <p class="hint" id="accPassHint">Al menos 8 caracteres. Apúntala en un sitio seguro: como no hay email, si la olvidas no se puede recuperar.</p>
+      <label class="check"><input type="checkbox" id="accShow"> Ver la contraseña</label>
+      <label class="check" id="accAckRow"><input type="checkbox" id="accAck"> La he apuntado</label>
+      <p class="acc-err" id="accErr" role="alert"></p>
+      <button type="button" class="linkbtn" id="accOther"></button>
+      <div class="foot">
+        <button type="button" class="btn sec" id="accNo">Cancelar</button>
+        <button type="submit" class="btn" id="accYes">Crear y activar</button>
+      </div>
+    </form>
   </dialog>
 
   <div class="lb" id="lb"><button aria-label="Cerrar foto">✕</button><img alt="Foto del billete"></div>
