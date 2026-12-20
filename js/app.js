@@ -411,6 +411,27 @@ const ACCOUNT_ERRORS = {
 };
 
 /**
+ * Shows or hides the password. Safari on iPhone may refuse to change the type of a password
+ * field (for example after offering a strong password), so the field is swapped for a new one
+ * of the right type, keeping what was typed.
+ */
+function showPassword(visible) {
+  const old = $('#accPass');
+  const field = document.createElement('input');
+  field.type = visible ? 'text' : 'password';
+  for (const name of ['id', 'autocomplete', 'autocapitalize', 'spellcheck']) {
+    if (old.hasAttribute(name)) field.setAttribute(name, old.getAttribute(name));
+  }
+  field.autocomplete = old.autocomplete;
+  field.value = old.value;
+  const hadFocus = document.activeElement === old;
+  old.replaceWith(field);
+  if (hadFocus) field.focus();
+  $('#accShow').textContent = visible ? '🙈 Ocultar' : '👁️ Ver';
+  $('#accShow').setAttribute('aria-pressed', String(visible));
+}
+
+/**
  * The username and password dialog. Resolves when the person is in (true) or gives up (false).
  * @param {'signUp'|'signIn'} startMode
  */
@@ -432,9 +453,7 @@ function openAccountDialog(startMode, username = '') {
   $('#accUser').value = username;
   $('#accUser').readOnly = Boolean(meta.cloud?.username);
   $('#accPass').value = '';
-  $('#accPass').type = 'password';
-  $('#accShow').textContent = '👁️ Ver';
-  $('#accShow').setAttribute('aria-pressed', 'false');
+  showPassword(false);
   $('#accAck').checked = false;
   $('#accYes').disabled = false;
   show();
@@ -445,12 +464,7 @@ function openAccountDialog(startMode, username = '') {
       dialog.close();
       resolve(result);
     };
-    $('#accShow').onclick = () => {
-      const showing = $('#accPass').type === 'password';
-      $('#accPass').type = showing ? 'text' : 'password';
-      $('#accShow').textContent = showing ? '🙈 Ocultar' : '👁️ Ver';
-      $('#accShow').setAttribute('aria-pressed', String(showing));
-    };
+    $('#accShow').onclick = () => showPassword($('#accPass').type === 'password');
     $('#accOther').onclick = () => {
       mode = mode === 'signUp' ? 'signIn' : 'signUp';
       show();
