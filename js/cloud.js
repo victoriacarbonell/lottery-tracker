@@ -80,6 +80,7 @@ export class CloudError extends Error {
   constructor(reason, detail = '') {
     super(`Cloud copy: ${reason} ${detail}`.trim());
     this.reason = reason;
+    this.detail = String(detail);
   }
 }
 
@@ -109,6 +110,9 @@ async function request(path, { method = 'GET', body, token, headers = {} } = {},
   return { ok: response.ok, status: response.status, data };
 }
 
+/** "422 email_address_invalid: Unable to validate email address", from a Supabase error answer. */
+const why = (r) => [r.status, r.data?.error_code ?? r.data?.code, r.data?.msg ?? r.data?.message ?? r.data?.error_description].filter(Boolean).join(' · ');
+
 /** Session as the app keeps it. */
 const toSession = (data) => ({
   userId: data.user?.id,
@@ -121,18 +125,20 @@ const toSession = (data) => ({
 export async function signUp(username, password, config = CLOUD) {
   const r = await request('/auth/v1/signup', { method: 'POST', body: { email: usernameToEmail(username), password } }, config);
   const code = r.data?.error_code ?? r.data?.code;
-  if (r.status === 422 || code === 'user_already_exists' || code === 'email_exists') throw new CloudError('taken');
-  if (!r.ok) throw new CloudError('server', r.status);
+  if (code === 'user_already_exists' || code === 'email_exists') throw new CloudError('taken');
+  if (!r.ok) throw new CloudError('server', why(r));
   // With email confirmation on, Supabase answers without a session: the project is misconfigured.
-  if (!r.data?.access_token) throw new CloudError('server', 'no session: turn off email confirmation');
+  if (!r.data?.access_token) throw new CloudError('confirm');
   return toSession(r.data);
 }
 
 /** Signs in. Throws CloudError('wrong') for an unknown user or a wrong password. */
 export async function signIn(username, password, config = CLOUD) {
   const r = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(username), password } }, config);
+  const code = r.data?.error_code ?? r.data?.code;
+  if (code === 'email_not_confirmed') throw new CloudError('confirm');
   if (r.status === 400 || r.status === 401) throw new CloudError('wrong');
-  if (!r.ok) throw new CloudError('server', r.status);
+  if (!r.ok) throw new CloudError('server', why(r));
   return toSession(r.data);
 }
 
@@ -162,7 +168,7 @@ export function createAccount(session, { onSession = () => {}, config = CLOUD } 
       r = await request(path, { ...options, token: current.access }, config);
     }
     if (r.status === 401) throw new CloudError('signedOut');
-    if (!r.ok) throw new CloudError('server', r.status);
+    if (!r.ok) throw new CloudError('server', why(r));
     return r.data;
   }
 

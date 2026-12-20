@@ -460,6 +460,9 @@ dialog.small .db { padding-top: 1.125rem; }
 
 /* Automatic copy: username and password dialog. */
 #dAccount .check { margin-top: 0.75rem; font-size: 0.9375rem; }
+.pass-row { display: flex; gap: 0.5rem; align-items: center; }
+.pass-row input { flex: 1; min-width: 0; }
+.pass-row .btn { flex: none; min-height: 2.75rem; }
 .acc-err { margin: 0.75rem 0 0; color: var(--warn); font-weight: 600; }
 .acc-err:empty { display: none; }
 .linkbtn { display: block; margin-top: 0.875rem; padding: 0.25rem 0; border: 0; background: none; color: var(--accent-text); font-weight: 600; text-decoration: underline; text-align: left; }

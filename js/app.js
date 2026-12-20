@@ -407,6 +407,7 @@ const ACCOUNT_ERRORS = {
   offline: 'No hay conexión. Prueba de nuevo cuando la tengas.',
   server: 'No se ha podido conectar con el servidor. Prueba más tarde.',
   signedOut: 'Vuelve a entrar con tu usuario.',
+  confirm: 'El servidor pide confirmar un email, y aquí no hay email: hay que desactivar «Confirm email» en Supabase.',
 };
 
 /**
@@ -432,7 +433,8 @@ function openAccountDialog(startMode, username = '') {
   $('#accUser').readOnly = Boolean(meta.cloud?.username);
   $('#accPass').value = '';
   $('#accPass').type = 'password';
-  $('#accShow').checked = false;
+  $('#accShow').textContent = '👁️ Ver';
+  $('#accShow').setAttribute('aria-pressed', 'false');
   $('#accAck').checked = false;
   $('#accYes').disabled = false;
   show();
@@ -443,7 +445,12 @@ function openAccountDialog(startMode, username = '') {
       dialog.close();
       resolve(result);
     };
-    $('#accShow').onchange = () => ($('#accPass').type = $('#accShow').checked ? 'text' : 'password');
+    $('#accShow').onclick = () => {
+      const showing = $('#accPass').type === 'password';
+      $('#accPass').type = showing ? 'text' : 'password';
+      $('#accShow').textContent = showing ? '🙈 Ocultar' : '👁️ Ver';
+      $('#accShow').setAttribute('aria-pressed', String(showing));
+    };
     $('#accOther').onclick = () => {
       mode = mode === 'signUp' ? 'signIn' : 'signUp';
       show();
@@ -470,7 +477,8 @@ function openAccountDialog(startMode, username = '') {
         await (mode === 'signUp' ? startSignUp(name, password) : startSignIn(name, password));
         finish(true);
       } catch (e) {
-        error(ACCOUNT_ERRORS[e.reason] ?? ACCOUNT_ERRORS.server);
+        // The server's own words help whoever looks after the Supabase project.
+        error((ACCOUNT_ERRORS[e.reason] ?? ACCOUNT_ERRORS.server) + (e.reason === 'server' && e.detail ? ` (${e.detail})` : ''));
         $('#accYes').disabled = false;
         $('#accYes').textContent = ACCOUNT_TEXT[mode].yes;
       }

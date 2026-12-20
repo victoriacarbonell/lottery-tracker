@@ -458,9 +458,11 @@
       <label for="accUser">Usuario</label>
       <input id="accUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ej.: lucia.garcia">
       <label for="accPass">Contraseña</label>
-      <input id="accPass" type="password" autocomplete="new-password">
+      <div class="pass-row">
+        <input id="accPass" type="password" autocomplete="new-password">
+        <button type="button" class="btn sec sm" id="accShow" aria-pressed="false" aria-label="Ver u ocultar la contraseña">👁️ Ver</button>
+      </div>
       <p class="hint" id="accPassHint">Al menos 8 caracteres. Apúntala en un sitio seguro: como no hay email, si la olvidas no se puede recuperar.</p>
-      <label class="check"><input type="checkbox" id="accShow"> Ver la contraseña</label>
       <label class="check" id="accAckRow"><input type="checkbox" id="accAck"> La he apuntado</label>
       <p class="acc-err" id="accErr" role="alert"></p>
       <button type="button" class="linkbtn" id="accOther"></button>

@@ -77,5 +77,10 @@ test('a taken username, a wrong password and no connection are told apart', asyn
 
 test('signing up without getting a session (email confirmation on) is reported', async () => {
   fakeFetch(200, { id: 'u1', email: 'lucia@usuarios.mis-loterias.example' });
-  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'server');
+  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'confirm');
+});
+
+test("other server errors keep Supabase's own reason, to find the cause", async () => {
+  fakeFetch(400, { code: 400, error_code: 'email_address_invalid', msg: 'Email address is invalid' });
+  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'server' && e.detail === '400 · email_address_invalid · Email address is invalid');
 });
