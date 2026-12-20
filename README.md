@@ -151,7 +151,7 @@ counts):
 
 GitHub's terms let anyone view this public repository and fork it on GitHub; the
 license grants nothing beyond that. It is not an open-source license. To ask for any
-other use, [open an issue](https://github.com/victoriacarbonell/xmas-lottery-tracker/issues).
+other use, [open an issue](https://github.com/victoriacarbonell/lottery-tracker/issues).
 
 Prize and tax figures are estimates for personal use. Always check your ticket at an official point of sale.
 
