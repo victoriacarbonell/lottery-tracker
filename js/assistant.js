@@ -12,6 +12,7 @@ import { listJoin } from './describe.js';
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 /** "Martes y viernes", "De lunes a sábado". */
 function daysText(days) {
+  if (days.length === 7) return 'Todos los días';
   if (days.length === 6 && !days.includes(0)) return 'De lunes a sábado';
   const text = listJoin(days.map((d) => WEEKDAYS[d]));
   return text[0].toUpperCase() + text.slice(1);

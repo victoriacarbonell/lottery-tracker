@@ -9,7 +9,7 @@ import { roundCents, ticketTotal, totalParts, participants } from './calculation
 import { $, $$, escapeHtml as esc, formatEuro, formatPercent, formatParts, fractionText, parseFraction, newId, toggleGroup, plural } from './utils.js';
 import {
   GAMES, NACIONAL_DRAWS, QUINIELA_MATCHES, QUINIELA_SIGNS, PLENO_GOALS, emptyBet, cleanBets, betProblem, betCount,
-  suggestedPrice, nextDrawDate, formatDrawDate, relativeDay, dateStamp, isDateStamp, isChristmasSeason,
+  minimumProblem, suggestedPrice, nextDrawDate, formatDrawDate, relativeDay, dateStamp, isDateStamp, isChristmasSeason,
 } from './games.js';
 import { compressImage } from './photos.js';
 import { toast, confirmDialog } from './dialogs.js';
@@ -364,6 +364,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     $('#eSharesLabel').textContent = nacional ? '¿Quién juega este décimo?' : '¿Quién juega este boleto?';
     $('#eSharesHint').textContent = `Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.`;
     $('#ePrizeLabel').textContent = nacional ? 'Premio por décimo tras el sorteo (€)' : 'Premio total del boleto tras el sorteo (€)';
+    showPrizeBets();
     $('#eName').placeholder = nacional ? 'Ej.: peluquería' : 'Ej.: la peña';
     if (!nacional) $('#eQty').value = 1;
     showPrizeChips();
@@ -373,6 +374,17 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
   /** "Nuevo décimo", "Editar décimo", or the game for other games: "⭐ Euromillones" (short, for big text sizes). */
   const titleFor = (game, editing = false) =>
     game === 'nacional' ? `${editing ? 'Editar' : 'Nuevo'} décimo` : `${GAMES[game].icon} ${GAMES[game].short}`;
+
+  /**
+   * How many bets of the ticket won. Each winning bet has its own 40.000 € free of tax,
+   * so it changes the estimate of what is left after tax. Only for tickets of several bets.
+   */
+  const formPrizeBets = () =>
+    isNacionalForm() ? 1 : Math.min(betCount(formGame(), readBets()), Math.max(1, Math.round(Number($('#ePrizeBets').value) || 1)));
+
+  function showPrizeBets() {
+    $('#ePrizeBetsBox').hidden = isNacionalForm() || !(Number($('#ePrize').value) > 0) || betCount(formGame(), readBets()) < 2;
+  }
 
   /** The prize shortcuts are the official prizes of Navidad, so they only show for it. */
   function showPrizeChips() {
@@ -397,6 +409,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
 
   function updatePriceHint() {
     const game = formGame();
+    $('#eMinHint').textContent = game === 'nacional' ? '' : minimumProblem(game, readBets(), $('#ePrice').value);
     if (game === 'nacional') return ($('#ePriceHint').textContent = '');
     const count = betCount(game, readBets());
     const each = GAMES[game].betPrice;
@@ -450,16 +463,15 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
         ${QUINIELA_SIGNS.map((sign) => `<button type="button" class="qs" data-match="${m}" data-sign="${sign}" aria-pressed="${bet.signs[m].includes(sign)}" aria-label="Partido ${m + 1}: ${sign}">${sign}</button>`).join('')}`)
       .join('');
     const goals = (team) => `
-      <select data-pleno="${team}" aria-label="Pleno al 15: goles del equipo de ${team ? 'fuera' : 'casa'}">
-        <option value="">–</option>${PLENO_GOALS.map((g) => `<option value="${g}" ${bet.pleno[team] === g ? 'selected' : ''}>${g}</option>`).join('')}
-      </select>`;
+      <div class="qgoals" role="group" aria-label="Pleno al 15: goles del equipo de ${team ? 'fuera' : 'casa'}">${PLENO_GOALS.map((g) =>
+        `<button type="button" class="qs" data-pleno="${team}" data-goals="${g}" aria-pressed="${bet.pleno[team].includes(g)}" aria-label="${team ? 'Fuera' : 'Casa'}: ${g === 'M' ? '3 o más goles' : `${g} ${g === '1' ? 'gol' : 'goles'}`}">${g}</button>`).join('')}</div>`;
     return `
       <div class="bet quini" data-bet="${i}">
         <div class="bet-head"><b>Columna ${i + 1}</b>${total > 1 ? '<button type="button" class="btn sec sm" data-remove-bet>Quitar</button>' : ''}</div>
         <div class="qgrid">${rows}</div>
         <div class="qpleno"><b>Pleno al 15</b>
-          <label class="qteam"><span>Casa</span>${goals(0)}</label>
-          <label class="qteam"><span>Fuera</span>${goals(1)}</label>
+          <div class="qteam"><span>Casa</span>${goals(0)}</div>
+          <div class="qteam"><span>Fuera</span>${goals(1)}</div>
         </div>
         <small class="bet-err neg" role="alert"></small>
       </div>`;
@@ -482,7 +494,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
         return {
           signs: range(QUINIELA_MATCHES).map((m) =>
             QUINIELA_SIGNS.filter((sign) => $(`[data-match="${m}"][data-sign="${sign}"]`, el).getAttribute('aria-pressed') === 'true').join('')),
-          pleno: [0, 1].map((team) => $(`[data-pleno="${team}"]`, el).value),
+          pleno: [0, 1].map((team) =>
+            PLENO_GOALS.filter((g) => $(`[data-pleno="${team}"][data-goals="${g}"]`, el).getAttribute('aria-pressed') === 'true').join('')),
         };
       }
       const values = (kind) => $$(`.ball.${kind}`, el).map((input) => input.value.trim()).filter(Boolean).map(Number);
@@ -507,6 +520,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       $('.bet-err', el).textContent = betProblem(game, bets[i]);
     });
     fillPrice();
+    showPrizeBets();
     updatePayments();
   }
 
@@ -535,9 +549,6 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       bets.splice(Number(remove.closest('.bet').dataset.bet), 1);
       renderBets(bets);
     }
-  });
-  $('#eBets').addEventListener('change', (event) => {
-    if (event.target.matches('[data-pleno]')) updateBets();
   });
   $('#eAddBet').addEventListener('click', () => {
     const bets = [...readBets(), emptyBet(formGame())];
@@ -595,6 +606,10 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     const chip = event.target.closest('[data-prize]');
     if (chip) $('#ePrize').value = chip.dataset.prize;
   });
+  $('#ePrize').addEventListener('input', showPrizeBets);
+  $('#ePrizeBets').addEventListener('input', (event) => {
+    event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3);
+  });
 
   $('#eNum').addEventListener('input', (event) => {
     event.target.value = event.target.value.replace(/\D/g, '').slice(0, 5);
@@ -604,7 +619,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
 
   const blankTicket = () => ({
     game: 'nacional', name: '', number: '', draw: defaultDraw(), drawDate: '', bets: [], reintegro: null,
-    place: '', price: 0, quantity: 1, paidBy: ME, notes: '', prize: 0,
+    place: '', price: 0, quantity: 1, paidBy: ME, notes: '', prize: 0, prizeBets: 1,
     customPayment: false, shares: [{ personId: ME, parts: 1, paid: false }],
   });
 
@@ -644,6 +659,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     updatePriceHint();
     $('#eNotes').value = ticket.notes;
     $('#ePrize').value = ticket.prize || '';
+    $('#ePrizeBets').value = ticket.prizeBets ?? 1;
+    showPrizeBets();
     payMode = preset.payMode ?? payModeOf(ticket);
     customAmounts = Object.fromEntries(
       ticket.shares.filter((s) => s.contribution !== undefined).map((s) => [s.personId, roundCents(s.contribution).toFixed(2)]),
@@ -697,6 +714,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       shares,
       notes: $('#eNotes').value,
       prize: roundCents($('#ePrize').value),
+      prizeBets: formPrizeBets(),
       createdAt: getState().tickets[id]?.createdAt ?? Date.now(),
     };
     dialog.close();

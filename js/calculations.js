@@ -154,12 +154,14 @@ export function estimateNetPrize(ticket) {
   const mine = ticket.shares.find((s) => s.personId === ME)?.parts || 0;
   const parts = totalParts(ticket);
   if (!ticket.prize || !mine || !parts) return 0;
-  // The prize and the tax-free allowance are both per décimo; other games count as one
-  // ticket, which is only an approximation when several of its bets win.
+  // The tax-free amount is per décimo or per winning bet, and shared in the same parts as
+  // the prize. In other games the prize is for the whole ticket: with several winning bets
+  // it is taken as split evenly between them, which is exact unless their prizes differ.
   const quantity = ticket.quantity ?? 1;
+  const winningBets = ticket.game && ticket.game !== 'nacional' ? Math.max(1, ticket.prizeBets ?? 1) : 1;
   const fraction = mine / parts;
   const gross = ticket.prize * quantity * fraction;
-  const taxFree = TAX_FREE_AMOUNT * quantity * fraction;
+  const taxFree = TAX_FREE_AMOUNT * quantity * winningBets * fraction;
   const net = gross > taxFree ? gross - (gross - taxFree) * PRIZE_TAX_RATE : gross;
   return roundCents(net);
 }

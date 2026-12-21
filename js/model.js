@@ -37,6 +37,7 @@
  * @property {boolean} customPayment  Whether people put in amounts other than their part is worth.
  * @property {string}  notes
  * @property {number}  prize      Prize per décimo after the draw, or for the whole ticket in other games (0 = none / unknown).
+ * @property {number}  prizeBets  Other games: how many bets of the ticket won (each has its own tax-free amount).
  * @property {number}  createdAt
  *
  * @typedef {{ ticketId: string, dataUrl: string, createdAt: number }} Photo
@@ -195,6 +196,7 @@ function migrateTicket(t) {
     partsUnit: 'decimo',
     notes: String(t.notes ?? ''),
     prize: Number(t.prize) || 0,
+    prizeBets: nacional ? 1 : Math.max(1, Math.round(Number(t.prizeBets) || 1)),
     createdAt: Number(t.createdAt ?? t.at) || 0,
   };
   const shares = Array.isArray(t.shares) ? t.shares : [];

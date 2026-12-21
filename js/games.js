@@ -38,7 +38,7 @@ export const GAMES = {
     main: { count: 6, min: 1, max: 49, label: 'Números' }, reintegro: true,
   },
   bonoloto: {
-    name: 'Bonoloto', short: 'Bonoloto', icon: '🟢', unit: 'boleto', betPrice: 0.5, days: [1, 2, 3, 4, 5, 6],
+    name: 'Bonoloto', short: 'Bonoloto', icon: '🟢', unit: 'boleto', betPrice: 0.5, days: [0, 1, 2, 3, 4, 5, 6],
     main: { count: 6, min: 1, max: 49, label: 'Números' }, reintegro: true,
   },
   gordo: {
@@ -60,11 +60,26 @@ export const NACIONAL_DRAWS = {
   nino: { name: 'El Niño', icon: '👶', price: 20, month: 1, day: 6 },
   jueves: { name: 'Jueves', icon: '🎫', price: 3, weekday: 4 },
   sabado: { name: 'Sábado', icon: '🎫', price: 6, weekday: 6 },
+  // Some Saturdays are special (12 or 15 €) or extraordinary (15 or 20 €): the price can be changed.
+  especial: { name: 'Sábado especial', icon: '✨', price: 12, weekday: 6 },
+  extraordinario: { name: 'Extraordinario', icon: '🌟', price: 15, weekday: 6 },
+};
+
+/**
+ * The smallest ticket each game takes, if it has one: Bonoloto 1 € (two bets for a single
+ * draw) and La Quiniela two bets. Only used to warn, as the shop would not sell less.
+ */
+export const MIN_TICKET = {
+  bonoloto: { euros: 1, text: 'El boleto de Bonoloto tiene que ser de al menos 1 € (2 apuestas si juegas un solo día).' },
+  quiniela: { bets: 2, text: 'En la Quiniela el boleto mínimo es de 2 apuestas.' },
 };
 
 export const QUINIELA_MATCHES = 14;
 export const QUINIELA_SIGNS = ['1', 'X', '2'];
-/** Goals of each team in the pleno al 15: 0, 1, 2 or M (three or more). */
+/**
+ * Goals of each team in the pleno al 15: 0, 1, 2 or M (three or more). More than one can
+ * be marked for a team ("01"), and then the ticket plays one bet for each result.
+ */
 export const PLENO_GOALS = ['0', '1', '2', 'M'];
 
 export const gameOf = (ticket) => GAMES[ticket?.game] ?? GAMES.nacional;
@@ -167,6 +182,14 @@ function cleanNumbers(values, set) {
 
 /** "X2" from "2x", "21": the signs of one match, each once and in the usual order. */
 const cleanSigns = (value) => QUINIELA_SIGNS.filter((sign) => String(value ?? '').toUpperCase().includes(sign)).join('');
+/** "0M" from "m0": the goals marked for one team of the pleno al 15, each once and in order. */
+const cleanGoals = (value) => PLENO_GOALS.filter((goal) => String(value ?? '').toUpperCase().includes(goal)).join('');
+
+/** How many results a pleno al 15 covers: 1 for "1-M", 2 for "01-M", 4 for "01-2M". */
+const plenoResults = (pleno) => pleno.reduce((product, goals) => product * Math.max(1, goals.length), 1);
+
+/** "0/1-M": the pleno al 15 as written on a ticket, with "?" for a team not marked. */
+export const plenoText = (pleno, sep = '-') => pleno.map((goals) => (goals ? goals.split('').join('/') : '?')).join(sep);
 
 /** Makes stored bets safe and tidy for their game. Number games and La Quiniela only. */
 export function cleanBets(game, bets) {
@@ -176,7 +199,7 @@ export function cleanBets(game, bets) {
   const clean = list.map((bet) => {
     if (info.quiniela) {
       const signs = Array.from({ length: QUINIELA_MATCHES }, (_, i) => cleanSigns(bet?.signs?.[i]));
-      const pleno = [0, 1].map((i) => (PLENO_GOALS.includes(String(bet?.pleno?.[i] ?? '').toUpperCase()) ? String(bet.pleno[i]).toUpperCase() : ''));
+      const pleno = [0, 1].map((i) => cleanGoals(bet?.pleno?.[i]));
       return { signs, pleno };
     }
     return { main: cleanNumbers(bet?.main, info.main), extra: cleanNumbers(bet?.extra, info.extra) };
@@ -216,13 +239,24 @@ export function betProblem(game, bet) {
 
 /**
  * How many bets a ticket has, which sets its price. In La Quiniela a double (1X) counts
- * twice and a triple (1X2) three times, so a column with two doubles is 4 bets.
+ * twice and a triple (1X2) three times, so a column with two doubles is 4 bets; marking
+ * two results in the pleno al 15 doubles them again.
  */
 export function betCount(game, bets) {
   if (!GAMES[game] || game === 'nacional') return 1;
   if (!GAMES[game].quiniela) return Math.max(1, bets.length);
-  return Math.max(1, bets.reduce((total, bet) => total + bet.signs.reduce((product, s) => product * Math.max(1, s.length), 1), 0));
+  return Math.max(1, bets.reduce((total, bet) => total + bet.signs.reduce((product, s) => product * Math.max(1, s.length), 1) * plenoResults(bet.pleno ?? []), 0));
 }
+
+/** The warning for a ticket below the game's minimum, or ''. */
+export function minimumProblem(game, bets, price) {
+  const min = MIN_TICKET[game];
+  if (!min) return '';
+  if (min.euros && roundTo(price) < min.euros) return min.text;
+  if (min.bets && betCount(game, bets) < min.bets) return min.text;
+  return '';
+}
+const roundTo = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 /** The usual price of a ticket: the décimo of that draw, or the bets times the price per bet. */
 export function suggestedPrice(game, draw, bets = []) {
@@ -235,7 +269,7 @@ export function betText(game, bet) {
   const info = GAMES[game];
   if (!info || isEmptyBet(bet)) return '';
   if (info.quiniela) {
-    const pleno = bet.pleno.some((g) => g) ? ` · P15 ${bet.pleno.map((g) => g || '?').join('-')}` : '';
+    const pleno = bet.pleno.some((g) => g) ? ` · P15 ${plenoText(bet.pleno)}` : '';
     return bet.signs.map((s) => s || '·').join(' ') + pleno;
   }
   const extra = info.extra && bet.extra.length ? ` ${info.extra.mark} ${bet.extra.join(' ')}` : '';

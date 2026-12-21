@@ -4,7 +4,7 @@
  */
 import { ME, ME_COLOUR, PRIZES } from './model.js';
 import {
-  GAMES, gameOf, isNacional, unitOf, drawName, drawIcon, ticketTitle, ticketLabel, betText, betCount, isEmptyBet,
+  GAMES, gameOf, isNacional, unitOf, drawName, drawIcon, ticketTitle, ticketLabel, betText, betCount, isEmptyBet, plenoText,
   formatDrawDate, formatShortDate, relativeDay, dateStamp,
 } from './games.js';
 import { roundCents, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
@@ -145,7 +145,7 @@ function betsView(ticket) {
         <div class="qview">
           <b>Columna ${i + 1}</b>
           <ol>${bet.signs.map((sign) => `<li>${esc(sign || '·')}</li>`).join('')}</ol>
-          ${bet.pleno.some(Boolean) ? `<span>Pleno al 15: <b>${esc(bet.pleno.map((g) => g || '?').join(' – '))}</b></span>` : ''}
+          ${bet.pleno.some(Boolean) ? `<span>Pleno al 15: <b>${esc(plenoText(bet.pleno, ' – '))}</b></span>` : ''}
         </div>`)
       .join('');
   }

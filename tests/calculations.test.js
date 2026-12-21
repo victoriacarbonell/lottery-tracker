@@ -68,6 +68,10 @@ test('net prize applies 20% tax above the 40,000 € allowance, shared by parts'
   assert.equal(estimateNetPrize(ticket({ prize: 400000, shares: [share(ME), share('ana')] })), 164000);
   assert.equal(estimateNetPrize(ticket({ prize: 100 })), 100, 'small prizes are tax-free');
   assert.equal(estimateNetPrize(ticket({ prize: 0 })), 0);
+  // Each winning bet of a ticket has its own 40,000 € free of tax.
+  const boleto = { game: 'primitiva', quantity: 1 };
+  assert.equal(estimateNetPrize(ticket({ ...boleto, prize: 100000 })), 88000);
+  assert.equal(estimateNetPrize(ticket({ ...boleto, prize: 100000, prizeBets: 2 })), 96000);
 });
 
 test('paying is separate from taking part: what you put in is not your part of the prize', () => {

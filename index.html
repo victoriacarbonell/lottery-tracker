@@ -173,7 +173,7 @@
       <div class="faq">
         <details>
           <summary>¿Qué loterías puedo apuntar?</summary>
-          <p>Los décimos de la <b>Lotería Nacional</b> (Navidad, El Niño, jueves y sábados), <b>Euromillones</b>, <b>La Primitiva</b>, <b>Bonoloto</b>, <b>El Gordo de la Primitiva</b>, <b>EuroDreams</b> y <b>La Quiniela</b>. Para cada uno, la app te propone el día del próximo sorteo y el precio de siempre, pero puedes cambiarlos.</p>
+          <p>Los décimos de la <b>Lotería Nacional</b> (Navidad, El Niño, jueves, sábados y sorteos especiales y extraordinarios), <b>Euromillones</b>, <b>La Primitiva</b>, <b>Bonoloto</b>, <b>El Gordo de la Primitiva</b>, <b>EuroDreams</b> y <b>La Quiniela</b>. Para cada uno, la app te propone el día del próximo sorteo y el precio de siempre, pero puedes cambiarlos. Si el boleto no llega al mínimo del juego (1 € en Bonoloto, 2 apuestas en la Quiniela), te avisa.</p>
         </details>
         <details>
           <summary>Jugamos la misma combinación todas las semanas. ¿La apunto cada vez?</summary>
@@ -323,6 +323,7 @@
           </div>
         </div>
         <p class="hint" id="ePriceHint"></p>
+        <p class="hint warn" id="eMinHint" role="status"></p>
         <p class="hint" id="eQtyHint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
         <label id="eSharesLabel">¿Quién juega este décimo?</label>
@@ -356,6 +357,11 @@
         <label for="ePrize" id="ePrizeLabel">Premio por décimo tras el sorteo (€)</label>
         <input id="ePrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Vacío por ahora">
         <div class="chips" id="ePrizeChips"></div>
+        <div id="ePrizeBetsBox" hidden>
+          <label for="ePrizeBets">¿Cuántas apuestas del boleto tienen premio?</label>
+          <input id="ePrizeBets" type="text" inputmode="numeric" autocomplete="off" value="1">
+          <p class="hint">Cada apuesta premiada tiene sus propios 40.000 € libres de impuestos, así que el neto estimado cambia.</p>
+        </div>
 
         <div class="summary-box" id="eSummary" aria-live="polite"></div>
 

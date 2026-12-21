@@ -29,7 +29,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 ## Features
 
-- **All the usual games**: *décimos* of the Lotería Nacional (Christmas, *El Niño*, Thursdays and Saturdays), Euromillones, La Primitiva, Bonoloto, El Gordo de la Primitiva, EuroDreams and La Quiniela. Each ticket has its draw date, which the app suggests from the game's draw days, and the usual price, worked out from the number of bets (doubles and triples included in La Quiniela). Both can be changed by hand.
+- **All the usual games**: *décimos* of the Lotería Nacional (Christmas, *El Niño*, Thursdays, Saturdays and special or extraordinary draws), Euromillones, La Primitiva, Bonoloto, El Gordo de la Primitiva, EuroDreams and La Quiniela. Each ticket has its draw date, which the app suggests from the game's draw days, and the usual price, worked out from the number of bets (doubles and triples included in La Quiniela, also in the *pleno al 15*). Both can be changed by hand, and tickets below a game's minimum (1 € in Bonoloto, two bets in La Quiniela) get a warning.
 - **Tickets**: the number or the bets (numbers, stars, *número clave*, *reintegro*, or 1 X 2 and the *pleno al 15*), a friendly name ("the one from the hairdresser"), where it was bought, price, notes and photos. The numbers are optional: an automatic bet or a photo is enough.
 - **Upcoming and past draws**: the list shows the draws still to come first, then the ones already drawn, and can be filtered by game.
 - **New-ticket assistant**: the + button first asks which game it is and what the ticket is for (just for me, a gift, or shared with everyone paying their part) and fills in parts and payments, so the usual cases need no fractions. Anything else goes to the full form.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ME, migrateState } from '../js/model.js';
 import {
   nextDrawDate, drawAfter, betProblem, betCount, suggestedPrice, cleanBets, emptyBet, betText, ticketLabel,
-  isChristmasSeason, nextDraw, relativeDay, drawName,
+  isChristmasSeason, nextDraw, relativeDay, drawName, minimumProblem,
 } from '../js/games.js';
 import { describeTicket } from '../js/describe.js';
 import { computeBalances, estimateNetPrize } from '../js/calculations.js';
@@ -16,7 +16,8 @@ test('the next draw falls on the days of each game', () => {
   assert.equal(nextDrawDate('euromillones', '', '2026-12-20'), '2026-12-22', 'Tuesday');
   assert.equal(nextDrawDate('primitiva', '', '2026-12-20'), '2026-12-21', 'Monday');
   assert.equal(nextDrawDate('gordo', '', '2026-12-20'), '2026-12-20', 'Sunday: today');
-  assert.equal(nextDrawDate('bonoloto', '', '2026-12-20'), '2026-12-21', 'no Bonoloto on Sundays');
+  assert.equal(nextDrawDate('bonoloto', '', '2026-12-20'), '2026-12-20', 'Bonoloto is drawn every day, Sundays too');
+  assert.equal(nextDrawDate('nacional', 'extraordinario', '2026-12-20'), '2026-12-26', 'special draws are on Saturdays');
   assert.equal(nextDrawDate('nacional', 'jueves', '2026-12-20'), '2026-12-24');
   assert.equal(nextDrawDate('nacional', 'navidad', '2026-12-20'), '2026-12-22');
   assert.equal(nextDrawDate('nacional', 'navidad', '2026-12-23'), '2027-12-22', 'once over, next year');
@@ -50,6 +51,28 @@ test('price follows the number of bets, and doubles and triples in La Quiniela',
   assert.equal(betCount('quiniela', [column]), 6, 'a double and a triple: 2 × 3');
   assert.equal(betCount('quiniela', [column, column]), 12);
   assert.equal(suggestedPrice('quiniela', '', [column]), 4.5);
+  assert.equal(suggestedPrice('nacional', 'especial'), 12);
+  assert.equal(suggestedPrice('nacional', 'extraordinario'), 15);
+});
+
+test('two results marked in the pleno al 15 double the bets', () => {
+  const signs = Array(14).fill('1');
+  assert.equal(betCount('quiniela', [{ signs, pleno: ['01', 'M'] }]), 2);
+  assert.equal(betCount('quiniela', [{ signs: ['1X', ...signs.slice(1)], pleno: ['01', '2M'] }]), 8, '2 × 2 × 2');
+  assert.equal(betText('quiniela', { signs, pleno: ['01', 'M'] }).split(' · ')[1], 'P15 0/1-M');
+  const [column] = cleanBets('quiniela', [{ signs, pleno: ['m1', '2'] }]);
+  assert.deepEqual(column.pleno, ['1M', '2']);
+});
+
+test('tickets below the game minimum get a warning', () => {
+  const bet = { main: [1, 2, 3, 4, 5, 6], extra: [] };
+  assert.match(minimumProblem('bonoloto', [bet], 0.5), /al menos 1 €/);
+  assert.equal(minimumProblem('bonoloto', [bet, bet], 1), '');
+  assert.equal(minimumProblem('bonoloto', [bet], 3), '', 'one bet for several days is fine');
+  const column = { signs: Array(14).fill('1'), pleno: ['', ''] };
+  assert.match(minimumProblem('quiniela', [column], 0.75), /2 apuestas/);
+  assert.equal(minimumProblem('quiniela', [column, column], 1.5), '');
+  assert.equal(minimumProblem('primitiva', [bet], 1), '');
 });
 
 test('stored bets are cleaned for their game', () => {
