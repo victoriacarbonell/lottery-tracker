@@ -83,3 +83,20 @@ test('summary: someone else paid', () => {
   assert.equal(describeTicket(state, ticket({ paidBy: 'hijo', customPayment: true, shares: [share(ME, 1, { contribution: 0 })] }))[2], 'Te lo regala Pablo: no le debes nada.');
   assert.equal(describeTicket(state, ticket({ shares: [] }))[1], 'Todavía no has marcado a nadie que lo juegue.');
 });
+
+test('search ignores accents and capitals and matches every word', async () => {
+  const { ticketsView } = await import('../js/views.js');
+  const state = migrateState({
+    people: { lucia: { name: 'Lucía', createdAt: 1 } },
+    tickets: {
+      a: { game: 'nacional', draw: 'navidad', drawDate: '2026-12-22', name: 'El del bar', number: '22106', place: 'Peluquería', price: 20, paidBy: 'lucia', shares: [share(ME), share('lucia')], createdAt: 1 },
+      b: { game: 'euromillones', drawDate: '2026-12-25', name: '', price: 2.5, paidBy: ME, shares: [share(ME)], createdAt: 2 },
+    },
+  });
+  const found = (query) => [...ticketsView(state, { query, game: '', today: '2026-12-20' }).matchAll(/data-view="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(found('LUCIA'), ['a'], 'accents and capitals do not matter');
+  assert.deepEqual(found('peluqueria 22106'), ['a'], 'every word must match');
+  assert.deepEqual(found('22 dic'), ['a'], 'by the day of the draw');
+  assert.deepEqual(found('viernes'), ['b']);
+  assert.deepEqual(found('bar euromillones'), []);
+});

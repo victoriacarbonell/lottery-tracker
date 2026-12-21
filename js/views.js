@@ -8,7 +8,7 @@ import {
   formatDrawDate, formatShortDate, relativeDay, dateStamp,
 } from './games.js';
 import { roundCents, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
-import { escapeHtml as esc, formatEuro, formatPercent, formatParts, formatDate, plural } from './utils.js';
+import { escapeHtml as esc, formatEuro, formatPercent, formatParts, formatDate, plural, sameName } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
 
@@ -66,13 +66,20 @@ export const photosOf = (state, ticketId) =>
 
 /* ---------- Tickets ---------- */
 
+/**
+ * Whether a ticket matches what was typed in the search box: its name, number, place,
+ * notes, game, numbers, the people in it, who paid and the day of the draw ("22 dic",
+ * "sábado"). Capitals and accents do not matter, so "lucia" finds Lucía.
+ */
 function matchesSearch(state, ticket, query) {
-  if (!query) return true;
-  const haystack = [
-    ticket.name, ticket.number, ticket.place, ticket.notes, drawName(ticket), gameOf(ticket).short,
+  const words = sameName(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const haystack = sameName([
+    ticket.name, ticket.number, ticket.place, ticket.notes, drawName(ticket), gameOf(ticket).name,
     ...ticket.bets.map((bet) => betText(ticket.game, bet)), ...ticket.shares.map((s) => personName(state, s.personId)),
-  ];
-  return haystack.join(' ').toLowerCase().includes(query);
+    personName(state, ticket.paidBy), formatDrawDate(ticket.drawDate), formatShortDate(ticket.drawDate),
+  ].join(' '));
+  return words.every((word) => haystack.includes(word));
 }
 
 /** The ticket's numbers: the Lotería Nacional number, or the first bet and how many more there are. */
@@ -206,6 +213,7 @@ export function ticketDetail(state, id) {
     <div class="foot start">
       <button class="btn sec" id="vEdit">Editar</button>
       <button class="btn sec" id="vCopy">📄 Hacer una copia</button>
+      ${ticket.drawDate >= today ? '<button class="btn sec" id="vCal">📅 Añadir al calendario</button>' : ''}
     </div>`;
 }
 
@@ -279,7 +287,7 @@ export function balancesView(state) {
           <ul>${lines}</ul>
           <div class="acts">
             <button class="btn sm" data-settle="${esc(personId)}">Marcar como saldado</button>
-            <button class="btn sec sm" data-message="${esc(personId)}">Copiar mensaje</button>
+            <button class="btn sec sm" data-message="${esc(personId)}">💬 Enviar mensaje</button>
           </div>
         </div>`;
     })

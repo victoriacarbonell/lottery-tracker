@@ -2,12 +2,38 @@
 import { $ } from './utils.js';
 
 let toastTimer;
-export function toast(message) {
+
+/**
+ * A short message at the bottom. With an action ("Deshacer") it stays longer and has a
+ * button; the action runs at most once, and only while the message is on screen.
+ * @param {string} message
+ * @param {{ label: string, run: () => void }} [action]
+ */
+export function toast(message, action) {
   const el = $('#toast');
-  el.textContent = message;
+  el.replaceChildren(message);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = action.label;
+    button.onclick = () => {
+      hide();
+      action.run();
+    };
+    el.append(button);
+  }
+  el.classList.toggle('has-action', Boolean(action));
   el.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 2400);
+  toastTimer = setTimeout(hide, action ? 7000 : 2400);
+}
+
+function hide() {
+  clearTimeout(toastTimer);
+  const el = $('#toast');
+  el.classList.remove('on', 'has-action');
+  // The button goes too, so a hidden toast cannot undo anything.
+  for (const button of el.querySelectorAll('button')) button.remove();
 }
 
 /**

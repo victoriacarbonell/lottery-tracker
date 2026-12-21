@@ -8,10 +8,11 @@ import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, re
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
 import { startCountdown, nextDrawHtml } from './countdown.js';
-import { GAMES, NACIONAL_DRAWS, ticketTitle, drawAfter, formatDrawDate, dateStamp } from './games.js';
+import { GAMES, NACIONAL_DRAWS, ticketTitle, drawName, drawAfter, formatDrawDate, dateStamp } from './games.js';
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
+import { drawEvent, eventFileName } from './calendar.js';
 import { createTour, NEWS_VERSION, hasNews } from './tour.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
@@ -93,8 +94,9 @@ async function openGroup(groupId = null) {
   if (result === 'delete') {
     const name = state.groups[groupId].name;
     if (!(await confirmDialog(`¿Borrar el grupo «${name}»? Las personas no se borran.`, { confirmLabel: 'Borrar', danger: true }))) return;
+    const group = state.groups[groupId];
     commit((s) => delete s.groups[groupId]);
-    return toast('Grupo borrado');
+    return toast('Grupo borrado', undo(() => commit((s) => (s.groups[groupId] = group))));
   }
   saveGroup(groupId, result);
   toast('Grupo guardado 👥');
@@ -109,12 +111,26 @@ function saveTicket(id, ticket, { added, removedIds }) {
   toast('Guardado 🍀');
 }
 
+/** The "Deshacer" button of a toast: puts back what was just deleted. */
+const undo = (restore) => ({
+  label: 'Deshacer',
+  run: () => {
+    restore();
+    toast('Recuperado ✔');
+  },
+});
+
 function deleteTicket(id) {
+  const ticket = state.tickets[id];
+  const photos = views.photosOf(state, id);
   commit((s) => {
     delete s.tickets[id];
-    for (const [photoId] of views.photosOf(s, id)) delete s.photos[photoId];
+    for (const [photoId] of photos) delete s.photos[photoId];
   });
-  toast('Borrado');
+  toast('Borrado', undo(() => commit((s) => {
+    s.tickets[id] = ticket;
+    for (const [photoId, photo] of photos) s.photos[photoId] = photo;
+  })));
 }
 
 /* ---------- rendering ---------- */
@@ -220,7 +236,36 @@ function openTicketDetail(id) {
     $('#dView').close();
     copyTicket(id);
   };
+  if ($('#vCal')) $('#vCal').onclick = () => addToCalendar(id);
   $('#dView').showModal();
+}
+
+/**
+ * Hands the phone an .ics file with the draw. On iPhone and iPad, opening it shows
+ * "Añadir al calendario"; elsewhere it downloads, and opening the file adds it.
+ */
+function addToCalendar(id) {
+  const ticket = state.tickets[id];
+  const title = `🍀 ${ticketTitle(ticket)}`;
+  const people = ticket.shares.map((s) => views.personName(state, s.personId));
+  const details = [
+    ticket.number ? `Número: ${ticket.number}` : '',
+    ticket.name ? drawName(ticket) : '',
+    people.length ? `Lo juegan: ${people.join(', ')}` : '',
+    ticket.place ? `Comprado en: ${ticket.place}` : '',
+  ].filter(Boolean);
+  const ics = drawEvent({ id, date: ticket.drawDate, title, details, url: location.origin });
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (apple) location.assign(url);
+  else {
+    const link = Object.assign(document.createElement('a'), { href: url, download: eventFileName(ticketTitle(ticket), ticket.drawDate) });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    toast('Abre el archivo descargado para añadirlo a tu calendario 📅');
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function openPhoto(src) {
@@ -269,10 +314,16 @@ async function deletePerson(id) {
     ? `${name} aparece en algún décimo o boleto. Si la borras, saldrá como "(borrada)". ¿Borrar igualmente?`
     : `¿Borrar a ${name}?`;
   if (await confirmDialog(message, { confirmLabel: 'Borrar', danger: true })) {
+    const person = state.people[id];
+    const inGroups = Object.entries(state.groups).filter(([, g]) => g.members.includes(id)).map(([groupId]) => groupId);
     commit((s) => {
       delete s.people[id];
       for (const group of Object.values(s.groups)) group.members = group.members.filter((m) => m !== id);
     });
+    toast(`Has borrado a ${name}`, undo(() => commit((s) => {
+      s.people[id] = person;
+      for (const groupId of inGroups) if (s.groups[groupId] && !s.groups[groupId].members.includes(id)) s.groups[groupId].members.push(id);
+    })));
   }
 }
 
@@ -287,8 +338,19 @@ async function settle(personId) {
   toast('Cuentas saldadas ✔');
 }
 
-async function copyBalanceMessage(personId) {
+/**
+ * Sends someone what they owe (or are owed): the phone's share menu, where WhatsApp is,
+ * or the clipboard where there is no share menu.
+ */
+async function sendBalanceMessage(personId) {
   const text = views.balanceMessage(state, personId);
+  if (navigator.share) {
+    try {
+      return await navigator.share({ text });
+    } catch (error) {
+      if (error?.name === 'AbortError') return; // closed the menu: nothing to do
+    }
+  }
   try {
     await navigator.clipboard.writeText(text);
     toast('Mensaje copiado, pégalo en WhatsApp');
@@ -620,7 +682,7 @@ function bindEvents() {
     else if (d.rename) renamePerson(d.rename);
     else if (d.deletePerson) deletePerson(d.deletePerson);
     else if (d.settle) settle(d.settle);
-    else if (d.message) copyBalanceMessage(d.message);
+    else if (d.message) sendBalanceMessage(d.message);
     else if (d.avatar) pickAvatar(d.avatar);
     else if (d.removeAvatar) removeAvatar(d.removeAvatar);
     else if (d.editGroup) openGroup(d.editGroup);
