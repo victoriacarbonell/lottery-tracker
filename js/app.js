@@ -1,14 +1,14 @@
 /**
  * Entry point: holds the app state, wires events and renders the screens.
  */
-import { emptyState, migrateState, pickColour } from './model.js';
-import { computeTotals, settleWith } from './calculations.js';
-import { $, $$, formatEuro, newId, sameName, plural } from './utils.js';
+import { emptyState, migrateState, pickColour, PRIZES } from './model.js';
+import { computeTotals, settleWith, roundCents } from './calculations.js';
+import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
 import { startCountdown, nextDrawHtml } from './countdown.js';
-import { GAMES, NACIONAL_DRAWS, ticketTitle, drawName, drawAfter, formatDrawDate, dateStamp } from './games.js';
+import { GAMES, NACIONAL_DRAWS, ticketTitle, drawName, betCount, drawAfter, formatDrawDate, dateStamp } from './games.js';
 import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
@@ -206,7 +206,7 @@ const assistant = createAssistant({
 function copyTicket(id) {
   const { number, prize, shares, createdAt, ...rest } = state.tickets[id];
   const sameDraw = rest.game === 'nacional' && NACIONAL_DRAWS[rest.draw]?.month;
-  const base = { ...rest, prize: 0, shares: shares.map((s) => ({ ...s, paid: false })) };
+  const base = { ...rest, prize: 0, prizeBets: 1, prizeChecked: false, shares: shares.map((s) => ({ ...s, paid: false })) };
   if (sameDraw) {
     return ticketForm.open(null, {
       ticket: { ...base, number: '' },
@@ -226,8 +226,14 @@ function copyTicket(id) {
 
 function openTicketDetail(id) {
   if (!state.tickets[id]) return;
+  renderTicketDetail(id);
+  $('#dView').showModal();
+}
+
+/** Fills the detail dialog; also after answering whether it won, so it shows the result. */
+function renderTicketDetail(id, askPrize = false) {
   $('#vTitle').textContent = ticketTitle(state.tickets[id]);
-  $('#vBody').innerHTML = views.ticketDetail(state, id);
+  $('#vBody').innerHTML = views.ticketDetail(state, id, { askPrize });
   $('#vEdit').onclick = () => {
     $('#dView').close();
     ticketForm.open(id);
@@ -237,7 +243,47 @@ function openTicketDetail(id) {
     copyTicket(id);
   };
   if ($('#vCal')) $('#vCal').onclick = () => addToCalendar(id);
-  $('#dView').showModal();
+  if ($('#vPrizeChange')) {
+    $('#vPrizeChange').onclick = () => {
+      renderTicketDetail(id, true);
+      $('#vPrize').value = state.tickets[id].prize || '';
+      $('#vPrize').focus();
+    };
+  }
+  if ($('#vPrizeSave')) wirePrizeBox(id);
+}
+
+/** The "¿Ha tocado?" box of a drawn ticket: Navidad's prize buttons add up into the amount. */
+function wirePrizeBox(id) {
+  const picks = $$('#vBody [data-pick]');
+  const update = () => {
+    const chosen = picks.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.pick);
+    $('#vPrize').value = chosen.length ? PRIZES.filter((p) => chosen.includes(p.id)).reduce((sum, p) => sum + p.amount, 0) : '';
+  };
+  for (const button of picks) {
+    button.onclick = () => {
+      button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+      const prize = PRIZES.find((p) => p.id === button.dataset.pick);
+      $('#vPrizeWhy').innerHTML = `<b>${escapeHtml(prize.label)}</b> (${formatEuro(prize.amount)} el décimo): ${escapeHtml(prize.text)}`;
+      update();
+    };
+  }
+  if ($('#vPrizeBets')) {
+    $('#vPrizeBets').oninput = (event) => (event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3));
+  }
+  const answer = (prize) => {
+    const ticket = state.tickets[id];
+    const bets = Math.max(1, Math.round(Number($('#vPrizeBets')?.value) || 1));
+    commit((s) => (s.tickets[id] = { ...ticket, prize, prizeChecked: true, prizeBets: prize ? Math.min(bets, betCount(ticket.game, ticket.bets)) : 1 }));
+    renderTicketDetail(id);
+    toast(prize ? '¡Enhorabuena! 🎉' : 'Apuntado: sin premio');
+  };
+  $('#vPrizeSave').onclick = () => {
+    const prize = roundCents($('#vPrize').value);
+    if (!(prize > 0)) return toast('Pon cuánto ha tocado, o pulsa «No ha tocado»');
+    answer(prize);
+  };
+  $('#vPrizeNone').onclick = () => answer(0);
 }
 
 /**

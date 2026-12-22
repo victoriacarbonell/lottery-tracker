@@ -106,6 +106,8 @@ function ticketCard(state, ticket, today) {
     pendingDebts(ticket).length && '<span class="tag owe">pendiente de pagar</span>',
     photoCount && `<span class="tag">📷 ${photoCount}</span>`,
     ticket.prize && `<span class="tag prize">¡${formatEuro(ticket.prize)}!</span>`,
+    !ticket.prize && ticket.prizeChecked && '<span class="tag">sin premio</span>',
+    !ticket.prizeChecked && ticket.drawDate < today && '<span class="tag check">¿Ha tocado?</span>',
   ].filter(Boolean);
 
   return `
@@ -172,7 +174,7 @@ function costBreakdown(ticket) {
   return '';
 }
 
-export function ticketDetail(state, id) {
+export function ticketDetail(state, id, { askPrize = false } = {}) {
   const ticket = state.tickets[id];
   const unit = unitOf(ticket);
   const nacional = isNacional(ticket);
@@ -194,6 +196,7 @@ export function ticketDetail(state, id) {
   return `
     ${nacional ? `<div class="big">${esc(ticket.number || '·····')}</div>` : betsView(ticket)}
     <span class="tag game">${drawIcon(ticket)} ${esc(drawName(ticket))}</span>
+    ${prizeBox(ticket, today, askPrize)}
     <dl class="kv">
       <dt>Sorteo</dt><dd>${esc(formatDrawDate(ticket.drawDate, today))} (${esc(relativeDay(ticket.drawDate, today))})</dd>
       <dt>Dónde</dt><dd>${esc(ticket.place || '—')}</dd>
@@ -206,14 +209,13 @@ export function ticketDetail(state, id) {
       <dt>Tu parte</dt><dd>${myRow ? `${formatParts(myRow.parts, unit)} (${formatPercent(myRow.percent)}) · ${formatEuro(myShare(ticket))}` : '—'}</dd>
       <dt>Te cuesta</dt><dd>${formatEuro(myCost(ticket))}${costBreakdown(ticket)}</dd>
       <dt>Lo juegan</dt><dd>${lines || '—'}</dd>
-      ${ticket.prize ? `<dt>Premio</dt><dd><b>${formatEuro(ticket.prize)}</b> ${nacional ? 'el décimo' : 'en total'} · para ti ≈ ${formatEuro(estimateNetPrize(ticket))} neto</dd>` : ''}
     </dl>
     ${ticket.notes ? `<div class="note">${esc(ticket.notes)}</div>` : ''}
     ${photos.length ? `<div class="photos">${photos.map(([photoId, p]) => `<button class="ph" data-photo="${esc(photoId)}"><img src="${esc(p.dataUrl)}" alt="Foto del billete"></button>`).join('')}</div>` : ''}
     <div class="foot start">
       <button class="btn sec" id="vEdit">Editar</button>
       <button class="btn sec" id="vCopy">📄 Hacer una copia</button>
-      ${ticket.drawDate >= today ? '<button class="btn sec" id="vCal">📅 Añadir al calendario</button>' : ''}
+      ${ticket.drawDate > today ? '<button class="btn sec" id="vCal">📅 Añadir al calendario</button>' : ''}
     </div>`;
 }
 
@@ -343,8 +345,48 @@ function gamesSummary(tickets, line) {
   return `<h3 class="sum-head">Por juego</h3>${rows.map(line).join('')}`;
 }
 
+/** The prizes of Navidad, each one with what it means. */
 export const prizesTable = () =>
-  PRIZES.map(([label, amount]) => `<div class="sumline"><span>${label}</span><b>${formatEuro(amount)}</b></div>`).join('');
+  PRIZES.map((p) => `<div class="sumline prize-row"><span>${p.label}<small class="muted prize-why">${esc(p.text)}</small></span><b>${formatEuro(p.amount)}</b></div>`).join('');
+
+/**
+ * After the draw (or on the day), the ticket's detail asks whether it won, without going
+ * into Editar. Navidad offers its prizes as buttons that add up, each with what it means;
+ * other draws take the amount. Once answered it shows the result and a way to change it.
+ */
+function prizeBox(ticket, today, askAgain = false) {
+  if (ticket.drawDate > today) return '';
+  const nacional = isNacional(ticket);
+  const per = nacional ? 'el décimo' : 'en total';
+  if (ticket.prizeChecked && !askAgain) {
+    const result = ticket.prize
+      ? `<p class="prize-result">🎉 <b>¡Ha tocado ${formatEuro(ticket.prize)}</b> ${per}!${ticket.quantity > 1 ? ` (× ${ticket.quantity} décimos)` : ''}${
+        myShare(ticket) ? `<br>Para ti, unos <b>${formatEuro(estimateNetPrize(ticket))}</b> después de impuestos.` : ''}</p>`
+      : '<p class="prize-result">No ha tocado esta vez. ¡Otra vez será! 🍀</p>';
+    return `<div class="prize-box">${result}<button type="button" class="btn sec sm" id="vPrizeChange">Cambiar</button></div>`;
+  }
+  const navidad = nacional && ticket.draw === 'navidad';
+  const several = !nacional && betCount(ticket.game, ticket.bets) > 1;
+  return `
+    <div class="prize-box ask">
+      <h3>¿Ha tocado?</h3>
+      ${navidad ? `
+        <p class="hint">Toca lo que le ha tocado a tu número. Si son varios (una centena y el reintegro, por ejemplo), tócalos todos y se suman.</p>
+        <div class="chips prize-picks">${PRIZES.map((p) => `<button type="button" class="btn sec sm" data-pick="${p.id}" aria-pressed="false">${p.label}</button>`).join('')}</div>
+        <p class="hint prize-why" id="vPrizeWhy" aria-live="polite"></p>
+        <details class="prize-help"><summary>¿Qué significa cada premio?</summary>${prizesTable()}</details>` : ''}
+      <label for="vPrize">${nacional ? 'Premio por décimo (€)' : 'Premio total del boleto (€)'}</label>
+      <input id="vPrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">
+      ${several ? `
+        <label for="vPrizeBets">¿Cuántas apuestas tienen premio?</label>
+        <input id="vPrizeBets" type="text" inputmode="numeric" autocomplete="off" value="1">` : ''}
+      <div class="foot start">
+        <button type="button" class="btn" id="vPrizeSave">Guardar premio</button>
+        <button type="button" class="btn sec" id="vPrizeNone">No ha tocado</button>
+      </div>
+      ${navidad ? '' : '<p class="hint">Mira la lista oficial de premios y pon lo que te corresponde.</p>'}
+    </div>`;
+}
 
 export function lastBackupText(meta) {
   if (!meta.lastBackup) return 'Todavía no has guardado ninguna copia.';

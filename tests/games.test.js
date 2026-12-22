@@ -154,3 +154,11 @@ test('the Christmas look, the closest draw and days in words', () => {
   assert.equal(relativeDay('2026-12-25', '2026-12-20'), 'en 5 días');
   assert.equal(relativeDay('2026-12-18', '2026-12-20'), 'hace 2 días');
 });
+
+test('a prize means the ticket was checked; old tickets with no prize are still to check', () => {
+  const base = { game: 'nacional', draw: 'navidad', drawDate: '2026-12-22', number: '12345', price: 20, paidBy: ME, shares: [{ personId: ME, parts: 1 }], createdAt: 1 };
+  const { tickets } = migrateState({ tickets: { a: { ...base, prize: 100 }, b: { ...base }, c: { ...base, prizeChecked: true } } });
+  assert.equal(tickets.a.prizeChecked, true);
+  assert.equal(tickets.b.prizeChecked, false);
+  assert.equal(tickets.c.prizeChecked, true, 'checked with no prize: it did not win');
+});

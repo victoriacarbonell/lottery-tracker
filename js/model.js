@@ -38,6 +38,7 @@
  * @property {string}  notes
  * @property {number}  prize      Prize per décimo after the draw, or for the whole ticket in other games (0 = none / unknown).
  * @property {number}  prizeBets  Other games: how many bets of the ticket won (each has its own tax-free amount).
+ * @property {boolean} prizeChecked  Whether someone looked after the draw: with no prize, it did not win.
  * @property {number}  createdAt
  *
  * @typedef {{ ticketId: string, dataUrl: string, createdAt: number }} Photo
@@ -58,15 +59,25 @@ export const ME = 'me';
 
 export const DEFAULT_TICKET_PRICE = 20;
 
-/** Official prizes per décimo for the Christmas draw (Sorteo de Navidad). */
+/**
+ * Prizes per décimo of the Christmas draw (Sorteo de Navidad), from the official programme,
+ * with what each one means in plain words. A décimo can win several of the small ones at
+ * once (a centena, the last two digits and the reintegro, say): they add up.
+ * @type {{ id: string, label: string, amount: number, text: string }[]}
+ */
 export const PRIZES = [
-  ['El Gordo', 400000],
-  ['Segundo', 125000],
-  ['Tercero', 50000],
-  ['Cuarto', 20000],
-  ['Quinto', 6000],
-  ['Pedrea', 100],
-  ['Reintegro', 20],
+  { id: 'gordo', label: 'El Gordo', amount: 400000, text: 'El primer premio: tu número es el que ha salido como Gordo.' },
+  { id: 'segundo', label: 'Segundo', amount: 125000, text: 'El segundo premio: hay uno.' },
+  { id: 'tercero', label: 'Tercero', amount: 50000, text: 'El tercer premio: hay uno.' },
+  { id: 'cuarto', label: 'Cuarto', amount: 20000, text: 'Hay dos cuartos premios.' },
+  { id: 'quinto', label: 'Quinto', amount: 6000, text: 'Hay ocho quintos premios.' },
+  { id: 'aprox1', label: 'Aproximación al Gordo', amount: 2000, text: 'Tu número es el de justo antes o justo después del Gordo. Si el Gordo es el 12345: el 12344 y el 12346.' },
+  { id: 'aprox2', label: 'Aproximación al segundo', amount: 1250, text: 'Tu número es el de justo antes o justo después del segundo premio.' },
+  { id: 'aprox3', label: 'Aproximación al tercero', amount: 960, text: 'Tu número es el de justo antes o justo después del tercer premio.' },
+  { id: 'pedrea', label: 'Pedrea', amount: 100, text: 'Los premios pequeños que cantan los niños durante todo el sorteo (son 1.794 números). Si tu número sale en la lista con 1.000 € «por serie», es pedrea.' },
+  { id: 'centena', label: 'Centena', amount: 100, text: 'Las tres primeras cifras de tu número son las mismas que las del Gordo, el segundo, el tercero o un cuarto. Si el Gordo es el 12345: del 12300 al 12399.' },
+  { id: 'terminacion', label: 'Dos últimas cifras', amount: 100, text: 'Tu número acaba en las mismas dos cifras que el Gordo, el segundo o el tercero. Si el Gordo es el 12345: todos los que acaban en 45.' },
+  { id: 'reintegro', label: 'Reintegro', amount: 20, text: 'Tu número acaba en la misma cifra que el Gordo: te devuelven lo que costó el décimo.' },
 ];
 
 /** @returns {AppState} */
@@ -197,6 +208,7 @@ function migrateTicket(t) {
     notes: String(t.notes ?? ''),
     prize: Number(t.prize) || 0,
     prizeBets: nacional ? 1 : Math.max(1, Math.round(Number(t.prizeBets) || 1)),
+    prizeChecked: Boolean(t.prizeChecked) || Number(t.prize) > 0,
     createdAt: Number(t.createdAt ?? t.at) || 0,
   };
   const shares = Array.isArray(t.shares) ? t.shares : [];

@@ -600,7 +600,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
   /* ----- prize shortcuts & number field ----- */
 
   $('#ePrizeChips').innerHTML =
-    PRIZES.map(([label, amount]) => `<button type="button" class="btn sec sm" data-prize="${amount}">${label}</button>`).join('') +
+    PRIZES.map((p) => `<button type="button" class="btn sec sm" data-prize="${p.amount}">${p.label}</button>`).join('') +
     '<button type="button" class="btn sec sm" data-prize="">Nada</button>';
   $('#ePrizeChips').addEventListener('click', (event) => {
     const chip = event.target.closest('[data-prize]');
@@ -715,6 +715,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       notes: $('#eNotes').value,
       prize: roundCents($('#ePrize').value),
       prizeBets: formPrizeBets(),
+      // A prize says it was checked; taking it away keeps what was known before.
+      prizeChecked: roundCents($('#ePrize').value) > 0 || Boolean(getState().tickets[id]?.prizeChecked),
       createdAt: getState().tickets[id]?.createdAt ?? Date.now(),
     };
     dialog.close();
