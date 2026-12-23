@@ -32,7 +32,7 @@ function seasonDraw(now = new Date()) {
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
-/** Shows the Christmas decoration (holly, snow, countdown) from December to 6 January. */
+/** Shows the Christmas decoration (snow and countdown) from December to 6 January. */
 export function applySeason(today = dateStamp()) {
   const christmas = isChristmasSeason(today);
   document.documentElement.classList.toggle('xmas', christmas);

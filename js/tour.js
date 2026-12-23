@@ -1,7 +1,7 @@
 /**
  * Welcome tour: a few short cards shown the first time the app is opened,
- * and again whenever the user asks for it from the Help tab.
- * The same cards show what is new, once, to people who already used the app.
+ * and again whenever the user asks for it from the Help tab. (What is new lives in
+ * js/news.js, behind the bell.)
  * A card may carry a button (like turning on the automatic copy): it closes the cards
  * and hands the action to the app.
  *
@@ -23,31 +23,13 @@ const WELCOME = [
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };
 
-/**
- * What is new, card by card. `since` is the NEWS_VERSION that added the card: people only
- * see the cards added after the last time they saw the news. Bump NEWS_VERSION with each new card.
- */
-export const NEWS_VERSION = 2;
-const NEWS = [
-  { since: 1, icon: '✨', title: '¡Hay novedades!', text: 'La app ahora se llama <b>Mis loterías</b> y sirve para todo el año, no solo para Navidad. Tus décimos y tus cuentas siguen igual.' },
-  { since: 1, icon: '🎰', title: 'Más juegos', text: 'Además de los décimos, puedes apuntar Euromillones, Primitiva, Bonoloto, El Gordo, EuroDreams y la Quiniela, con tus números o tu combinación.' },
-  { since: 1, icon: '📅', title: 'Cada uno con su fecha', text: 'La lista separa los <b>próximos sorteos</b> de los <b>ya sorteados</b>, y puedes ver solo un juego. Arriba te avisa de tu próximo sorteo.' },
-  { since: 1, icon: '🔁', title: '¿Juegas siempre lo mismo?', text: 'Abre el boleto y pulsa <b>Hacer una copia</b>: se apunta para el siguiente sorteo con los mismos números y la misma gente.' },
-  ...(cloudConfigured()
-    ? [{ since: 2, icon: '☁️', title: 'Que no se te pierda nada', text: 'Si se borra el historial del navegador, se borran tus datos. Ahora puedes activar una <b>copia automática en internet</b> con un usuario y una contraseña: se guarda sola y la recuperas en cualquier móvil. Es opcional y puedes hacerlo luego en <b>Resumen</b>.', action: 'cloud' }]
-    : []),
-];
 const DECKS = {
   welcome: { steps: WELCOME, done: '¡Empezar!' },
-  news: { steps: NEWS, done: '¡Entendido!' },
 };
-
-/** True if there are news cards newer than `seen` (a NEWS_VERSION). */
-export const hasNews = (seen) => NEWS.some((card) => card.since > seen);
 
 /**
  * @param {{
- *   onFinish: (kind: 'welcome' | 'news') => void,   called when the cards are closed in any way
+ *   onFinish: (kind: 'welcome') => void,   called when the cards are closed in any way
  *   onAction?: (action: string) => void,            a card's button was pressed (after closing)
  *   canDo?: (action: string) => boolean,            hides a card's button when false (e.g. already on)
  * }} deps
@@ -157,14 +139,10 @@ export function createTour({ onFinish, onAction = () => {}, canDo = () => true }
   dialog.addEventListener('touchcancel', endDrag);
 
   return {
-    /**
-     * @param {'welcome' | 'news'} [which]
-     * @param {number} [seen]  For the news: only cards added after this version (0 = all).
-     */
-    open(which = 'welcome', seen = 0) {
-      kind = which;
-      deck = DECKS[which];
-      build(deck.steps.filter((card) => !card.since || card.since > seen));
+    open() {
+      kind = 'welcome';
+      deck = DECKS.welcome;
+      build(deck.steps);
       step = 0;
       track.classList.add('dragging'); // jump straight to the first card, no animation
       render();

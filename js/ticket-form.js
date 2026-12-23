@@ -666,6 +666,10 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       ticket.shares.filter((s) => s.contribution !== undefined).map((s) => [s.personId, roundCents(s.contribution).toFixed(2)]),
     );
     renderShares(ticket.shares, ticket.paidBy);
+    // Only for oneself (paid and played by the owner alone): who plays and who pays need no
+    // questions. «Compartirlo» brings them back. A blank new ticket («Otro caso») asks.
+    const onlyMine = ticket.shares.length === 1 && ticket.shares[0].personId === ME && (ticket.paidBy ?? ME) === ME && payMode === 'parts';
+    showSolo(onlyMine && Boolean(id || preset.ticket?.shares));
 
     draftPhotos = id ? photosOf(state, id).map(([photoId, p]) => ({ id: photoId, dataUrl: p.dataUrl, isNew: false })) : [];
     removedPhotoIds = [];
@@ -679,6 +683,15 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     // A new ticket starts with its number.
     if (!id) (game === 'nacional' ? $('#eNum') : $('#eBets input, #eBets button.qs'))?.focus();
   }
+
+  function showSolo(solo) {
+    $('#eSolo').hidden = !solo;
+    $('#eShareBlock').hidden = solo;
+  }
+  $('#eSoloShare').addEventListener('click', () => {
+    showSolo(false);
+    $('#eSharesLabel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 
   $('#eform').addEventListener('submit', (event) => {
     event.preventDefault();

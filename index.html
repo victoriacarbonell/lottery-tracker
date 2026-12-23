@@ -53,15 +53,11 @@
       <circle cx="50" cy="50" r="30" fill="#fff"/>
       <circle cx="50" cy="50" r="18" style="fill: var(--accent)"/>
     </svg>
-    <svg class="holly" viewBox="-130 -110 260 170" aria-hidden="true">
-      <g transform="rotate(-150) scale(1.15)"><path d="M0 0 Q8 -20 22 -14 Q28 -32 44 -22 Q54 -36 66 -22 Q80 -28 84 -12 Q96 -10 100 0 Q96 10 84 12 Q80 28 66 22 Q54 36 44 22 Q28 32 22 14 Q8 20 0 0 Z" fill="#2f8f4e"/><path d="M6 0 Q50 -3 94 0" stroke="#7cc48f" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-      <g transform="rotate(-40) scale(1.15)"><path d="M0 0 Q8 -20 22 -14 Q28 -32 44 -22 Q54 -36 66 -22 Q80 -28 84 -12 Q96 -10 100 0 Q96 10 84 12 Q80 28 66 22 Q54 36 44 22 Q28 32 22 14 Q8 20 0 0 Z" fill="#23793f"/><path d="M6 0 Q50 -3 94 0" stroke="#7cc48f" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-      <circle cx="-12" cy="6" r="17" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
-      <circle cx="16" cy="10" r="15" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
-      <circle cx="2" cy="-16" r="15" fill="#e02440" stroke="#fbf7f0" stroke-width="5"/>
-    </svg>
     <div class="wrap">
-      <h1>Mis loterías</h1>
+      <div class="title-row">
+        <h1>Mis loterías</h1>
+        <button type="button" class="bell" id="bell" aria-label="Novedades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bell-dot" id="bellDot" hidden></span></button>
+      </div>
       <div class="status"><span class="dot" id="sdot"></span><span id="stxt">Cargando…</span></div>
       <div class="cd" id="cd">
         <div><b id="cdD">–</b><span>días</span></div>
@@ -261,6 +257,10 @@
           <p>Sí. Arriba de esta pantalla, en <i>Tamaño de la letra</i>, elige <i>Grande</i>, <i>Muy grande</i> o <i>Enorme</i>: se agranda toda la app. También puedes ampliar con dos dedos.</p>
         </details>
         <details class="if-cloud">
+          <summary>¿Dónde veo las novedades de la app?</summary>
+          <p>En la campanita de arriba a la derecha. Cuando hay algo nuevo tiene un puntito amarillo; ábrela cuando quieras y lo nuevo sale marcado.</p>
+        </details>
+        <details>
           <summary>¿Se puede poner la app en modo oscuro?</summary>
           <p>Sí. Arriba de esta pantalla, en <i>Modo claro u oscuro</i>, elige <i>Claro</i> u <i>Oscuro</i>. Con <i>Automático</i> sigue lo que tengas puesto en el móvil.</p>
         </details>
@@ -367,6 +367,12 @@
         <p class="hint warn" id="eMinHint" role="status"></p>
         <p class="hint" id="eQtyHint">Si hay varios décimos con el mismo número (por ejemplo, uno para cada hermano), apúntalos aquí juntos.</p>
 
+        <!-- Only for oneself: the sharing questions are hidden until «Compartirlo» -->
+        <div class="solo-line" id="eSolo" hidden>
+          <span>🙋 Es solo para ti: lo pagas y lo juegas tú.</span>
+          <button type="button" class="btn sec sm" id="eSoloShare">Compartirlo</button>
+        </div>
+        <div id="eShareBlock">
         <label id="eSharesLabel">¿Quién juega este décimo?</label>
         <p class="hint" id="eSharesHint">Marca a quién lo juega y se reparte a partes iguales. Si alguien lleva más, escribe su parte: 1/2, 1/3, 1/26… Es también su parte del premio.</p>
         <div class="chips" id="eGroups"></div>
@@ -388,6 +394,7 @@
         </div>
         <div class="shares" id="ePays" hidden></div>
         <p class="hint" id="ePayHint"></p>
+        </div>
 
         <label for="eNotes">Notas</label>
         <textarea id="eNotes" placeholder="Ej.: mi tía tiene el mismo número en otro billete"></textarea>
@@ -437,6 +444,16 @@
   </dialog>
 
   <!-- New-ticket assistant -->
+  <dialog id="dNews" class="small" aria-labelledby="newsTitle">
+    <div class="db">
+      <h2 id="newsTitle" class="dtitle">Novedades</h2>
+      <ul class="news-list" id="newsList"></ul>
+      <div class="foot sticky">
+        <button type="button" class="btn" id="newsClose">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dKind" class="small" aria-labelledby="kTitle">
     <div class="db">
       <h2 id="kTitle" class="dtitle">¿Qué has comprado?</h2>

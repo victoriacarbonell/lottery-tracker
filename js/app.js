@@ -13,7 +13,8 @@ import { createTicketForm } from './ticket-form.js';
 import * as views from './views.js';
 import { compressAvatar } from './photos.js';
 import { drawEvent, eventFileName } from './calendar.js';
-import { createTour, NEWS_VERSION, hasNews } from './tour.js';
+import { createTour } from './tour.js';
+import { createNews, NEWS_VERSION } from './news.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
@@ -780,14 +781,27 @@ function markTourSeen() {
   saveMeta(meta).catch(() => {});
 }
 const tour = createTour({
-  onFinish: markTourSeen,
+  onFinish: () => {
+    markTourSeen();
+    news.refresh();
+  },
+  onAction: (action) => action === 'cloud' && openAccountDialog('signUp'),
+  canDo: (action) => action !== 'cloud' || !meta.cloud?.username,
+});
+/** What is new, behind the bell: a dot when there is something not seen, never a popup. */
+const news = createNews({
+  getSeen: () => meta.newsSeen ?? 0,
+  onSeen: () => {
+    meta = { ...meta, newsSeen: NEWS_VERSION };
+    saveMeta(meta).catch(() => {});
+  },
   onAction: (action) => action === 'cloud' && openAccountDialog('signUp'),
   canDo: (action) => action !== 'cloud' || !meta.cloud?.username,
 });
 
 function bindEvents() {
   $('#tourAgain').addEventListener('click', () => tour.open());
-  $('#newsAgain').addEventListener('click', () => tour.open('news'));
+  $('#newsAgain').addEventListener('click', () => news.open());
   $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
@@ -879,13 +893,11 @@ async function start() {
   }
   renderCloud();
 
-  if (!meta.tourSeen) {
-    // The welcome tour shows once to new people; those who already used the app see, once,
-    // what is new. Both can be opened again from Ayuda.
-    tour.open();
-  } else if (hasNews(meta.newsSeen ?? 0)) {
-    tour.open('news', meta.newsSeen ?? 0);
-  } else showInvite();
+  // The welcome tour shows once to new people (and again from Ayuda). What is new does
+  // not pop up: the bell shows a dot.
+  news.refresh();
+  if (!meta.tourSeen) tour.open();
+  else showInvite();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenSince = Date.now();
     else if (hiddenSince && Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) showInvite();
