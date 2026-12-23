@@ -117,6 +117,9 @@ header .holly { display: none; position: absolute; z-index: 2; top: calc(0.5rem 
 /* Under the totals when the list is filtered: they count only what is shown. */
 .kscope { grid-column: 1 / -1; margin: 0; font-size: 0.8125rem; color: var(--muted); }
 .kscope[hidden] { display: none; }
+.invite { text-align: center; }
+.invite .linkbtn { margin-inline: auto; text-align: center; }
+.invite-icon { font-size: 2.75rem; line-height: 1; margin: 0.25rem 0 0.5rem; }
 .kscope .linkbtn { display: inline; margin: 0; padding: 0; font-size: inherit; }
 /* With big text there is no room for three boxes side by side: one per line instead. */
 main { container-type: inline-size; }

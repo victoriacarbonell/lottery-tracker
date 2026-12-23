@@ -246,6 +246,10 @@
           <summary>Veo la letra muy pequeña. ¿Se puede agrandar?</summary>
           <p>Sí. Arriba de esta pantalla, en <i>Tamaño de la letra</i>, elige <i>Grande</i>, <i>Muy grande</i> o <i>Enorme</i>: se agranda toda la app. También puedes ampliar con dos dedos.</p>
         </details>
+        <details class="if-cloud">
+          <summary>¿Por qué me sale siempre lo de crear un usuario?</summary>
+          <p>Porque, sin usuario, tus loterías solo están en este móvil y se pueden perder. El aviso sale cada vez que abres la app hasta que creas uno (o vuelves a entrar, si cerraste la sesión). Con <i>Ahora no</i> lo cierras.</p>
+        </details>
         <details>
           <summary>¿Dónde se guardan mis datos? ¿Los ve alguien?</summary>
           <p>En este móvil, dentro del navegador. Nadie más puede verlos.</p>
@@ -471,6 +475,20 @@
   </dialog>
 
   <!-- Username and password of the automatic copy -->
+  <!-- Reminder to keep a copy online, every time the app is opened, until there is an account -->
+  <dialog id="dInvite" class="small" aria-labelledby="invTitle">
+    <div class="db invite">
+      <div class="invite-icon" aria-hidden="true">☁️</div>
+      <h2 id="invTitle" class="dtitle">Guarda tus loterías en internet</h2>
+      <p id="invText">Si pierdes el móvil, se rompe o borras la app, tus décimos, tu gente y tus fotos se pierden. Con un usuario y una contraseña se guarda todo solo y cifrado: solo tú lo puedes ver.</p>
+      <button type="button" class="linkbtn" id="invOther">Ya tengo usuario: entrar</button>
+      <div class="foot">
+        <button type="button" class="btn sec" id="invNo">Ahora no</button>
+        <button type="button" class="btn" id="invYes">Crear usuario</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dAccount" class="small" aria-labelledby="accTitle">
     <form class="db" id="accForm" novalidate>
       <h2 id="accTitle" class="dtitle">Crea tu usuario</h2>

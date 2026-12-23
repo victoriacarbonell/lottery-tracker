@@ -714,6 +714,40 @@ function showSection(name) {
   scrollTo(0, 0);
 }
 
+/**
+ * Until someone has an account, every time they open the app (or come back to it after a
+ * while) it asks them to make one, so their data is not only on the phone. Whoever signed
+ * out on this phone is asked to sign in again instead. "Ahora no" just closes it.
+ */
+const INVITE_AGAIN_AFTER = 60 * 60 * 1000; // back to the app after an hour away counts as using it again
+let hiddenSince = 0;
+
+function needsInvite() {
+  return cloudConfigured() && !cloudOn() && !document.querySelector('dialog[open]');
+}
+
+function showInvite() {
+  if (!needsInvite()) return;
+  const known = meta.cloud?.username;
+  $('#invTitle').textContent = known ? 'Vuelve a entrar en tu usuario' : 'Guarda tus loterías en internet';
+  $('#invText').textContent = known
+    ? `En este móvil has cerrado la sesión de «${known}», así que lo que cambies no se está guardando en internet.`
+    : 'Si pierdes el móvil, se rompe o borras la app, tus décimos, tu gente y tus fotos se pierden. Con un usuario y una contraseña se guarda todo solo y cifrado: solo tú lo puedes ver.';
+  $('#invYes').textContent = known ? 'Entrar' : 'Crear usuario';
+  $('#invOther').hidden = Boolean(known);
+  const dialog = $('#dInvite');
+  const go = (mode) => {
+    dialog.close();
+    openAccountDialog(mode, known ?? '');
+  };
+  $('#invYes').onclick = () => go(known ? 'signIn' : 'signUp');
+  $('#invOther').onclick = () => go('signIn');
+  $('#invNo').onclick = () => dialog.close();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  $('#invYes').focus({ preventScroll: true });
+}
+
 /** Whoever has seen the welcome tour (which already shows everything) has nothing new to see. */
 function markTourSeen() {
   meta = { ...meta, tourSeen: true, newsSeen: NEWS_VERSION };
@@ -820,7 +854,11 @@ async function start() {
     tour.open();
   } else if (hasNews(meta.newsSeen ?? 0)) {
     tour.open('news', meta.newsSeen ?? 0);
-  }
+  } else showInvite();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenSince = Date.now();
+    else if (hiddenSince && Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) showInvite();
+  });
 
   durable = await requestPersistentStorage();
   updateStatus();
