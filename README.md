@@ -21,9 +21,9 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 |---|---|---|---|---|---|
 | ![Ticket list with the next draw and upcoming draws](docs/screenshots/tickets.png) | ![Assistant asking which game it is](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Euromillones ticket with two bets](docs/screenshots/ticket-bets.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
 
-| Ticket detail | La Quiniela | People and groups | Balances | Totals | What's new |
-|---|---|---|---|---|---|
-| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Balances](docs/screenshots/balances.png) | ![Summary with spending by game](docs/screenshots/summary.png) | ![What's new card offering the automatic copy online](docs/screenshots/news.png) |
+| Ticket detail | La Quiniela | People and groups | Saldos | Resumen | Mi cuenta | What's new |
+|---|---|---|---|---|---|---|
+| ![Ticket detail with gifted parts](docs/screenshots/ticket-detail.png) | ![Quiniela ticket with a double and the pleno al 15](docs/screenshots/quiniela.png) | ![People with saved groups](docs/screenshots/people.png) | ![Saldos: who owes what, with a button to send a message](docs/screenshots/balances.png) | ![Resumen with spending by game, in the Saldos tab](docs/screenshots/summary.png) | ![Mi cuenta with the automatic copy in the cloud and the backup](docs/screenshots/account.png) | ![The bell with the news and «Marcar todas como leídas»](docs/screenshots/news.png) |
 
 <sub>Screenshots use made-up sample data.</sub>
 
@@ -44,7 +44,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Calendar, search and undo**: any upcoming draw can be added to the phone's calendar with a reminder the evening before; the search finds tickets by number, name, person, place or day, ignoring accents; and anything deleted can be brought back with *Deshacer* for a few seconds.
 - **Filters that add up**: filter the list by game and by year (and search). The totals at the top count only what is shown, with a note saying what is filtered, and draws already over are faded out.
 - **Reminder to keep a copy online**: until someone has a user, the app asks them to create one every time they open it (or come back after an hour away); whoever signed out on that phone is asked to sign in again. *Ahora no* closes it.
-- **Swipe to settle**: swipe a person in Cuentas to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
+- **Swipe to settle**: swipe a person in Saldos to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
 - **Year chart**: in Saldos, under the summary, what you spent and won (approx., after tax) each year.
 - **A little vibration** on saving, deleting and prizes, on phones that allow it (Android; not iPhone). It can be turned off in Ayuda.
 - **Dark mode**: follows the phone's setting, or fixed to light or dark in Ayuda.
