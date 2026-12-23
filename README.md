@@ -60,7 +60,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 ## ⚠️ Where your data is stored
 
-**All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, none of it is uploaded anywhere and nobody else can see it. The published site only counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics) (page, country and device type, without cookies), never tickets or people.
+**All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, none of it is uploaded anywhere and nobody else can see it. The published site only counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics) (page, country and device type, without cookies), never tickets or people. When someone creates a user or signs in, [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/) checks that it is a person and not a program; its script is loaded only then, never on a normal visit.
 
 This also means that **the data is lost if you**:
 
@@ -84,7 +84,7 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 |---|---|
 | **No backend of its own** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
 | **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. It is a backup, not live sync between phones. |
-| **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
+| **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts, plus Cloudflare for the "not a robot" check), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
@@ -110,6 +110,7 @@ js/people-tools.js    Dialogs to add several people and to edit groups
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
 js/cloud.js           Automatic encrypted copy online: sign-in, encryption and upload
+js/captcha.js         "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
 js/config.js          Supabase project URL and publishable key (empty = no online copy)
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
@@ -164,6 +165,7 @@ Without this step the app works the same, only on the device, and the option doe
 2. In *Authentication*, keep the *Email* provider on and turn off *Confirm email* (there are no real addresses to confirm).
 3. Copy the project URL and the publishable (anon) key, both in the project settings, into [`js/config.js`](js/config.js). The key is meant to be public: row level security decides what each person can reach.
 4. Put the same project URL in `connect-src` in [`vercel.json`](vercel.json), or the security policy will block it.
+5. Optional, against programs that create fake users: in the Cloudflare dashboard, *Turnstile → Add widget* with your site's hostnames and *Managed* mode. Put the **site key** in `captcha` in [`js/config.js`](js/config.js) and publish. Only then, in Supabase, *Authentication → Attack Protection → Enable CAPTCHA protection*, choose Turnstile and paste the **secret key**. In the other order, nobody could sign in until the app is published.
 
 When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
 

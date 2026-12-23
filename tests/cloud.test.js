@@ -84,3 +84,21 @@ test("other server errors keep Supabase's own reason, to find the cause", async 
   fakeFetch(400, { code: 400, error_code: 'email_address_invalid', msg: 'Email address is invalid' });
   await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'server' && e.detail === '400 · email_address_invalid · Email address is invalid');
 });
+
+test('the "not a robot" answer goes to Supabase, and a refused one is explained', async () => {
+  const ok = { access_token: 'a', refresh_token: 'r', expires_in: 3600 };
+  let sent = fakeFetch(200, ok);
+  await signUp('lucia', 'contraseña-larga', config, 'token-1');
+  assert.deepEqual(sent[0].body.gotrue_meta_security, { captcha_token: 'token-1' });
+  sent = fakeFetch(200, ok);
+  await signIn('lucia', 'contraseña-larga', config, 'token-2');
+  assert.deepEqual(sent[0].body.gotrue_meta_security, { captcha_token: 'token-2' });
+  sent = fakeFetch(200, ok);
+  await signIn('lucia', 'contraseña-larga', config);
+  assert.equal(sent[0].body.gotrue_meta_security, undefined, 'nothing extra without a check');
+  const refused = { code: 400, error_code: 'captcha_failed', msg: 'captcha protection: request disallowed' };
+  fakeFetch(400, refused);
+  await assert.rejects(signIn('lucia', 'contraseña-larga', config, 'old'), (e) => e.reason === 'captcha');
+  fakeFetch(400, refused);
+  await assert.rejects(signUp('lucia', 'contraseña-larga', config, 'old'), (e) => e.reason === 'captcha');
+});

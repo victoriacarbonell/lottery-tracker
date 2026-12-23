@@ -149,10 +149,17 @@ const toSession = (data) => ({
   expiresAt: (data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600)) * 1000,
 });
 
-/** Creates the user and signs in. Throws CloudError('taken') if the username exists. */
-export async function signUp(username, password, config = CLOUD) {
-  const r = await request('/auth/v1/signup', { method: 'POST', body: { email: usernameToEmail(username), password } }, config);
+/** The answer of the "not a robot" check, where Supabase looks for it. */
+const withCaptcha = (body, captchaToken) => (captchaToken ? { ...body, gotrue_meta_security: { captcha_token: captchaToken } } : body);
+
+/**
+ * Creates the user and signs in. Throws CloudError('taken') if the username exists and
+ * CloudError('captcha') if the "not a robot" check was not passed.
+ */
+export async function signUp(username, password, config = CLOUD, captchaToken = '') {
+  const r = await request('/auth/v1/signup', { method: 'POST', body: withCaptcha({ email: usernameToEmail(username), password }, captchaToken) }, config);
   const code = r.data?.error_code ?? r.data?.code;
+  if (code === 'captcha_failed') throw new CloudError('captcha');
   if (code === 'user_already_exists' || code === 'email_exists') throw new CloudError('taken');
   if (!r.ok) throw new CloudError('server', why(r));
   // With email confirmation on, Supabase answers without a session: the project is misconfigured.
@@ -161,9 +168,10 @@ export async function signUp(username, password, config = CLOUD) {
 }
 
 /** Signs in. Throws CloudError('wrong') for an unknown user or a wrong password. */
-export async function signIn(username, password, config = CLOUD) {
-  const r = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(username), password } }, config);
+export async function signIn(username, password, config = CLOUD, captchaToken = '') {
+  const r = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: withCaptcha({ email: usernameToEmail(username), password }, captchaToken) }, config);
   const code = r.data?.error_code ?? r.data?.code;
+  if (code === 'captcha_failed') throw new CloudError('captcha');
   if (code === 'email_not_confirmed') throw new CloudError('confirm');
   if (r.status === 400 || r.status === 401) throw new CloudError('wrong');
   if (!r.ok) throw new CloudError('server', why(r));

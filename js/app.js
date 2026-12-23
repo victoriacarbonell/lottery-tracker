@@ -23,7 +23,9 @@ import { initTextSize } from './text-size.js';
 import { initTheme } from './theme.js';
 import { enableSwipe } from './swipe.js';
 import { canVibrate, vibrationOn, setVibration } from './haptics.js';
-import { cloudConfigured, normalizeUsername, MIN_PASSWORD, weakPassword, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
+import { CLOUD } from './config.js';
+import { mountCaptcha } from './captcha.js';
+import { CloudError, cloudConfigured, normalizeUsername, MIN_PASSWORD, weakPassword, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -574,6 +576,7 @@ const ACCOUNT_ERRORS = {
   server: 'No se ha podido conectar con el servidor. Prueba más tarde.',
   signedOut: 'Vuelve a entrar con tu usuario.',
   confirm: 'El servidor pide confirmar un email, y aquí no hay email: hay que desactivar «Confirm email» en Supabase.',
+  captcha: 'No se ha podido comprobar que no eres un robot. Revisa la conexión y vuelve a pulsar.',
 };
 
 /**
@@ -622,6 +625,7 @@ function openAccountDialog(startMode, username = '') {
   showPassword(false);
   $('#accAck').checked = false;
   $('#accYes').disabled = false;
+  const captcha = mountCaptcha($('#accCaptcha'), CLOUD.captcha);
   show();
 
   return new Promise((resolve) => {
@@ -657,9 +661,16 @@ function openAccountDialog(startMode, username = '') {
       $('#accYes').disabled = true;
       $('#accYes').textContent = 'Un momento…';
       try {
-        await (mode === 'signUp' ? startSignUp(name, password) : startSignIn(name, password));
+        let token = '';
+        try {
+          token = await captcha.token();
+        } catch {
+          throw new CloudError('captcha');
+        }
+        await (mode === 'signUp' ? startSignUp(name, password, token) : startSignIn(name, password, token));
         finish(true);
       } catch (e) {
+        captcha.reset(); // each answer works only once
         // The server's own words help whoever looks after the Supabase project.
         error((ACCOUNT_ERRORS[e.reason] ?? ACCOUNT_ERRORS.server) + (e.reason === 'server' && e.detail ? ` (${e.detail})` : ''));
         $('#accYes').disabled = false;
@@ -671,8 +682,8 @@ function openAccountDialog(startMode, username = '') {
   });
 }
 
-async function startSignUp(username, password) {
-  const session = await signUp(username, password);
+async function startSignUp(username, password, captchaToken) {
+  const session = await signUp(username, password, CLOUD, captchaToken);
   const key = await deriveKey(username, password);
   meta = { ...meta, cloud: { username, session, key, lastSync: 0, pending: true } };
   await saveMeta(meta).catch(() => {});
@@ -682,8 +693,8 @@ async function startSignUp(username, password) {
   toast(cloudFailing ? 'Activada: la copia se subirá cuando haya conexión' : 'Copia automática activada ✔');
 }
 
-async function startSignIn(username, password) {
-  const session = await signIn(username, password);
+async function startSignIn(username, password, captchaToken) {
+  const session = await signIn(username, password, CLOUD, captchaToken);
   const key = await deriveKey(username, password);
   const found = await createAccount(session).download(key);
   meta = { ...meta, cloud: { username, session, key, lastSync: meta.cloud?.lastSync ?? 0, pending: true } };
