@@ -47,7 +47,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Swipe to settle**: swipe a person in Cuentas to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
 - **Year chart**: in Resumen, what you spent and won (approx., after tax) each year.
 - **A little vibration** on saving, deleting and prizes, on phones that allow it (Android; not iPhone). It can be turned off in Ayuda.
-- **Dark mode**: follows the phone's setting.
+- **Dark mode**: follows the phone's setting, or fixed to light or dark in Ayuda.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
 - **Prize estimate**: after the draw, the ticket itself asks whether it won, without going into edit mode. For Christmas, the official prizes are buttons that add up (a centena plus the reintegro, say), each with a plain explanation of what it means; for other draws, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per décimo or winning bet are taxed at 20 %, and the allowance is split in proportion to each person's parts.
 - **Christmas decoration and countdown** from December to 6 January: a sprig of holly and a little snow in the header, and a countdown to the Christmas draw and then to *El Niño*. The rest of the year the header shows my next draw instead. The app's colours and icon stay the same all year.

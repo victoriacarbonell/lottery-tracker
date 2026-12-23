@@ -17,6 +17,7 @@ import { createTour, NEWS_VERSION, hasNews } from './tour.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
+import { initTheme } from './theme.js';
 import { enableSwipe } from './swipe.js';
 import { canVibrate, vibrationOn, setVibration } from './haptics.js';
 import { cloudConfigured, normalizeUsername, MIN_PASSWORD, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
@@ -142,13 +143,13 @@ function listFilters() {
   return { query: $('#q').value.trim(), game: $('#fgame').value, year: $('#fyear').value };
 }
 
-/** The year filter offers the years with a draw; it only shows when there is more than one. */
+/** The year filter offers the years with a draw; it shows as soon as there is a ticket. */
 function renderYears() {
   const years = views.ticketYears(state);
   const chosen = years.includes($('#fyear').value) ? $('#fyear').value : '';
   $('#fyear').innerHTML = '<option value="">Todos los años</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
   $('#fyear').value = chosen;
-  $('#fyear').hidden = years.length < 2 && !chosen;
+  $('#fyear').hidden = !years.length;
 }
 
 /** "Solo Euromillones · 2026 · «bar»": what the totals are counting, when it is not everything. */
@@ -857,7 +858,7 @@ function bindEvents() {
 
 async function start() {
   initTextSize();
-  $('#prizes').innerHTML = views.prizesTable();
+  initTheme();
   $('#fgame').insertAdjacentHTML('beforeend', Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.short}</option>`).join(''));
   startCountdown();
   render();

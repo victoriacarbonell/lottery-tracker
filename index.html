@@ -19,11 +19,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- Applies the chosen text size before the first paint (see js/text-size.js). -->
+  <!-- Applies the chosen text size and light or dark look before the first paint (see js/text-size.js and js/theme.js). -->
   <script>
     try {
       const size = { grande: '118.75%', 'muy-grande': '137.5%', enorme: '156.25%' }[localStorage.getItem('decimos-text-size')];
       if (size) document.documentElement.style.fontSize = size;
+      const scheme = { light: 'light', dark: 'dark' }[localStorage.getItem('decimos-theme')];
+      if (scheme) document.documentElement.style.colorScheme = scheme;
     } catch {}
     // Christmas decoration from December to 6 January (see applySeason in js/countdown.js).
     const today = new Date();
@@ -128,12 +130,6 @@
       <h2>Resumen y copia de seguridad</h2>
       <div class="card" id="summary"></div>
       <div class="card ychart" id="yearChart" hidden></div>
-      <div class="card">
-        <h3>Premios por décimo (Navidad)</h3>
-        <p class="hint">Lo que se cobra por cada décimo de 20 € y qué significa cada premio. Si un número tiene varios, se suman.</p>
-        <div id="prizes"></div>
-        <p class="hint">Los premios de más de 40.000 € por décimo pagan un 20 % sobre lo que exceda. El cálculo de la app es aproximado: compruébalo siempre en un punto de venta oficial.</p>
-      </div>
       <div class="card" id="cloudCard" hidden>
         <h3>☁️ Copia automática en internet</h3>
         <div id="cloudBody"></div>
@@ -158,6 +154,11 @@
         <h3>Tamaño de la letra</h3>
         <p class="hint">Hazla más grande si te cuesta leer. También puedes ampliar con dos dedos.</p>
         <div class="seg sizes" id="textSize"></div>
+      </div>
+      <div class="card">
+        <h3>Modo claro u oscuro</h3>
+        <p class="hint">En <i>Automático</i> la app se pone oscura cuando tu móvil lo está.</p>
+        <div class="seg themes" id="theme"></div>
       </div>
       <div class="card" id="vibrateCard" hidden>
         <label class="check"><input type="checkbox" id="vibrate"> Vibrar un poquito al guardar, borrar o cuando toca un premio</label>
@@ -225,7 +226,7 @@
         </details>
         <details>
           <summary>¿Puedo ver solo lo de un juego o de un año?</summary>
-          <p>Sí. Encima de la lista eliges el juego y, si tienes sorteos de más de un año, el año. Las cuentas de arriba (<i>Te has gastado</i>, <i>Te deben</i> y <i>Debes</i>) pasan a contar solo lo que se ve, y debajo te dice qué estás filtrando; con <i>Ver todo</i> vuelves a verlo todo. Los sorteos que ya han pasado salen más claritos.</p>
+          <p>Sí. Encima de la lista eliges el juego y el año. Las cuentas de arriba (<i>Te has gastado</i>, <i>Te deben</i> y <i>Debes</i>) pasan a contar solo lo que se ve, y debajo te dice qué estás filtrando; con <i>Ver todo</i> vuelves a verlo todo. Los sorteos que ya han pasado salen más claritos.</p>
         </details>
         <details>
           <summary>¿Hay alguna forma rápida de marcar que ya me han pagado?</summary>
@@ -258,6 +259,10 @@
         <details>
           <summary>Veo la letra muy pequeña. ¿Se puede agrandar?</summary>
           <p>Sí. Arriba de esta pantalla, en <i>Tamaño de la letra</i>, elige <i>Grande</i>, <i>Muy grande</i> o <i>Enorme</i>: se agranda toda la app. También puedes ampliar con dos dedos.</p>
+        </details>
+        <details class="if-cloud">
+          <summary>¿Se puede poner la app en modo oscuro?</summary>
+          <p>Sí. Arriba de esta pantalla, en <i>Modo claro u oscuro</i>, elige <i>Claro</i> u <i>Oscuro</i>. Con <i>Automático</i> sigue lo que tengas puesto en el móvil.</p>
         </details>
         <details class="if-cloud">
           <summary>¿Por qué me sale siempre lo de crear un usuario?</summary>
