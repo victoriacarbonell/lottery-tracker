@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState, pickColour, AVATAR_COLOURS } from '../js/model.js';
-import { formatFraction, formatDecimos, fractionText, parseFraction } from '../js/utils.js';
+import { formatFraction, formatParts, fractionText, parseFraction } from '../js/utils.js';
 import {
   splitEvenly, splitByWeights, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, payments, participants,
   computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
@@ -224,9 +224,9 @@ test('fractions of a décimo read naturally', () => {
   assert.equal(formatFraction(1 / 7), '1/7');
   assert.equal(formatFraction(1.5), '1 ½');
   assert.equal(formatFraction(2), '2');
-  assert.equal(formatDecimos(0.25), '¼ de décimo');
-  assert.equal(formatDecimos(1), '1 décimo');
-  assert.equal(formatDecimos(2.5), '2 ½ décimos');
+  assert.equal(formatParts(0.25), '¼ de décimo');
+  assert.equal(formatParts(1), '1 décimo');
+  assert.equal(formatParts(2.5), '2 ½ décimos');
 });
 
 test('typed fractions are understood in several ways', () => {

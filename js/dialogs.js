@@ -50,6 +50,15 @@ function hide() {
   for (const button of el.querySelectorAll('button')) button.remove();
 }
 
+/** The "Deshacer" button of a toast: puts back what was just deleted. */
+export const undo = (restore) => ({
+  label: 'Deshacer',
+  run: () => {
+    restore();
+    toast('Recuperado ✔');
+  },
+});
+
 /**
  * Shows the shared "ask" dialog.
  * Resolves to true/false (confirm) or the typed text / null (prompt).
@@ -79,7 +88,7 @@ function ask(message, { withInput = false, initialValue = '', confirmLabel = 'Ac
       finish(withInput ? null : false);
     };
     dialog.showModal();
-    if (withInput) setTimeout(() => input.focus(), 50);
+    if (withInput) input.focus();
   });
 }
 

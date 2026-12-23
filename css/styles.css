@@ -647,6 +647,7 @@ input.ball.extra { background: light-dark(#fff6d6, #3a3010); border-color: var(-
 .bet-err:empty { display: none; }
 .hint.warn { color: var(--accent-text); }
 .hint.warn:empty { display: none; }
+.hint + textarea { margin-top: .5rem; }
 #eReintBox input { margin-top: 0.25rem; }
 
 .qgrid { display: grid; grid-template-columns: 2rem repeat(3, minmax(0, 1fr)); gap: 0.25rem; align-items: center; }

@@ -32,9 +32,6 @@ function seasonDraw(now = new Date()) {
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
-/** From December to 6 January the header counts down to Navidad and El Niño. */
-export const applySeason = (today = dateStamp()) => isChristmasSeason(today);
-
 /** "Tu próximo sorteo: <b>⭐ Euromillones</b>, el martes 22 de diciembre (mañana)", or '' if there is none. */
 export function nextDrawHtml(tickets, today = dateStamp()) {
   // At Christmas the countdown already covers Navidad and El Niño.
@@ -50,7 +47,7 @@ let timer = null;
 
 export function startCountdown() {
   clearInterval(timer);
-  const christmas = applySeason();
+  const christmas = isChristmasSeason();
   $('#cd').hidden = !christmas;
   if (!christmas) {
     $('#cdmsg').textContent = '';

@@ -8,10 +8,12 @@
 import { ME } from './model.js';
 
 /** Lottery prizes are tax-free up to this amount per décimo or bet (Spain, since 2023). */
-export const TAX_FREE_AMOUNT = 40000;
+const TAX_FREE_AMOUNT = 40000;
 /** Tax rate on the part of a prize above TAX_FREE_AMOUNT. */
-export const PRIZE_TAX_RATE = 0.2;
+const PRIZE_TAX_RATE = 0.2;
 
+/** Parts of a décimo are kept with six decimals. */
+export const round6 = (n) => Math.round(n * 1e6) / 1e6;
 export const roundCents = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const sum = (numbers) => numbers.reduce((total, n) => total + n, 0);
@@ -48,7 +50,7 @@ export const splitEvenly = (total, count) => (count > 0 ? splitByWeights(total, 
 export const totalParts = (ticket) => sum(ticket.shares.map((s) => s.parts || 0));
 
 /** What each participant's part is worth, in the same order as ticket.shares. */
-export const partValues = (ticket) => splitByWeights(ticketTotal(ticket), ticket.shares.map((s) => s.parts || 0));
+const partValues = (ticket) => splitByWeights(ticketTotal(ticket), ticket.shares.map((s) => s.parts || 0));
 
 /**
  * Euros each person puts into a ticket, by person id. Without custom payments everyone
@@ -187,10 +189,9 @@ export function computeTotals(tickets) {
 }
 
 /**
- * Marks every pending debt between the owner and `personId` in this ticket as paid.
+ * Marks as paid everything still owed on one ticket between the owner and the others.
  * @returns {object|null} The updated ticket, or null if nothing changed.
  */
-/** Marks as paid everything still owed on one ticket between the owner and the others. */
 export function settleTicket(ticket) {
   let changed = false;
   const shares = ticket.shares.map((s) => {
@@ -204,6 +205,10 @@ export function settleTicket(ticket) {
   return changed ? { ...ticket, shares } : null;
 }
 
+/**
+ * Marks every pending debt between the owner and `personId` in this ticket as paid.
+ * @returns {object|null} The updated ticket, or null if nothing changed.
+ */
 export function settleWith(ticket, personId) {
   let changed = false;
   const shares = ticket.shares.map((s) => {

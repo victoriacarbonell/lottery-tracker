@@ -94,6 +94,9 @@ export function fakeSupabase() {
   return server;
 }
 
+/** Its published addresses, for the move from one to the other. */
+const PUBLISHED = new Set(['xmas-lottery-tracker.vercel.app', 'my-lottery-tracker.vercel.app']);
+
 let captchaSerial = 0;
 const TURNSTILE = (seed) => `window.turnstile = (() => {
   let n = 0, options;
@@ -117,13 +120,20 @@ export async function launch() {
   const browser = await chromium.launch();
 
   /** Another tab of the same phone. */
-  async function openTab(context, { init } = {}) {
+  /** The app's own files at one of its published addresses. */
+  async function serveAs(route) {
+    const { pathname } = new URL(route.request().url());
+    const response = await fetch(origin + pathname);
+    return route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) });
+  }
+
+  async function openTab(context, { init, address = origin } = {}) {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(error.message));
     if (init) await page.addInitScript(init);
-    await page.goto(`${origin}/`);
+    await page.goto(`${address}/`);
     await page.waitForFunction(() => !document.querySelector('#stxt').textContent.includes('Cargando'));
     await page.waitForTimeout(250);
     if (!(await page.locator('#dFail').isVisible())) await closeDialogs(page);
@@ -132,17 +142,18 @@ export async function launch() {
 
   return {
     openTab,
-    /** A phone with this data already saved (none by default). */
-    async phone({ state = null, meta = {}, supabase = fakeSupabase(), init } = {}) {
+    /** A phone with this data already saved (none by default). `origin`: open the app as if it were published there. */
+    async phone({ state = null, meta = {}, supabase = fakeSupabase(), init, origin: address = origin } = {}) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES', serviceWorkers: 'block' });
       await context.route((url) => url.origin !== origin, (route) => {
         const { hostname } = new URL(route.request().url());
         if (hostname.endsWith('.supabase.co')) return supabase.handle(route);
         if (hostname === 'challenges.cloudflare.com') return route.fulfill({ contentType: 'text/javascript', body: TURNSTILE(captchaSerial += 1) });
+        if (PUBLISHED.has(hostname)) return serveAs(route);
         return route.abort();
       });
       const setup = await context.newPage();
-      await setup.goto(`${origin}/manifest.webmanifest`);
+      await setup.goto(`${address}/manifest.webmanifest`);
       await setup.evaluate(([savedState, savedMeta]) => new Promise((resolve) => {
         const open = indexedDB.open('loteria-navidad', 1);
         open.onupgradeneeded = () => open.result.createObjectStore('kv');
@@ -154,7 +165,7 @@ export async function launch() {
         };
       }), [state, { lastBackup: 0, tourSeen: true, ...meta }]);
       await setup.close();
-      return openTab(context, { init });
+      return openTab(context, { init, address });
     },
     async close() {
       await browser.close();

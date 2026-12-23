@@ -31,7 +31,7 @@ export const peopleList = (state) =>
     .map(([id, person]) => ({ id, ...person }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-export const groupList = (state) =>
+const groupList = (state) =>
   Object.entries(state.groups ?? {})
     .map(([id, group]) => ({ id, ...group }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -405,7 +405,7 @@ function gamesSummary(tickets, line) {
 }
 
 /** The prizes of Navidad, each one with what it means. */
-export const prizesTable = () =>
+const prizesTable = () =>
   PRIZES.map((p) => `<div class="sumline prize-row"><span>${p.label}<small class="muted prize-why">${esc(p.text)}</small></span><b>${formatEuro(p.amount)}</b></div>`).join('');
 
 /**
@@ -454,7 +454,7 @@ export function lastBackupText(meta) {
 }
 
 /** "ahora mismo", "hace 5 min", "hoy a las 18:42", "el 17/12/2026 a las 18:42". */
-export function whenText(timestamp, now = Date.now()) {
+function whenText(timestamp, now = Date.now()) {
   const minutes = Math.floor((now - timestamp) / 60_000);
   if (minutes < 1) return 'ahora mismo';
   if (minutes < 60) return `hace ${minutes} min`;

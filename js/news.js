@@ -41,9 +41,6 @@ const NEWS = [
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };
 
-/** True if there are items newer than `seen` (a NEWS_VERSION). */
-export const hasNews = (seen) => NEWS.some((item) => item.since > seen);
-
 /**
  * @param {{
  *   getSeen: () => number,              the NEWS_VERSION last marked as read

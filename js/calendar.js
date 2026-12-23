@@ -1,6 +1,6 @@
 /**
  * A calendar event for a draw, as an .ics file the phone's calendar can add. Pure: the
- * file is built from the ticket and a few words; app.js turns it into a download.
+ * file is built from the ticket and a few words; ticket-detail.js turns it into a download.
  *
  * The event takes the whole day of the draw (draw times change from game to game and
  * from one special draw to another) and reminds the evening before, at 20:00.

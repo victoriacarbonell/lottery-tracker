@@ -6,4 +6,4 @@ try {
   if (size) document.documentElement.style.fontSize = size;
   const scheme = { light: 'light', dark: 'dark' }[localStorage.getItem('decimos-theme')];
   if (scheme) document.documentElement.style.colorScheme = scheme;
-} catch {}
+} catch { /* private mode: the usual look */ }

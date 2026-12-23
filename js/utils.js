@@ -87,7 +87,6 @@ export function formatParts(n, unit = 'décimo') {
   if (n < 1 - 1e-6) return `${text} de ${unit}`;
   return Math.abs(n - 1) < 1e-6 ? `1 ${unit}` : `${text} ${unit}s`;
 }
-export const formatDecimos = (n) => formatParts(n, 'décimo');
 
 const percent = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 /** 33.333 → "33,3 %" */
@@ -138,10 +137,4 @@ export function toggleGroup(ticked, members, available) {
 export function newId() {
   const raw = crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
   return raw.replace(/[^a-z0-9-]/gi, '');
-}
-
-/** Today's date as YYYY-MM-DD in local time (toISOString would use UTC). */
-export function localDateStamp(date = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

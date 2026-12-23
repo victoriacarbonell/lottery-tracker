@@ -3,12 +3,12 @@
  * font size scales the whole app (text, buttons and spacing) for people who see poorly.
  * Pinch-to-zoom stays enabled as well.
  *
- * The choice is kept in localStorage so that the inline script in index.html can apply
+ * The choice is kept in localStorage so that js/boot.js can apply
  * it before the first paint. Losing it only means going back to the normal size.
  */
 import { $, $$ } from './utils.js';
 
-export const TEXT_SIZES = [
+const TEXT_SIZES = [
   { id: 'normal', label: 'Normal', scale: '100%' },
   { id: 'grande', label: 'Grande', scale: '118.75%' },
   { id: 'muy-grande', label: 'Muy grande', scale: '137.5%' },

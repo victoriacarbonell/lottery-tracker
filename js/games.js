@@ -69,7 +69,7 @@ export const NACIONAL_DRAWS = {
  * The smallest ticket each game takes, if it has one: Bonoloto 1 € (two bets for a single
  * draw) and La Quiniela two bets. Only used to warn, as the shop would not sell less.
  */
-export const MIN_TICKET = {
+const MIN_TICKET = {
   bonoloto: { euros: 1, text: 'El boleto de Bonoloto tiene que ser de al menos 1 € (2 apuestas si juegas un solo día).' },
   quiniela: { bets: 2, text: 'En la Quiniela el boleto mínimo es de 2 apuestas.' },
 };
@@ -104,12 +104,12 @@ const toUtc = (date) => {
   return new Date(Date.UTC(y, m - 1, d, 12));
 };
 const fromUtc = (utc) => stamp(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate());
-export const addDays = (date, days) => {
+const addDays = (date, days) => {
   const utc = toUtc(date);
   utc.setUTCDate(utc.getUTCDate() + days);
   return fromUtc(utc);
 };
-export const daysBetween = (from, to) => Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
+const daysBetween = (from, to) => Math.round((toUtc(to) - toUtc(from)) / 86_400_000);
 
 /** The draw days of a game, as weekdays. */
 function drawDays(game, draw) {

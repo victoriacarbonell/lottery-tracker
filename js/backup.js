@@ -1,15 +1,14 @@
 /**
- * Backups: the only way data leaves the device.
- * A backup is a single JSON file with people, tickets and photos.
+ * Backups by hand: a single JSON file (or the same as text) with people, tickets, photos and
+ * groups. The automatic copy in the cloud is in cloud.js.
  */
-import { migrateState } from './model.js';
-import { localDateStamp } from './utils.js';
+import { migrateState, serialize, deserialize } from './model.js';
+import { dateStamp } from './games.js';
 
-const APP_ID = 'loteria-navidad';
+export const backupText = serialize;
 
-export function createBackupFile(state) {
-  const json = JSON.stringify({ app: APP_ID, version: 2, createdAt: new Date().toISOString(), ...state });
-  return new File([json], `decimos-${localDateStamp()}.json`, { type: 'application/json' });
+function createBackupFile(state) {
+  return new File([backupText(state)], `decimos-${dateStamp()}.json`, { type: 'application/json' });
 }
 
 /**
@@ -39,8 +38,4 @@ export async function exportBackup(state) {
 }
 
 /** Parses a backup file's text. Throws if it is not a backup of this app. */
-export function parseBackup(text) {
-  const data = JSON.parse(text);
-  if (data?.app !== APP_ID) throw new Error('Not a backup of this app');
-  return migrateState(data);
-}
+export const parseBackup = (text) => migrateState(deserialize(text));

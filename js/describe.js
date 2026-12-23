@@ -78,7 +78,7 @@ export function describeTicket(state, ticket) {
     if (owing.length === 1) {
       sentences.push(`${name(owing[0].personId)} te tiene que devolver ${formatEuro(owing[0].puts)}.`);
     } else if (owing.length > 1) {
-      const sum = roundCents(owing.reduce((total, r) => total + r.puts, 0));
+      const sum = roundCents(owing.reduce((acc, r) => acc + r.puts, 0));
       const who = owing.length <= MAX_NAMES ? listJoin(owing.map((r) => name(r.personId))) : `Los otros ${owing.length}`;
       sentences.push(`${who} te tienen que devolver ${amountRange(owing.map((r) => r.puts))} cada uno (${formatEuro(sum)} en total).`);
     }
@@ -89,7 +89,7 @@ export function describeTicket(state, ticket) {
           : 'Es un regalo tuyo: nadie te tiene que devolver nada.',
       );
     } else if (gifted.length) {
-      const giftTotal = roundCents(gifted.reduce((total, r) => total + r.giftReceived, 0));
+      const giftTotal = roundCents(gifted.reduce((acc, r) => acc + r.giftReceived, 0));
       sentences.push(
         gifted.length <= MAX_NAMES
           ? `Regalas ${listJoin(gifted.map((r) => `${formatEuro(r.giftReceived)} a ${name(r.personId)}`))}.`

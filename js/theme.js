@@ -3,12 +3,12 @@
  * fixed to light or dark in Ayuda. Every colour in the stylesheet uses light-dark(), so
  * setting color-scheme on the page is all it takes.
  *
- * The choice is kept in localStorage so that the inline script in index.html can apply
+ * The choice is kept in localStorage so that js/boot.js can apply
  * it before the first paint, like the text size.
  */
 import { $, $$ } from './utils.js';
 
-export const THEMES = [
+const THEMES = [
   { id: 'auto', label: 'Automático', scheme: '' },
   { id: 'light', label: '☀️ Claro', scheme: 'light' },
   { id: 'dark', label: '🌙 Oscuro', scheme: 'dark' },

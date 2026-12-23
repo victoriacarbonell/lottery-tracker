@@ -11,21 +11,19 @@ import { migrateState } from './model.js';
  * The two addresses. With announce on, the old address offers the move every time it opens
  * (it can be skipped); after a move it is locked and only points to the new one.
  */
-export const MOVE = {
+const MOVE = {
   from: 'https://xmas-lottery-tracker.vercel.app',
   to: 'https://my-lottery-tracker.vercel.app',
   announce: true,
 };
 
-export const MOVE_HASH = '#mudanza'; // the new address opened by the old one, to receive
+const MOVE_HASH = '#mudanza'; // the new address opened by the old one, to receive
 export const NEW_HOST = MOVE.to ? new URL(MOVE.to).host : '';
 const NO_ANSWER_AFTER = 20000;
 
 export const onOldAddress = () => Boolean(MOVE.from && MOVE.to && location.origin === MOVE.from);
 export const arrivingMove = () => Boolean(MOVE.from && location.origin === MOVE.to && location.hash === MOVE_HASH && window.opener);
 export const moveAnnounced = () => onOldAddress() && Boolean(MOVE.announce);
-/** Opened from a home screen icon (installed), not in the browser. */
-export const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
 /**
  * Old address. Call it straight from a tap: opening a window is allowed only then.

@@ -4,9 +4,10 @@
  * with everyone paying their part. Anything else goes straight to the full form.
  */
 import { ME } from './model.js';
+import { round6 } from './calculations.js';
 import { $, $$, escapeHtml as esc, toggleGroup, plural } from './utils.js';
 import { pickRows, groupChips, peopleList, personName } from './views.js';
-import { GAMES, NACIONAL_DRAWS, isChristmasSeason, nextDrawDate, dateStamp } from './games.js';
+import { GAMES, isChristmasSeason, nextDrawDate, dateStamp } from './games.js';
 import { listJoin } from './describe.js';
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -40,8 +41,6 @@ const KINDS = [
   { id: 'shared', icon: '🤝', title: 'Lo compartimos', text: 'Lo jugáis entre varios y cada uno paga su parte.' },
   { id: 'other', icon: '⚙️', title: 'Otro caso', text: 'Me lo han regalado, lo pagó otra persona, partes distintas…' },
 ];
-
-const round6 = (n) => Math.round(n * 1e6) / 1e6;
 
 /**
  * @param {Object} deps

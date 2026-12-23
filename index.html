@@ -100,7 +100,6 @@
       <input type="file" accept="image/*" id="avIn" hidden>
     </section>
 
-    <!-- Balances -->
     <!-- Saldos: who owes whom, and what was spent and won -->
     <section id="s-money">
       <h2>Saldos</h2>
@@ -419,7 +418,7 @@
     <div class="db view" id="vBody"></div>
   </dialog>
 
-  <!-- Confirm / prompt -->
+  <!-- Welcome tour -->
   <dialog id="dTour" class="small tour" aria-labelledby="tourTitle">
     <div class="db">
       <div class="tour-view"><div class="tour-track" id="tourBody"></div></div>
@@ -435,7 +434,7 @@
     </div>
   </dialog>
 
-  <!-- New-ticket assistant -->
+  <!-- What's new, behind the bell -->
   <dialog id="dNews" class="small" aria-labelledby="newsTitle">
     <div class="db">
       <h2 id="newsTitle" class="dtitle">Novedades</h2>
@@ -447,6 +446,7 @@
     </div>
   </dialog>
 
+  <!-- New-ticket assistant -->
   <dialog id="dKind" class="small" aria-labelledby="kTitle">
     <div class="db">
       <h2 id="kTitle" class="dtitle">¿Qué has comprado?</h2>
@@ -491,6 +491,7 @@
     </div>
   </dialog>
 
+  <!-- Confirm / prompt -->
   <dialog id="dAsk" class="small">
     <div class="db">
       <p id="askTxt" style="font-weight:600;white-space:pre-wrap"></p>
@@ -502,8 +503,7 @@
     </div>
   </dialog>
 
-  <!-- Username and password of the automatic copy -->
-  <!-- Reminder to keep a copy online, every time the app is opened, until there is an account -->
+  <!-- Old address: the move to the new one -->
   <dialog id="dMove" class="small" aria-labelledby="moveTitle">
     <div class="db invite">
       <div class="invite-icon" aria-hidden="true">📦</div>
@@ -524,6 +524,7 @@
     </div>
   </dialog>
 
+  <!-- New address: change the home screen icon -->
   <dialog id="dHome" class="small" aria-labelledby="homeTitle">
     <div class="db invite">
       <div class="invite-icon" aria-hidden="true">📲</div>
@@ -540,6 +541,7 @@
     </div>
   </dialog>
 
+  <!-- Reminder to keep a copy online, every time the app is opened, until there is an account -->
   <dialog id="dInvite" class="small" aria-labelledby="invTitle">
     <div class="db invite">
       <div class="invite-icon" aria-hidden="true">☁️</div>
@@ -553,6 +555,7 @@
     </div>
   </dialog>
 
+  <!-- Username and password of the automatic copy -->
   <dialog id="dAccount" class="small" aria-labelledby="accTitle">
     <form class="db" id="accForm" novalidate>
       <h2 id="accTitle" class="dtitle">Crea tu usuario</h2>

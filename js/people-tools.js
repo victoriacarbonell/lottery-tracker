@@ -1,6 +1,6 @@
 /**
  * Dialogs to add several people at once and to create or edit groups ("Familia",
- * "Los del pueblo"…). They only collect what the user wants; app.js changes the state.
+ * "Los del pueblo"…). They only collect what the user wants; people-actions.js changes the state.
  */
 import { $, $$, parseNames } from './utils.js';
 import { pickRows } from './views.js';
@@ -50,7 +50,7 @@ export function askPeople() {
       finish(null);
     };
     dialog.showModal();
-    setTimeout(() => names.focus(), 50);
+    names.focus();
   });
 }
 
@@ -98,6 +98,6 @@ export function editGroup(state, groupId = null) {
       finish(null);
     };
     dialog.showModal();
-    if (!group) setTimeout(() => $('#gName').focus(), 50);
+    if (!group) $('#gName').focus();
   });
 }

@@ -14,8 +14,8 @@
  * (see merge.js). The upload itself only goes through if nobody else uploaded in between.
  */
 import { CLOUD } from './config.js';
+import { serialize, deserialize } from './model.js';
 
-const APP_ID = 'loteria-navidad';
 const EMAIL_DOMAIN = 'usuarios.mis-loterias.example'; // .example is reserved: it never receives mail
 const ITERATIONS = 600_000;
 const OLD_ITERATIONS = 200_000;
@@ -112,8 +112,7 @@ const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 
 export async function encryptState(state, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const json = JSON.stringify({ app: APP_ID, version: 2, createdAt: new Date().toISOString(), ...state });
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(json)));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytesOf(serialize(state))));
   const out = new Uint8Array(iv.length + sealed.length);
   out.set(iv);
   out.set(sealed, iv.length);
@@ -124,9 +123,7 @@ export async function encryptState(state, key) {
 export async function decryptState(text, key) {
   const bytes = fromBase64(text);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, key, bytes.slice(12));
-  const data = JSON.parse(new TextDecoder().decode(plain));
-  if (data?.app !== APP_ID) throw new Error('Not a copy of this app');
-  return data;
+  return deserialize(new TextDecoder().decode(plain));
 }
 
 /** An error the app can explain: 'taken', 'wrong', 'signedOut', 'key', 'captcha', 'confirm', 'offline' or 'server'. */

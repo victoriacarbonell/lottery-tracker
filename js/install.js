@@ -18,7 +18,8 @@ addEventListener('appinstalled', () => {
   tell();
 });
 
-export const canInstall = () => Boolean(offer);
+/** Opened from a home screen icon (installed), not in the browser. */
+export const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
 /** Calls back now and whenever installing becomes possible or stops being so. */
 export function onInstallChange(listener) {

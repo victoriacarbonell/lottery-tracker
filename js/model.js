@@ -53,14 +53,24 @@
  *   deleted, by kind and id: both are for merging two versions of the data (see merge.js).
  */
 
-import { splitByWeights } from './calculations.js';
+import { splitByWeights, round6 } from './calculations.js';
 import { KINDS } from './merge.js';
 import { GAMES, NACIONAL_DRAWS, cleanBets, isDateStamp, dateStamp, nextDrawDate } from './games.js';
 
 /** Id used for the app's owner ("Yo"). Never stored as a Person. */
 export const ME = 'me';
 
-export const DEFAULT_TICKET_PRICE = 20;
+const APP_ID = 'loteria-navidad';
+
+/** The data as text, for a backup or for the cloud, with a mark to recognise it. */
+export const serialize = (state) => JSON.stringify({ app: APP_ID, version: 2, createdAt: new Date().toISOString(), ...state });
+
+/** What serialize() wrote, not yet migrated. Throws if it is anything else. */
+export function deserialize(text) {
+  const data = JSON.parse(text);
+  if (data?.app !== APP_ID) throw new Error('Not a copy of this app');
+  return data;
+}
 
 /**
  * Prizes per décimo of the Christmas draw (Sorteo de Navidad), from the official programme,
@@ -83,7 +93,6 @@ export const PRIZES = [
   { id: 'reintegro', label: 'Reintegro', amount: 20, text: 'Tu número acaba en la misma cifra que el Gordo: te devuelven lo que costó el décimo.' },
 ];
 
-/** @returns {AppState} */
 /** Soft avatar colours, as far apart as possible so people are easy to tell apart. */
 export const AVATAR_COLOURS = [
   '#f4b6b6', '#b8dcf0', '#c5e5b8', '#e0c6f2', '#f9b98f', '#bfe9e2',
@@ -119,6 +128,7 @@ export function payModeOf(ticket) {
   return others.every((s) => !(s.contribution > 0)) ? 'gift' : 'custom';
 }
 
+/** @returns {AppState} */
 export const emptyState = () => ({
   people: {}, tickets: {}, photos: {}, groups: {}, deleted: { people: {}, tickets: {}, photos: {}, groups: {} },
 });
@@ -184,7 +194,6 @@ export function migrateState(raw) {
   return state;
 }
 
-/** Only inline images are accepted: anything else could be unsafe to render. */
 /** A real photo: JPEG, PNG, WebP or GIF, base64. Anything else (SVG, odd text) is dropped. */
 const isImageDataUrl = (value) => typeof value === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 
@@ -247,8 +256,6 @@ function migrateTicket(t) {
   }
   return ticket;
 }
-
-const round6 = (n) => Math.round(n * 1e6) / 1e6;
 
 /**
  * Turns 0.3335 décimos (6.67 € of 20 €) into ⅓: the closest fraction with a denominator

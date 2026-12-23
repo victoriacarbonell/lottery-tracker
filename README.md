@@ -55,8 +55,8 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour, what's new and help**: seven short cards the first time the app opens; what's new behind a bell in the header, with a dot while there is something unread (it never pops up on its own; *Marcar todas como leídas* clears it, and someone new finds everything unread); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Moving to a new address**: data saved in the browser belongs to one address, so the old address (xmas-lottery-tracker.vercel.app) hands everything to the new one (my-lottery-tracker.vercel.app) browser to browser, with `postMessage` and no server. The new address accepts data only from the old one and from the window that opened it, asks first and adds it without deleting anything. People with a user just sign in there. After the move the old address is locked and explains how to change the home screen icon, and the new one reminds to do it until it is opened from its own icon. Nothing is deleted on the old address, so the move can be repeated if something went missing.
-- **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
-- **Automatic copy in the cloud** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a reminder offer to turn it on, and a "not a robot" check (Cloudflare Turnstile, usually invisible) keeps programs from creating fake users.
+- **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, or copy it as text, and restore or paste it later. Restoring brings back what is missing and never replaces newer changes.
+- **Automatic copy in the cloud** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, Signing in on any phone brings everything back, even after clearing the browser's data. The same user can be on several phones: each one merges what the others changed (the latest change to each thing wins, deletions included) when it is opened and before every upload. The welcome tour and a reminder offer to turn it on, and a "not a robot" check (Cloudflare Turnstile, usually invisible) keeps programs from creating fake users.
 
 ## ⚠️ Where your data is stored
 
@@ -83,7 +83,9 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 | Decision | Why |
 |---|---|
 | **No backend of its own** | It is a personal tool. By default the data stays on the device: no account, no hosting costs and no personal data on a server. The copy in the cloud is opt-in. |
-| **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. It is a backup, not live sync between phones. |
+| **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. |
+| **Two secrets from one password** | The password itself is not sent when creating a user. PBKDF2 (600,000 rounds) and HKDF turn it into two unrelated secrets: one encrypts and never leaves the phone, the other is what Supabase gets as the password. Users created before this are moved when they sign in; until then, and when a password is mistyped, the older sign-in (which does send it) is also tried. |
+| **Merging instead of overwriting** | Each person, ticket, photo and group keeps the time of its last change, and deletions leave a mark ([`js/merge.js`](js/merge.js)). An upload only goes through if the copy is still the version this phone last saw; otherwise it downloads it, merges and tries again. Tabs open at the same time do the same through IndexedDB. It relies on the phones' clocks being roughly right. |
 | **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts, plus Cloudflare for the "not a robot" check), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
@@ -98,18 +100,28 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 index.html            Markup and dialogs
 vercel.json           Security headers (Content Security Policy and others)
 css/styles.css        Styles (light and dark theme, mobile-first)
-js/app.js             Entry point: state, rendering and event wiring
+js/app.js             Entry point: rendering, event wiring and start
+js/store.js           The data in memory: the only place that changes and saves it
+js/merge.js           Merging two versions of the data (pure functions)
 js/model.js           Data shapes, constants and migration of stored data
 js/games.js           The games: draw days, prices, bets and dates (pure functions)
 js/calculations.js    Parts, payments, balances, totals and prize estimate (pure functions)
 js/views.js           HTML builders for each screen (all user input is escaped)
-js/ticket-form.js     New / edit ticket dialog
+js/ticket-form.js     New / edit ticket dialog: game, draw, price and prize
+js/shares-editor.js   The part of that form about who plays and who pays
+js/bets-editor.js     The part about the bets
+js/photo-picker.js    The part about the photos
+js/ticket-detail.js   A ticket's own dialog: prize, copy, calendar and photos
 js/assistant.js       New-ticket assistant (just for me, a gift, shared…)
 js/describe.js        A ticket told in plain words, shown before saving
+js/people-actions.js  What can be done with people, groups and balances
 js/people-tools.js    Dialogs to add several people and to edit groups
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
-js/cloud.js           Automatic encrypted copy in the cloud: sign-in, encryption and upload
+js/backup-actions.js  The backup buttons in Mi cuenta and the reminder
+js/cloud.js           Automatic encrypted copy in the cloud: sign-in, encryption and sync
+js/account.js         The user: signing up, in and out, and keeping the copy up to date
+js/account-dialog.js  Username and password dialog
 js/captcha.js         "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
 js/config.js          Supabase URL, publishable key and Turnstile site key (empty = no cloud copy)
 js/photos.js          Image compression (ticket photos and avatars)
@@ -118,6 +130,10 @@ js/countdown.js       Header: Christmas countdown, next draw
 js/tour.js            Welcome tour on first open
 js/news.js            What's new, behind the bell in the header
 js/move.js            Moving the data from the old address to the new one
+js/move-dialogs.js    The dialogs of that move
+js/install.js         Installing on the home screen
+js/calendar.js        A draw as a calendar event
+js/utils.js           Small helpers: DOM, text, numbers and fractions
 js/theme.js           Light, dark or automatic look
 js/swipe.js           Swipe a card to the left to mark it paid
 js/haptics.js         Short vibrations where the phone allows them
@@ -128,11 +144,14 @@ sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest
 supabase/             SQL for the cloud copy (table, row level security)
 tests/                Unit tests, including malicious-data checks (security.test.js)
+tests/e2e/            The app in a real browser, with a pretend Supabase
+eslint.config.js      Lint rules
+.github/workflows/    Lint and tests on every pull request and push to main
 ```
 
 ## Running it
 
-Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the tests. It needs Node.js 18 or later for those and nothing to install. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
+Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests and `npm run lint` the linter. It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
 
 ## Deployment
 
