@@ -72,7 +72,7 @@ To avoid losing it:
 
 1. **Don't clear the browser's data for this site** if you want to keep your tickets.
 2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
-3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en internet*) and keep the secret code somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
+3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en la nube*) and keep the secret code somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
 Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
 

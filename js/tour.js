@@ -19,7 +19,7 @@ const WELCOME = [
   { icon: '🎉', title: '¿Ha tocado?', text: 'Después del sorteo, abre el décimo o el boleto y apunta el premio. Si no te sabes los nombres (pedrea, centena, reintegro…), al tocar cada uno te explica qué es. La app reparte el premio entre todos.' },
   { icon: '💡', title: 'Ayuda y novedades', text: 'En <b>Ayuda</b> puedes poner la letra más grande o el modo oscuro y resolver dudas. Las novedades de la app te llegan a la <b>campanita</b> de arriba.' },
   cloudConfigured()
-    ? { icon: '🔒', title: 'Tus datos, a salvo', text: 'Se guardan en tu móvil. Si quieres, activa la <b>copia automática en internet</b> con un usuario y una contraseña (sin email): así no los pierdes aunque se borre el historial o cambies de móvil. También puedes hacerlo luego en <b>Mi cuenta</b>.', action: 'cloud' }
+    ? { icon: '🔒', title: 'Tus datos, a salvo', text: 'Se guardan en tu móvil. Si quieres, activa la <b>copia automática en la nube</b> con un usuario y una contraseña (sin email): así no los pierdes aunque se borre el historial o cambies de móvil. También puedes hacerlo luego en <b>Mi cuenta</b>.', action: 'cloud' }
     : { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Mi cuenta</b>.' },
 ];
 

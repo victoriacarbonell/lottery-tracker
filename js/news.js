@@ -19,7 +19,7 @@ const NEWS = [
   { since: 1, icon: '📅', title: 'Cada uno con su fecha', text: 'La lista separa los <b>próximos sorteos</b> de los <b>ya sorteados</b>, y arriba te avisa de tu próximo sorteo.' },
   { since: 1, icon: '🔁', title: '¿Juegas siempre lo mismo?', text: 'Abre el boleto y pulsa <b>Hacer una copia</b>: se apunta para el siguiente sorteo con los mismos números y la misma gente.' },
   ...(cloudConfigured()
-    ? [{ since: 2, icon: '☁️', title: 'Copia automática en internet', text: 'Con un usuario y una contraseña (sin email) tus datos se guardan solos y los recuperas en cualquier móvil.', action: 'cloud' }]
+    ? [{ since: 2, icon: '☁️', title: 'Copia automática en la nube', text: 'Con un usuario y una contraseña (sin email) tus datos se guardan solos y los recuperas en cualquier móvil.', action: 'cloud' }]
     : []),
   { since: 3, icon: '📆', title: 'Al calendario, mensajes y deshacer', text: 'Añade el sorteo al calendario del móvil desde el boleto, manda a cada uno lo que te debe con <b>Enviar mensaje</b> y, si borras algo sin querer, pulsa <b>Deshacer</b>.' },
   { since: 3, icon: '🎉', title: '¿Ha tocado?', text: 'Después del sorteo, abre el décimo y apunta el premio ahí mismo, sin entrar en Editar. Al tocar cada premio te explica qué significa (pedrea, centena, reintegro…).' },

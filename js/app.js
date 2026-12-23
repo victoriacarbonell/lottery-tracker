@@ -215,7 +215,7 @@ function updateStatus() {
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const inCloud = cloudOn();
   const where = installed ? 'Guardado en este móvil' : 'Guardado en este navegador';
-  $('#stxt').textContent = inCloud ? `${where} y en internet` : installed ? where : `${where} · añádela a la pantalla de inicio`;
+  $('#stxt').textContent = inCloud ? `${where} y en la nube` : installed ? where : `${where} · añádela a la pantalla de inicio`;
   $('#sdot').style.background = inCloud || installed || durable ? '#7CFC9A' : '#ffd166';
 }
 
@@ -561,7 +561,7 @@ const ACCOUNT_TEXT = {
   },
   signIn: {
     title: 'Entra con tu usuario',
-    intro: 'Lo que tengas guardado en internet se añadirá a lo de este móvil (no se borra nada) y, desde ahora, se guardará solo.',
+    intro: 'Lo que tengas guardado en la nube se añadirá a lo de este móvil (no se borra nada) y, desde ahora, se guardará solo.',
     yes: 'Entrar',
     other: 'No tengo usuario: crear uno',
   },
@@ -700,7 +700,7 @@ async function startSignIn(username, password) {
 
 async function signOutHere() {
   const ok = await confirmDialog(
-    'Este móvil dejará de guardar en internet. Tus datos siguen aquí y la copia de internet no se borra: puedes volver a entrar cuando quieras. ¿Salir?',
+    'Este móvil dejará de guardar en la nube. Tus datos siguen aquí y la copia de la nube no se borra: puedes volver a entrar cuando quieras. ¿Salir?',
     { confirmLabel: 'Salir' },
   );
   if (!ok) return;
@@ -717,7 +717,7 @@ async function signOutHere() {
 
 async function deleteAccount() {
   const ok = await confirmDialog(
-    `Se borrará tu copia de internet y el usuario «${meta.cloud.username}». Los datos de este móvil no cambian. ¿Borrar?`,
+    `Se borrará tu copia de la nube y el usuario «${meta.cloud.username}». Los datos de este móvil no cambian. ¿Borrar?`,
     { confirmLabel: 'Borrar', danger: true },
   );
   if (!ok) return;
@@ -803,7 +803,7 @@ function showMove() {
     $('#moveYes').textContent = 'Crear usuario';
     $('#moveOther').textContent = 'Probar a pasarlos directamente';
   } else {
-    $('#moveText').innerHTML = 'Pulsa <b>Llevar mis datos</b>: se abre la nueva dirección y te los pasa directamente, sin internet de por medio. Después, añade la nueva a la pantalla de inicio.';
+    $('#moveText').innerHTML = 'Pulsa <b>Llevar mis datos</b>: se abre la nueva dirección y te los pasa directamente, sin pasar por la nube. Después, añade la nueva a la pantalla de inicio.';
     $('#moveYes').textContent = 'Llevar mis datos';
     $('#moveOther').textContent = 'Prefiero crear un usuario';
   }
@@ -831,14 +831,14 @@ function showMove() {
     dialog.close();
     openAccountDialog(mode, user ?? '');
   };
-  // With a user the data travels through the internet copy: once it is up to date there,
+  // With a user the data travels through the cloud copy: once it is up to date there,
   // opening the new address is the move, and this one is locked.
   const viaAccount = async () => {
     openNewAddress();
     if (cloud.active) await cloud.now();
     if (cloudFailing) {
       $('#moveDone').hidden = false;
-      $('#moveDone').textContent = 'No se ha podido subir lo último a internet. Vuelve a intentarlo con conexión antes de entrar en la nueva.';
+      $('#moveDone').textContent = 'No se ha podido subir lo último a la nube. Vuelve a intentarlo con conexión antes de entrar en la nueva.';
       return;
     }
     lockOldAddress();
@@ -922,9 +922,9 @@ function showInvite() {
   if (moveAnnounced() && hasData()) return showMove();
   if (!needsInvite()) return;
   const known = meta.cloud?.username;
-  $('#invTitle').textContent = known ? 'Vuelve a entrar en tu usuario' : 'Guarda tus loterías en internet';
+  $('#invTitle').textContent = known ? 'Vuelve a entrar en tu usuario' : 'Guarda tus loterías en la nube';
   $('#invText').textContent = known
-    ? `En este móvil has cerrado la sesión de «${known}», así que lo que cambies no se está guardando en internet.`
+    ? `En este móvil has cerrado la sesión de «${known}», así que lo que cambies no se está guardando en la nube.`
     : 'Si pierdes el móvil, se rompe o borras la app, tus décimos, tu gente y tus fotos se pierden. Con un usuario y una contraseña se guarda todo solo y cifrado: solo tú lo puedes ver.';
   $('#invYes').textContent = known ? 'Entrar' : 'Crear usuario';
   $('#invOther').hidden = Boolean(known);

@@ -458,11 +458,11 @@ export function whenText(timestamp, now = Date.now()) {
   return `el ${formatDate(timestamp)} a las ${time}`;
 }
 
-/** The "Copia automática en internet" card: off, on, or needing to sign in again. */
+/** The "Copia automática en la nube" card: off, on, or needing to sign in again. */
 export function cloudView(cloud, { on, failing }) {
   if (!cloud?.username) {
     return `
-      <p class="hint">Guarda tus datos en internet, cifrados, cada vez que cambias algo. Solo necesitas un usuario y una contraseña (sin email) y con ellos los recuperas en cualquier móvil, aunque se borre el historial.</p>
+      <p class="hint">Guarda tus datos en la nube, cifrados, cada vez que cambias algo. Solo necesitas un usuario y una contraseña (sin email) y con ellos los recuperas en cualquier móvil, aunque se borre el historial.</p>
       <div class="foot start">
         <button class="btn" data-cloud="signUp">Activar</button>
         <button class="btn sec" data-cloud="signIn">Ya tengo usuario: entrar</button>
@@ -471,7 +471,7 @@ export function cloudView(cloud, { on, failing }) {
   if (!on) {
     return `
       <p class="cloud-state">⚠️ En pausa</p>
-      <p class="hint">Vuelve a entrar como <b>${esc(cloud.username)}</b> para seguir guardando tus datos en internet.</p>
+      <p class="hint">Vuelve a entrar como <b>${esc(cloud.username)}</b> para seguir guardando tus datos en la nube.</p>
       <div class="foot start">
         <button class="btn" data-cloud="signIn">Entrar</button>
         <button class="btn sec" data-cloud="signOut">Dejar de usarla aquí</button>
