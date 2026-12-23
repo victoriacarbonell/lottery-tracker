@@ -27,6 +27,9 @@
   html { min-height: calc(100% + env(safe-area-inset-top)); }
 }
 [hidden] { display: none !important; }
+/* Never let the phone enlarge the text on its own, and never let one wide word make the
+   whole page scroll sideways (iPhone ignores overflow on body alone). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
 
 body {
   margin: 0;
@@ -73,9 +76,9 @@ header .deco { position: absolute; right: -30px; top: -10px; width: 13.75rem; op
 .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #fff; flex: none; }
 
 .cd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1.125rem; }
-.cd div { background: rgba(255, 255, 255, .14); border-radius: 0.75rem; padding: 0.625rem 0.25rem; text-align: center; }
+.cd div { min-width: 0; background: rgba(255, 255, 255, .14); border-radius: 0.75rem; padding: 0.625rem 0.125rem; text-align: center; }
 .cd b { display: block; font: 800 clamp(1.625rem, 8vw, 2.5rem)/1 Fraunces, serif; }
-.cd span { font-size: 0.8125rem; opacity: .9; }
+.cd span { font-size: min(0.8125rem, 3.5vw); opacity: .9; }
 .cdmsg { margin-top: 0.75rem; font-weight: 600; }
 .cdmsg:empty { display: none; }
 .next-draw { margin-top: 0.75rem; padding: 0.625rem 0.75rem; background: rgba(255, 255, 255, .14); border-radius: 0.75rem; }
@@ -111,7 +114,7 @@ header .deco { position: absolute; right: -30px; top: -10px; width: 13.75rem; op
 main { container-type: inline-size; }
 @container (max-width: 20rem) {
   .kpis { grid-template-columns: 1fr; }
-  .kpi { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .kpi { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 0.5rem; }
 }
 
 /* ==========================================================
@@ -281,7 +284,7 @@ nav {
   inset: auto 0 0 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
@@ -422,8 +425,8 @@ dialog.small .db { padding-top: 1.125rem; }
 .share .frac { width: 5.5rem; min-height: 2.5rem; padding: 0.375rem 0.5rem; text-align: center; }
 .share .frac.bad { border-color: var(--warn); }
 .share .frac:disabled { visibility: hidden; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; margin-bottom: 0.5rem; border: 1px solid var(--line); border-radius: 0.75rem; }
-.seg button { min-height: 2.5rem; border: 0; border-radius: 0.5625rem; background: none; color: inherit; font: inherit; font-weight: 600; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; padding: 0.25rem; margin-bottom: 0.5rem; border: 1px solid var(--line); border-radius: 0.75rem; }
+.seg button { min-width: 0; overflow-wrap: anywhere; min-height: 2.5rem; border: 0; border-radius: 0.5625rem; background: none; color: inherit; font: inherit; font-weight: 600; }
 .seg button[aria-pressed=true] { background: var(--gold); color: var(--on-gold); }
 .tag.gift { background: var(--gold); color: var(--on-gold); }
 
@@ -442,12 +445,19 @@ dialog.small .db { padding-top: 1.125rem; }
 /* New-ticket assistant */
 .dtitle { margin: 0 0 0.75rem; font-size: 1.375rem; }
 .kinds { display: grid; gap: 0.5rem; }
-.kinds.games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
+/* With big text on a small phone a long name («Euromillones») does not fit beside its
+   icon: put the icon on top instead of breaking the word. */
+#kBody { container-type: inline-size; }
+@container (max-width: 12.5rem) {
+  .kind { flex-direction: column; align-items: flex-start; gap: 0.375rem; }
+}
+.kinds.games { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
 .kind { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 0.875rem; text-align: left; background: var(--card); color: inherit; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; cursor: pointer; }
 .kind:active, .kind:focus-visible { border-color: var(--gold); }
 .kind-icon { flex: none; font-size: 1.75rem; line-height: 1; }
-.kind b { display: block; font-size: 1.0625rem; }
-.kind small { display: block; margin-top: 0.125rem; color: var(--muted); font-size: 0.8125rem; }
+.kind > span:last-child { min-width: 0; }
+.kind b { display: block; font-size: 1.0625rem; overflow-wrap: break-word; }
+.kind small { display: block; overflow-wrap: break-word; margin-top: 0.125rem; color: var(--muted); font-size: 0.8125rem; }
 
 /* Lists of people to tick (assistant and groups) */
 .pick-list { display: grid; gap: 0.375rem; margin-top: 0.625rem; }
@@ -508,12 +518,12 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 #tourBack { min-width: 44px; padding-inline: 0.5rem; }
 
 /* Text size */
-.seg.sizes { grid-template-columns: repeat(4, 1fr); margin: 0.625rem 0 0; }
+.seg.sizes { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0.625rem 0 0; }
 .seg.sizes button { min-height: 3rem; padding: 0 0.125rem; line-height: 1.1; }
-@container (max-width: 21rem) {
-  .seg.sizes { grid-template-columns: 1fr 1fr; }
+@container (max-width: 26rem) {
+  .seg.sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.seg.themes { grid-template-columns: repeat(3, 1fr); margin: 0.625rem 0 0; }
+.seg.themes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0.625rem 0 0; }
 .seg.themes button { min-height: 3rem; padding: 0 0.25rem; line-height: 1.15; }
 @container (max-width: 19rem) {
   .seg.themes { grid-template-columns: 1fr; }
@@ -723,7 +733,7 @@ small.prize-why { display: block; margin-top: 0.125rem; font-weight: 400; }
   border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, .16); color: #fff;
 }
-.bell svg { width: 1.375rem; height: 1.375rem; }
+.bell-icon { font-size: 1.25rem; line-height: 1; }
 .bell-dot {
   position: absolute; top: 0.375rem; right: 0.375rem;
   width: 0.75rem; height: 0.75rem; border-radius: 50%;
