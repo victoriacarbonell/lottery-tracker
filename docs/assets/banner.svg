@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title">
   <title id="title">Mis loterías: my lottery tickets all year round (décimos, Euromillones, Primitiva, Quiniela), who paid and who owes, on my phone</title>
+  <defs>
+    <!-- The app's four-heart clover (see icons/ and the header in index.html). -->
+    <symbol id="clover" viewBox="0 0 100 100">
+      <path d="M57 57 C68 68 76 80 75 97" fill="none" stroke="#2aa463" stroke-width="6" stroke-linecap="round"/>
+      <g fill="#2aa463" transform="rotate(45 50 50)">
+        <g transform="translate(0 -1.5)"><path d="M50 47 C42 41 31 34 31 24 C31 16 38 12 44 14 C47 15 49 17 50 20 C51 17 53 15 56 14 C62 12 69 16 69 24 C69 34 58 41 50 47 Z"/></g>
+        <g transform="rotate(90 50 50) translate(0 -1.5)"><path d="M50 47 C42 41 31 34 31 24 C31 16 38 12 44 14 C47 15 49 17 50 20 C51 17 53 15 56 14 C62 12 69 16 69 24 C69 34 58 41 50 47 Z"/></g>
+        <g transform="rotate(180 50 50) translate(0 -1.5)"><path d="M50 47 C42 41 31 34 31 24 C31 16 38 12 44 14 C47 15 49 17 50 20 C51 17 53 15 56 14 C62 12 69 16 69 24 C69 34 58 41 50 47 Z"/></g>
+        <g transform="rotate(270 50 50) translate(0 -1.5)"><path d="M50 47 C42 41 31 34 31 24 C31 16 38 12 44 14 C47 15 49 17 50 20 C51 17 53 15 56 14 C62 12 69 16 69 24 C69 34 58 41 50 47 Z"/></g>
+      </g>
+    </symbol>
+  </defs>
   <style>
     @keyframes rise { from { transform: translateY(0); } to { transform: translateY(-460px); } }
     @keyframes float { 0%, 100% { transform: translateY(0) rotate(-7deg); } 50% { transform: translateY(-10px) rotate(-5deg); } }
@@ -64,7 +76,7 @@
         <text x="138" y="128" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" letter-spacing="3" fill="#1f4e9c">04711</text>
         <text x="138" y="162" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="2" fill="#8a7a6e">DÉCIMO · SÁBADO</text>
         <circle cx="314" cy="116" r="28" fill="url(#gold)"/>
-        <text x="314" y="126" text-anchor="middle" font-size="28">🍀</text>
+        <use href="#clover" x="293" y="95" width="42" height="42"/>
       </g>
     </g></g>
 
@@ -73,7 +85,8 @@
     <!-- Text -->
     <text x="72" y="96" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="4" fill="#fbe39a">MIS LOTERÍAS · ALL YEAR ROUND</text>
     <text x="70" y="168" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#fff">Lottery Tracker</text>
-    <text x="70" y="232" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#fff" fill-opacity=".92">décimos, bets &amp; who owes 🍀</text>
+    <text x="70" y="232" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#fff" fill-opacity=".92">décimos, bets &amp; who owes</text>
+    <use href="#clover" x="522" y="182" width="58" height="58"/>
     <text x="72" y="284" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#fff" fill-opacity=".88">Christmas, Euromillones, Primitiva, Quiniela… shared and settled.</text>
     <text x="72" y="316" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#fff" fill-opacity=".65">Installable PWA · works offline · optional encrypted backup</text>
   </g>
