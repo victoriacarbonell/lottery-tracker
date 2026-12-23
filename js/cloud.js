@@ -3,9 +3,10 @@
  *
  * - Sign-in uses Supabase Auth. The username becomes a made-up address that is never written
  *   to (see usernameToEmail), so Supabase can tell taken usernames apart and slow down guessing.
- * - The data is encrypted in the browser with a key derived from the password, so the server
- *   only stores unreadable text. Supabase never sees that key: it only sees the password to
- *   sign in, as for any account.
+ * - The data is encrypted in the browser, so the server only stores unreadable text. Two
+ *   unrelated secrets come out of the password (see deriveSecrets): one encrypts and never
+ *   leaves the phone, the other is what Supabase gets as the password. Knowing the second
+ *   does not help to find the first, nor the password.
  * - There is no email, so a forgotten password cannot be reset: the copy is lost.
  *
  * Several phones can share a user. Before uploading, a phone checks whether the copy is still
@@ -16,7 +17,8 @@ import { CLOUD } from './config.js';
 
 const APP_ID = 'loteria-navidad';
 const EMAIL_DOMAIN = 'usuarios.mis-loterias.example'; // .example is reserved: it never receives mail
-const ITERATIONS = 200_000;
+const ITERATIONS = 600_000;
+const OLD_ITERATIONS = 200_000;
 export const MIN_PASSWORD = 8; // what older users may have: still accepted to sign in
 export const MIN_NEW_PASSWORD = 10;
 
@@ -65,15 +67,38 @@ export function normalizeUsername(text) {
 
 export const usernameToEmail = (username) => `${username}@${EMAIL_DOMAIN}`;
 
-/** The key that encrypts the copy. The salt is the username, so equal passwords give different keys. */
-export async function deriveKey(username, password) {
-  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+const bytesOf = (text) => new TextEncoder().encode(text);
+const AES = { name: 'AES-GCM', length: 256 };
+
+/** How the secrets are made. Accounts on an older scheme are moved to this one when they sign in. */
+export const SCHEME = 2;
+
+/**
+ * The two secrets of a user. A slow derivation (PBKDF2) makes guessing the password costly;
+ * HKDF then splits its result into two independent ones. The salt has the username, so equal
+ * passwords give different secrets.
+ * @returns {Promise<{ key: CryptoKey, login: string }>}  key encrypts the copy and stays on the
+ *   phone; login is sent to Supabase as the password.
+ */
+export async function deriveSecrets(username, password) {
+  const material = await crypto.subtle.importKey('raw', bytesOf(password), 'PBKDF2', false, ['deriveBits']);
+  const master = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: bytesOf(`mis-loterias:v2:${username}`), iterations: ITERATIONS }, material, 256,
+  );
+  const root = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveBits', 'deriveKey']);
+  const branch = (use) => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: bytesOf(`mis-loterias:${use}`) });
+  const key = await crypto.subtle.deriveKey(branch('encrypt'), root, AES, false, ['encrypt', 'decrypt']); // false: cannot be read back
+  const login = new Uint8Array(await crypto.subtle.deriveBits(branch('login'), root, 256));
+  // The prefix has one of each kind of character, in case the project asks passwords for them.
+  return { key, login: `Ml2!${toBase64(login)}` };
+}
+
+/** The key of accounts made before deriveSecrets, whose password went to Supabase as it was typed. */
+export async function deriveOldKey(username, password) {
+  const material = await crypto.subtle.importKey('raw', bytesOf(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(`mis-loterias:${username}`), iterations: ITERATIONS },
-    material,
-    { name: 'AES-GCM', length: 256 },
-    false, // cannot be read back, only used
-    ['encrypt', 'decrypt'],
+    { name: 'PBKDF2', hash: 'SHA-256', salt: bytesOf(`mis-loterias:${username}`), iterations: OLD_ITERATIONS },
+    material, AES, false, ['encrypt', 'decrypt'],
   );
 }
 
@@ -276,6 +301,10 @@ export function createAccount(session, {
         if (version) return onVersion(version);
       }
       throw new CloudError('server', 'busy');
+    },
+    /** Changes what Supabase takes as the password. The other phones have to sign in again. */
+    async changePassword(login, currentPassword) {
+      await authed('/auth/v1/user', { method: 'PUT', body: { password: login, current_password: currentPassword } });
     },
     /** Deletes the copy and the user. */
     async deleteAll() {

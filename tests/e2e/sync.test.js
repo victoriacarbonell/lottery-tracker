@@ -1,7 +1,11 @@
 // The same data on several phones (through a pretend Supabase) and in several tabs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { migrateState } from '../../js/model.js';
 import { launch, sample, fakeSupabase, addPerson, rename, people, account, signOut, savedState, closeDialogs, go } from './helpers.js';
+
+globalThis.addEventListener ??= () => {};
+const { deriveSecrets, deriveOldKey, encryptState, decryptState, usernameToEmail } = await import('../../js/cloud.js');
 
 let app;
 before(async () => { app = await launch(); });
@@ -68,6 +72,54 @@ test('signing out on one phone leaves the other one signed in', async () => {
   await addPerson(a, 'Sigue aquí');
   await nextUpload(supabase, a);
   assert.match(await a.textContent('#cloudBody'), /Activada/);
+});
+
+test('the password never leaves the phone', async () => {
+  const supabase = fakeSupabase();
+  const page = await app.phone({ supabase });
+  await account(page, 'signUp', 'lucia', 'gato-tejado-lunes');
+  await signOut(page);
+  await account(page, 'signIn', 'lucia', 'gato-tejado-lunes');
+  assert.equal(supabase.passwordsSeen.length, 2);
+  assert.ok(supabase.passwordsSeen.every((seen) => !seen.includes('gato')));
+});
+
+test('an account from before is moved to the new encryption by signing in', async () => {
+  const supabase = fakeSupabase();
+  const [user, password] = ['lucia', 'gato-tejado-lunes'];
+  const email = usernameToEmail(user);
+  const oldCopy = await encryptState(migrateState(sample()), await deriveOldKey(user, password));
+  supabase.users.set(email, password);
+  supabase.rows.set(email, { user_id: email, data: oldCopy, updated_at: 'antes' });
+
+  const page = await app.phone({ supabase });
+  await account(page, 'signIn', user, password);
+  assert.deepEqual(await people(page), ['Ana']);
+  const { key, login } = await deriveSecrets(user, password);
+  assert.equal(supabase.users.get(email), login, 'Supabase no longer has the password');
+  assert.ok((await decryptState(supabase.rows.get(email).data, key)).people.ana);
+  assert.equal(await page.locator('#cloudBody [data-cloud=signIn]').count(), 0, 'nothing left to improve');
+
+  // Stopped halfway: the new password is in place but the copy is still under the old key.
+  supabase.rows.set(email, { user_id: email, data: oldCopy, updated_at: 'a medias' });
+  const other = await app.phone({ supabase });
+  await account(other, 'signIn', user, password);
+  assert.deepEqual(await people(other), ['Ana']);
+});
+
+test('a phone still on the old encryption asks to sign in again and overwrites nothing', async () => {
+  const supabase = fakeSupabase();
+  const a = await app.phone({ supabase, state: sample() });
+  await account(a, 'signUp');
+  await uploaded(a);
+  const email = usernameToEmail('lucia');
+  // Another phone encrypts the copy with a key this one does not have.
+  const foreign = { user_id: email, data: await encryptState(migrateState(sample()), await deriveOldKey('lucia', 'x')), updated_at: 'otra' };
+  supabase.rows.set(email, foreign);
+  await addPerson(a, 'Luis');
+  await a.waitForFunction(() => document.querySelector('#cloudBody').textContent.includes('En pausa'));
+  assert.equal(supabase.rows.get(email), foreign);
+  assert.deepEqual(await people(a), ['Ana', 'Luis']);
 });
 
 test('two tabs open at once show and keep what each one saves', async () => {

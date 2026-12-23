@@ -3,6 +3,7 @@
  * every user-provided value goes through escapeHtml.
  */
 import { ME, ME_COLOUR, PRIZES } from './model.js';
+import { SCHEME } from './cloud.js';
 import {
   GAMES, gameOf, isNacional, unitOf, drawName, drawIcon, ticketTitle, ticketLabel, betText, betCount, isEmptyBet, plenoText,
   formatDrawDate, formatShortDate, relativeDay, dateStamp,
@@ -492,6 +493,9 @@ export function cloudView(cloud, { on, failing }) {
   return `
     <p class="cloud-state">✅ Activada · ${userWithBreaks(cloud.username)}</p>
     <p class="hint">${esc(status)}</p>
+    ${cloud.scheme === SCHEME ? '' : `
+      <p class="hint warn">🔐 Hemos mejorado el cifrado: tu contraseña ya no sale del móvil. Vuelve a escribirla una vez para pasarte. En tus otros móviles tendrás que volver a entrar.</p>
+      <div class="foot start"><button class="btn sm" data-cloud="signIn">Mejorar la seguridad</button></div>`}
     <div class="foot start">
       <button class="btn sec" data-cloud="signOut">Salir en este móvil</button>
       <button class="btn danger" data-cloud="delete">Borrar mi copia y mi usuario</button>

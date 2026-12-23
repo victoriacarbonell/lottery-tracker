@@ -33,6 +33,9 @@ const NEWS = [
   ...(cloudConfigured()
     ? [{ since: 5, icon: '📱', title: 'Los mismos datos en varios móviles', text: 'Entra con tu usuario en otro móvil o en el ordenador: lo que apuntes en uno llega a los demás al abrir la app, y ya no se pisan. Si cambias lo mismo en dos sitios, se queda lo último.' }]
     : []),
+  ...(cloudConfigured()
+    ? [{ since: 5, icon: '🔐', title: 'Cifrado más seguro', text: 'Tu contraseña ya no sale del móvil. Si ya tenías usuario, entra en <b>Mi cuenta</b> y pulsa <b>Mejorar la seguridad</b>: solo hay que hacerlo una vez.' }]
+    : []),
   { since: 5, icon: '📋', title: 'Pegar una copia', text: 'Lo que guardas con <b>Copiar copia</b> se recupera ahora con <b>Pegar copia</b>, en <b>Mi cuenta</b>.' },
 ];
 

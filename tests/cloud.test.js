@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeUsername, usernameToEmail, deriveKey, encryptState, decryptState, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud.js';
+import { normalizeUsername, usernameToEmail, deriveSecrets, deriveOldKey, encryptState, decryptState, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud.js';
 
 const sample = {
   people: { lucia: { name: 'Lucía', createdAt: 1 } },
@@ -25,6 +25,7 @@ test('the username becomes an address on a reserved domain that never gets mail'
 });
 
 test('a copy can be read back with the same username and password, and not otherwise', async () => {
+  const deriveKey = async (...user) => (await deriveSecrets(...user)).key;
   const key = await deriveKey('lucia', 'contraseña-larga');
   const sealed = await encryptState(sample, key);
   assert.ok(!sealed.includes('Lucía') && !sealed.includes('22106'), 'the stored text gives nothing away');
@@ -35,8 +36,22 @@ test('a copy can be read back with the same username and password, and not other
   await assert.rejects(decryptState(sealed, await deriveKey('carmen', 'contraseña-larga')));
 });
 
+test('what is sent to sign in is neither the password nor of any use to read the copy', async () => {
+  const { key, login } = await deriveSecrets('lucia', 'contraseña-larga');
+  assert.ok(!login.includes('contraseña'));
+  assert.equal(login, (await deriveSecrets('lucia', 'contraseña-larga')).login, 'always the same for the same user');
+  assert.notEqual(login, (await deriveSecrets('carmen', 'contraseña-larga')).login);
+  assert.ok(login.length <= 72, 'Supabase takes up to 72 characters');
+  const sealed = await encryptState(sample, key);
+  const raw = Uint8Array.from(atob(login.slice(4)), (c) => c.charCodeAt(0));
+  const asKey = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  await assert.rejects(decryptState(sealed, asKey));
+  await assert.rejects(decryptState(sealed, await deriveOldKey('lucia', 'contraseña-larga')));
+  assert.equal(key.extractable, false);
+});
+
 test('two copies of the same data look different (fresh random IV each time)', async () => {
-  const key = await deriveKey('lucia', 'contraseña-larga');
+  const { key } = await deriveSecrets('lucia', 'contraseña-larga');
   assert.notEqual(await encryptState(sample, key), await encryptState(sample, key));
 });
 

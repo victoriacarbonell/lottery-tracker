@@ -26,7 +26,7 @@ import { enableSwipe } from './swipe.js';
 import { canVibrate, vibrationOn, setVibration } from './haptics.js';
 import { CLOUD } from './config.js';
 import { mountCaptcha } from './captcha.js';
-import { CloudError, cloudConfigured, normalizeUsername, MIN_PASSWORD, weakPassword, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
+import { CloudError, cloudConfigured, normalizeUsername, MIN_PASSWORD, weakPassword, SCHEME, deriveSecrets, deriveOldKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -577,7 +577,7 @@ async function restore(imported) {
 
 /* ---------- automatic copy in the cloud ---------- */
 
-// meta.cloud = { username, session, key, version, lastSync, pending, signedOut } while it is on.
+// meta.cloud = { username, scheme, session, key, version, lastSync, pending, signedOut } while it is on.
 // The key is a CryptoKey kept in IndexedDB, so the password is never stored.
 let cloudFailing = false;
 let account = null;
@@ -744,13 +744,14 @@ function openAccountDialog(startMode, username = '') {
       $('#accYes').disabled = true;
       $('#accYes').textContent = 'Un momento…';
       try {
-        let token = '';
-        try {
-          token = await captcha.token();
-        } catch {
-          throw new CloudError('captcha');
-        }
-        await (mode === 'signUp' ? startSignUp(name, password, token) : startSignIn(name, password, token));
+        let asked = false;
+        /** A fresh answer of the "not a robot" check: each one works only once. */
+        const nextCaptcha = async () => {
+          if (asked) captcha.reset();
+          asked = true;
+          return captcha.token().catch(() => { throw new CloudError('captcha'); });
+        };
+        await (mode === 'signUp' ? startSignUp(name, password, nextCaptcha) : startSignIn(name, password, nextCaptcha));
         finish(true);
       } catch (e) {
         captcha.reset(); // each answer works only once
@@ -765,10 +766,10 @@ function openAccountDialog(startMode, username = '') {
   });
 }
 
-async function startSignUp(username, password, captchaToken) {
-  const session = await signUp(username, password, CLOUD, captchaToken);
-  const key = await deriveKey(username, password);
-  meta = { ...meta, cloud: { username, session, key, lastSync: 0, pending: true } };
+async function startSignUp(username, password, nextCaptcha) {
+  const { key, login } = await deriveSecrets(username, password);
+  const session = await signUp(username, login, CLOUD, await nextCaptcha());
+  meta = { ...meta, cloud: { username, scheme: SCHEME, session, key, lastSync: 0, pending: true } };
   await saveMeta(meta).catch(() => {});
   connectAccount();
   await cloud.now();
@@ -776,11 +777,30 @@ async function startSignUp(username, password, captchaToken) {
   toast(cloudFailing ? 'Activada: la copia se subirá cuando haya conexión' : 'Copia automática activada ✔');
 }
 
-async function startSignIn(username, password, captchaToken) {
-  const session = await signIn(username, password, CLOUD, captchaToken);
-  const key = await deriveKey(username, password);
-  const found = await createAccount(session).download(key);
-  meta = { ...meta, cloud: { username, session, key, lastSync: meta.cloud?.lastSync ?? 0, pending: true } };
+/**
+ * Signs in. Accounts from before deriveSecrets still have the password itself in Supabase and
+ * their copy under the old key: they get in the old way and are moved to the new one. If the
+ * move stops halfway, either key may be the good one, so both are always tried.
+ * The cost: a mistyped password is also tried in the old way, so Supabase gets that typo. Once
+ * no old accounts are left, the second attempt should go.
+ */
+async function startSignIn(username, password, nextCaptcha) {
+  const { key, login } = await deriveSecrets(username, password);
+  let old = false;
+  let session;
+  try {
+    session = await signIn(username, login, CLOUD, await nextCaptcha());
+  } catch (error) {
+    if (error.reason !== 'wrong') throw error;
+    session = await signIn(username, password, CLOUD, await nextCaptcha());
+    old = true;
+  }
+  const visit = createAccount(session);
+  const found = await visit.download(key).catch(async (error) => {
+    if (error.reason !== 'key') throw error;
+    return visit.download(await deriveOldKey(username, password));
+  });
+  meta = { ...meta, cloud: { username, scheme: old ? SCHEME - 1 : SCHEME, session, key, lastSync: meta.cloud?.lastSync ?? 0, pending: true } };
   await saveMeta(meta).catch(() => {});
   connectAccount();
   if (found) {
@@ -788,7 +808,11 @@ async function startSignIn(username, password, captchaToken) {
     await saveNow();
     await keepInCloudMeta({ version: found.version });
   }
-  await cloud.now();
+  await cloud.now(); // from here on the copy is under the new key
+  if (old && !cloudFailing && cloudOn()) {
+    // If it cannot be done now, Mi cuenta offers it again.
+    await account.changePassword(login, password).then(() => keepInCloudMeta({ scheme: SCHEME }), () => {});
+  }
   renderCloud();
   const tickets = Object.keys(state.tickets).length;
   toast(found ? `Todo junto y al día: ${tickets} ${plural(tickets, 'boleto')} ✔` : 'Has entrado. Tus datos se guardarán solos ✔');
