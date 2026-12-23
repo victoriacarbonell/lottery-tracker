@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://xmas-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
+  <a href="https://my-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
   <img src="https://img.shields.io/badge/PWA-offline-c4122f" alt="Installable PWA that works offline">
   <img src="https://img.shields.io/badge/dependencies-0-e8b21c" alt="No dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
@@ -13,7 +13,7 @@ A mobile-first web app to keep track of the lottery tickets I buy all year round
 
 In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone. Everything stays on the device unless I turn on the optional encrypted copy online.
 
-**Live demo: [xmas-lottery-tracker.vercel.app](https://xmas-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
+**Live demo: [my-lottery-tracker.vercel.app](https://my-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
 
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
