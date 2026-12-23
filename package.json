@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "description": "Mobile-first PWA to track shared Spanish Christmas Lottery tickets.",
+  "description": "Mobile-first PWA to track shared lottery tickets in Spain all year round.",
   "type": "module",
   "scripts": {
     "start": "npx --yes serve .",

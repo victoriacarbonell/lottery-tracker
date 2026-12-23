@@ -159,4 +159,4 @@ Prize and tax figures are estimates for personal use. Always check your ticket a
 
 ---
 
-Built with AI assistance (Claude), reviewed and adapted by me.
+Built with AI assistance, reviewed and adapted by me.
