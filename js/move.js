@@ -8,18 +8,16 @@
 import { migrateState } from './model.js';
 
 /**
- * The two addresses. With announce off, the move shows only on the old address opened with
- * #mudarse at the end, to try it first; after a move the old address always reminds to use
- * the new one.
+ * The two addresses. With announce on, the old address offers the move every time it opens
+ * (it can be skipped); after a move it is locked and only points to the new one.
  */
 export const MOVE = {
   from: 'https://xmas-lottery-tracker.vercel.app',
   to: 'https://my-lottery-tracker.vercel.app',
-  announce: false,
+  announce: true,
 };
 
 export const MOVE_HASH = '#mudanza'; // the new address opened by the old one, to receive
-export const ASK_HASH = '#mudarse'; // the old address opened by hand, to show the move
 export const NEW_HOST = MOVE.to ? new URL(MOVE.to).host : '';
 const NO_ANSWER_AFTER = 20000;
 

@@ -5,7 +5,7 @@ import { ME, emptyState, migrateState, pickColour, PRIZES } from './model.js';
 import { computeTotals, settleWith, settleTicket, roundCents } from './calculations.js';
 import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, saveStateNow, createDebouncedSaver, requestPersistentStorage } from './storage.js';
-import { onOldAddress, arrivingMove, moveAnnounced, installed, sendData, receiveData, ASK_HASH, NEW_HOST } from './move.js';
+import { onOldAddress, arrivingMove, moveAnnounced, installed, sendData, receiveData, NEW_HOST } from './move.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
 import { startCountdown, nextDrawHtml } from './countdown.js';
@@ -903,6 +903,8 @@ function receiveMove() {
 }
 
 function showInvite() {
+  // On the old address the move comes first: it also offers to create a user.
+  if (moveAnnounced() && hasData()) return showMove();
   if (!needsInvite()) return;
   const known = meta.cloud?.username;
   $('#invTitle').textContent = known ? 'Vuelve a entrar en tu usuario' : 'Guarda tus loterías en internet';
@@ -1047,11 +1049,8 @@ async function start() {
   news.refresh();
   renderMove();
   if (arrivingMove()) receiveMove();
-  else if (onOldAddress() && (location.hash === ASK_HASH || meta.movedAt)) {
-    // after moving, every opening of the old address says to use the new one
-    history.replaceState(null, '', location.pathname + location.search);
-    showMove();
-  } else if (showHomeReminder()) {
+  else if (onOldAddress() && meta.movedAt) showMove(); // locked: only points to the new address
+  else if (showHomeReminder()) {
     // the new address in the browser: the icon has not been changed yet
   } else if (!meta.tourSeen) tour.open();
   else showInvite();
