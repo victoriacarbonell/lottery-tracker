@@ -2,9 +2,10 @@
  * Entry point: holds the app state, wires events and renders the screens.
  */
 import { ME, emptyState, migrateState, pickColour, PRIZES } from './model.js';
+import { snapshot, stampChanges, mergeStates, addBackup } from './merge.js';
 import { computeTotals, settleWith, settleTicket, roundCents } from './calculations.js';
 import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
-import { initStorage, loadRawState, loadMeta, saveMeta, saveStateNow, createDebouncedSaver, requestPersistentStorage } from './storage.js';
+import { initStorage, loadRawState, loadMeta, saveMeta, saveState, onOtherTabSaved, requestPersistentStorage } from './storage.js';
 import { onInstallChange, install, onInstalled } from './install.js';
 import { onOldAddress, arrivingMove, moveAnnounced, installed, sendData, receiveData, NEW_HOST } from './move.js';
 import { exportBackup, parseBackup } from './backup.js';
@@ -34,17 +35,62 @@ let meta = { lastBackup: 0 };
 
 /* ---------- state changes ---------- */
 
-const scheduleSave = createDebouncedSaver(
-  () => state,
-  () => toast('¡No se ha podido guardar! Puede que el móvil esté sin espacio'),
-);
+const mergeRaw = (mine, raw) => mergeStates(mine, migrateState(raw));
 
-/** Every change goes through here: update memory, re-render, persist. */
+/** Saves now. If another tab had saved something new, it ends up here too. */
+async function saveNow() {
+  const merged = await saveState(state, mergeRaw);
+  if (merged) showState(mergeStates(state, merged));
+}
+
+/** Saves shortly after the last change, so quick edits become one write. */
+let saveTimer;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveNow().catch(() => toast('¡No se ha podido guardar! Puede que el móvil esté sin espacio')), 150);
+}
+
+/**
+ * Every change by the person goes through here: update memory, date it, re-render, persist.
+ * `mutate` must replace the objects it changes, not edit them (see stampChanges).
+ */
 function commit(mutate) {
+  const before = snapshot(state);
   mutate(state);
+  stampChanges(before, state);
   render();
   scheduleSave();
   scheduleCloud();
+}
+
+/** Shows a state that comes from outside: another phone or another tab. */
+function showState(next) {
+  state = next;
+  // The ticket on screen may have been deleted there.
+  if ($('#dView').open && !state.tickets[openTicketId]) $('#dView').close();
+  render();
+}
+
+/** What another tab saves shows here too, one message at a time. */
+let otherTabs = Promise.resolve();
+function followOtherTabs() {
+  onOtherTabSaved((what) => {
+    otherTabs = otherTabs.then(async () => {
+      if (what === 'state') showState(mergeRaw(state, await loadRawState()));
+      else useMeta(await loadMeta());
+    }).catch(() => {});
+  });
+}
+
+/** Another tab may have signed in or out. */
+function useMeta(next) {
+  const before = meta.cloud?.username;
+  meta = next;
+  if (!cloudOn()) {
+    cloud.use(null);
+    account = null;
+  } else if (!cloud.active || before !== meta.cloud.username) connectAccount();
+  render();
 }
 
 /**
@@ -98,7 +144,7 @@ async function askAndAddPeople() {
 
 async function openGroup(groupId = null) {
   const result = await editGroup(state, groupId);
-  if (!result) return;
+  if (!result || (groupId && !state.groups[groupId])) return;
   if (result === 'delete') {
     const name = state.groups[groupId].name;
     if (!(await confirmDialog(`¿Borrar el grupo «${name}»? Las personas no se borran.`, { confirmLabel: 'Borrar', danger: true }))) return;
@@ -264,8 +310,10 @@ function copyTicket(id) {
   });
 }
 
+let openTicketId = null;
 function openTicketDetail(id) {
   if (!state.tickets[id]) return;
+  openTicketId = id;
   renderTicketDetail(id);
   $('#dView').showModal();
 }
@@ -363,7 +411,7 @@ function openPhoto(src) {
 
 async function renamePerson(id) {
   const name = await promptDialog('Nuevo nombre', state.people[id].name);
-  if (name) commit((s) => (s.people[id] = { ...s.people[id], name }));
+  if (name && state.people[id]) commit((s) => (s.people[id] = { ...s.people[id], name }));
 }
 
 /** Asks for a photo from the camera or gallery and uses it as the person's avatar. */
@@ -404,11 +452,14 @@ async function deletePerson(id) {
     const inGroups = Object.entries(state.groups).filter(([, g]) => g.members.includes(id)).map(([groupId]) => groupId);
     commit((s) => {
       delete s.people[id];
-      for (const group of Object.values(s.groups)) group.members = group.members.filter((m) => m !== id);
+      for (const groupId of inGroups) s.groups[groupId] = { ...s.groups[groupId], members: s.groups[groupId].members.filter((m) => m !== id) };
     });
     toast(`Has borrado a ${name}`, undo(() => commit((s) => {
       s.people[id] = person;
-      for (const groupId of inGroups) if (s.groups[groupId] && !s.groups[groupId].members.includes(id)) s.groups[groupId].members.push(id);
+      for (const groupId of inGroups) {
+        const group = s.groups[groupId];
+        if (group && !group.members.includes(id)) s.groups[groupId] = { ...group, members: [...group.members, id] };
+      }
     })));
   }
 }
@@ -518,17 +569,15 @@ async function restoreBackup(file) {
 }
 
 async function restore(imported) {
-  const ok = await confirmDialog('Se añadirán los décimos, boletos, personas, grupos y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
+  const ok = await confirmDialog('Se añadirán los décimos, boletos, personas, grupos y fotos de la copia que no tengas aquí. Lo que ya tienes no se borra y, si algo está en los dos sitios, se queda lo último que cambiaste. ¿Seguir?');
   if (!ok) return;
-  commit((s) => {
-    for (const key of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[key], imported[key]);
-  });
+  commit((s) => addBackup(s, imported));
   toast('Copia restaurada ✔');
 }
 
 /* ---------- automatic copy in the cloud ---------- */
 
-// meta.cloud = { username, session, key, lastSync, pending, signedOut } while it is on.
+// meta.cloud = { username, session, key, version, lastSync, pending, signedOut } while it is on.
 // The key is a CryptoKey kept in IndexedDB, so the password is never stored.
 let cloudFailing = false;
 let account = null;
@@ -543,7 +592,7 @@ const cloud = createUploader({
     render();
   },
   onFailed: (error) => {
-    if (error.reason === 'signedOut') {
+    if (error.reason === 'signedOut' || error.reason === 'key') {
       cloud.use(null);
       meta = { ...meta, cloud: { ...meta.cloud, signedOut: true } };
       saveMeta(meta).catch(() => {});
@@ -556,12 +605,22 @@ const cloud = createUploader({
 
 const cloudOn = () => Boolean(cloudConfigured() && meta.cloud?.username && !meta.cloud.signedOut && meta.cloud.key instanceof CryptoKey);
 
+function keepInCloudMeta(changes) {
+  if (!meta.cloud) return undefined;
+  meta = { ...meta, cloud: { ...meta.cloud, ...changes } };
+  return saveMeta(meta).catch(() => {});
+}
+
 /** Starts copying for the stored account (after opening the app, signing up or signing in). */
 function connectAccount() {
   account = createAccount(meta.cloud.session, {
-    onSession: (session) => {
-      meta = { ...meta, cloud: { ...meta.cloud, session } };
-      saveMeta(meta).catch(() => {});
+    onSession: (session) => keepInCloudMeta({ session }),
+    latestSession: async () => (await loadMeta()).cloud?.session,
+    getVersion: () => meta.cloud?.version,
+    onVersion: (version) => keepInCloudMeta({ version }),
+    onRemote: async (raw) => {
+      showState(mergeRaw(state, raw));
+      await saveNow();
     },
   });
   cloud.use(account, meta.cloud.key);
@@ -586,7 +645,7 @@ const ACCOUNT_TEXT = {
   },
   signIn: {
     title: 'Entra con tu usuario',
-    intro: 'Lo que tengas guardado en la nube se añadirá a lo de este móvil (no se borra nada) y, desde ahora, se guardará solo.',
+    intro: 'Lo que tengas en la nube se juntará con lo de este móvil y, desde ahora, se guardará solo. Si algo está en los dos sitios, se queda lo último que cambiaste.',
     yes: 'Entrar',
     other: 'No tengo usuario: crear uno',
   },
@@ -598,6 +657,7 @@ const ACCOUNT_ERRORS = {
   offline: 'No hay conexión. Prueba de nuevo cuando la tengas.',
   server: 'No se ha podido conectar con el servidor. Prueba más tarde.',
   signedOut: 'Vuelve a entrar con tu usuario.',
+  key: 'Has entrado, pero la copia de la nube no se puede leer con esta contraseña.',
   confirm: 'El servidor pide confirmar un email, y aquí no hay email: hay que desactivar «Confirm email» en Supabase.',
   captcha: 'No se ha podido comprobar que no eres un robot. Revisa la conexión y vuelve a pulsar.',
 };
@@ -724,15 +784,14 @@ async function startSignIn(username, password, captchaToken) {
   await saveMeta(meta).catch(() => {});
   connectAccount();
   if (found) {
-    const imported = migrateState(found);
-    commit((s) => {
-      for (const k of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[k], imported[k]);
-    });
+    showState(mergeRaw(state, found.data));
+    await saveNow();
+    await keepInCloudMeta({ version: found.version });
   }
   await cloud.now();
   renderCloud();
-  const tickets = found ? Object.keys(migrateState(found).tickets).length : 0;
-  toast(found ? `Datos recuperados: ${tickets} ${plural(tickets, 'boleto')} ✔` : 'Has entrado. Tus datos se guardarán solos ✔');
+  const tickets = Object.keys(state.tickets).length;
+  toast(found ? `Todo junto y al día: ${tickets} ${plural(tickets, 'boleto')} ✔` : 'Has entrado. Tus datos se guardarán solos ✔');
 }
 
 async function signOutHere() {
@@ -940,13 +999,11 @@ function receiveMove() {
     const tickets = Object.keys(imported.tickets).length;
     const people = Object.keys(imported.people).filter((id) => id !== ME).length;
     const ok = await confirmDialog(
-      `Han llegado ${tickets} ${plural(tickets, 'boleto')} y ${people} ${plural(people, 'persona')} de la dirección antigua. Se añadirán a lo que tengas aquí (no se borra nada). ¿Añadirlos?`,
+      `Han llegado ${tickets} ${plural(tickets, 'boleto')} y ${people} ${plural(people, 'persona')} de la dirección antigua. Se añadirán a lo que tengas aquí: no se borra nada y, si algo ya estaba, se queda lo último que cambiaste. ¿Añadirlos?`,
     );
     if (!ok) return null;
-    commit((s) => {
-      for (const key of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[key], imported[key]);
-    });
-    await saveStateNow(state); // on disk before the old address is told it is done
+    commit((s) => addBackup(s, imported));
+    await saveNow(); // on disk before the old address is told it is done
     meta = { ...meta, tourSeen: true };
     await saveMeta(meta).catch(() => {});
     toast('Tus datos ya están aquí ✔', undefined, 'prize');
@@ -1111,10 +1168,12 @@ async function start() {
   render();
   if (raw) scheduleSave(); // rewrites data from older versions in the current format
 
+  followOtherTabs();
   document.documentElement.classList.toggle('cloud', cloudConfigured());
   if (cloudOn()) {
     connectAccount();
     if (meta.cloud.pending) cloud.schedule(); // a change that had not been uploaded yet
+    else cloud.pull(); // what other phones have changed
   }
   renderCloud();
 
@@ -1130,7 +1189,8 @@ async function start() {
   else showInvite();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenSince = Date.now();
-    else if (hiddenSince && Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) showInvite();
+    else cloud.pull();
+    if (!document.hidden && hiddenSince && Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) showInvite();
   });
 
   durable = await requestPersistentStorage();

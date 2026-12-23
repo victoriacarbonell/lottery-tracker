@@ -8,8 +8,9 @@
  *   sign in, as for any account.
  * - There is no email, so a forgotten password cannot be reset: the copy is lost.
  *
- * It is a backup, not live sync: each upload replaces the previous copy, and signing in on a
- * phone adds the copy to what that phone already has.
+ * Several phones can share a user. Before uploading, a phone checks whether the copy is still
+ * the one it last saw; if another phone has changed it, it downloads it and merges it first
+ * (see merge.js). The upload itself only goes through if nobody else uploaded in between.
  */
 import { CLOUD } from './config.js';
 
@@ -103,7 +104,7 @@ export async function decryptState(text, key) {
   return data;
 }
 
-/** An error the app can explain: 'taken', 'wrong', 'signedOut', 'offline' or 'server'. */
+/** An error the app can explain: 'taken', 'wrong', 'signedOut', 'key', 'captcha', 'confirm', 'offline' or 'server'. */
 export class CloudError extends Error {
   constructor(reason, detail = '') {
     super(`Cloud copy: ${reason} ${detail}`.trim());
@@ -185,45 +186,96 @@ async function refreshSession(session, config) {
   return toSession(r.data);
 }
 
+const COPY = '/rest/v1/lottery_backups';
+
 /**
  * Talks to Supabase for one signed-in person, renewing the session when it expires.
- * `onSession` is called with each renewed session so the app can keep it.
+ * The version of a copy is its updated_at, exactly as the server writes it.
+ * @param {object} session
+ * @param {Object} [deps]
+ * @param {(session: object) => any} [deps.onSession]  Keeps a renewed session.
+ * @param {() => Promise<object|undefined>} [deps.latestSession]  The one kept, maybe renewed by another tab.
+ * @param {() => string|undefined} [deps.getVersion]  The version this phone last saw.
+ * @param {(version: string) => any} [deps.onVersion]  Keeps it.
+ * @param {(raw: object) => any} [deps.onRemote]  Merges another phone's copy (not yet migrated) and saves it.
  */
-export function createAccount(session, { onSession = () => {}, config = CLOUD } = {}) {
+export function createAccount(session, {
+  onSession = () => {}, latestSession = async () => undefined,
+  getVersion = () => undefined, onVersion = () => {}, onRemote = () => {}, config = CLOUD,
+} = {}) {
   let current = session;
 
-  async function authed(path, options) {
-    if (current.expiresAt - Date.now() < 60_000) {
+  async function renew() {
+    // Each refresh token works once: if another tab has already used it, take what it got.
+    const kept = await latestSession();
+    if (kept?.userId === current.userId && kept.expiresAt > current.expiresAt) current = kept;
+    else {
       current = await refreshSession(current, config);
-      onSession(current);
+      await onSession(current);
     }
+  }
+
+  /** @param {number[]} [accept]  Error statuses the caller deals with itself. */
+  async function authed(path, options = {}, accept = []) {
+    if (current.expiresAt - Date.now() < 60_000) await renew();
     let r = await request(path, { ...options, token: current.access }, config);
     if (r.status === 401) {
-      current = await refreshSession(current, config);
-      onSession(current);
+      await renew();
       r = await request(path, { ...options, token: current.access }, config);
     }
     if (r.status === 401) throw new CloudError('signedOut');
-    if (!r.ok) throw new CloudError('server', why(r));
-    return r.data;
+    if (!r.ok && !accept.includes(r.status)) throw new CloudError('server', why(r));
+    return r;
+  }
+
+  /** The copy (not yet migrated) and its version, or null if there is none yet. */
+  async function download(key) {
+    const [row] = (await authed(`${COPY}?select=data,updated_at`)).data ?? [];
+    if (!row?.data) return null;
+    try {
+      return { data: await decryptState(row.data, key), version: row.updated_at };
+    } catch {
+      throw new CloudError('key'); // for example, encrypted again from another phone
+    }
+  }
+
+  /** Brings what another phone uploaded, if anything. Resolves to the version of the copy, or null. */
+  async function pull(key) {
+    const [row] = (await authed(`${COPY}?select=updated_at`)).data ?? [];
+    if (!row || row.updated_at === getVersion()) return row?.updated_at ?? null;
+    const copy = await download(key);
+    if (!copy) return null;
+    await onRemote(copy.data); // saved before saying that this version has been seen
+    await onVersion(copy.version);
+    return copy.version;
+  }
+
+  /** Uploads over `version` (or for the first time). Resolves to the new version, or null if someone was faster. */
+  async function push(state, key, version) {
+    const options = {
+      headers: { Prefer: 'return=representation' },
+      body: { user_id: current.userId, data: await encryptState(state, key), updated_at: new Date().toISOString() },
+    };
+    const r = version
+      ? await authed(`${COPY}?user_id=eq.${current.userId}&updated_at=eq.${encodeURIComponent(version)}&select=updated_at`, { method: 'PATCH', ...options })
+      : await authed(`${COPY}?select=updated_at`, { method: 'POST', ...options }, [409]);
+    return r.ok ? r.data?.[0]?.updated_at ?? null : null;
   }
 
   return {
     get userId() {
       return current.userId;
     },
-    /** Replaces the copy with this state. */
-    async upload(state, key) {
-      await authed('/rest/v1/lottery_backups?on_conflict=user_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { user_id: current.userId, data: await encryptState(state, key), updated_at: new Date().toISOString() },
-      });
-    },
-    /** The copy (not yet migrated), or null if there is none yet. */
-    async download(key) {
-      const rows = await authed('/rest/v1/lottery_backups?select=data', {});
-      return rows?.[0]?.data ? decryptState(rows[0].data, key) : null;
+    download,
+    pull,
+    /** Merges what other phones uploaded and uploads the result. */
+    async sync(getState, key) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const seen = await pull(key);
+        const version = await push(getState(), key, seen);
+        if (version) return onVersion(version);
+      }
+      throw new CloudError('server', 'busy');
     },
     /** Deletes the copy and the user. */
     async deleteAll() {
@@ -237,6 +289,9 @@ export function createAccount(session, { onSession = () => {}, config = CLOUD } 
 }
 
 const MAX_RETRY_MS = 15 * 60_000;
+
+/** One tab at a time, so two of them do not renew the session or upload at once. */
+const oneTabAtATime = (work) => (globalThis.navigator?.locks ? navigator.locks.request('mis-loterias-cloud', work) : work());
 
 /**
  * Keeps the cloud copy up to date: uploads a few seconds after the last change,
@@ -266,8 +321,7 @@ export function createUploader({ getState, onUploaded, onFailed, delayMs = 4000 
     if (running) return running;
     pending = false;
     const current = target;
-    running = current.account
-      .upload(getState(), current.key)
+    running = oneTabAtATime(() => current.account.sync(getState, current.key))
       .then(() => {
         failures = 0;
         if (current === target) onUploaded({ pending });
@@ -304,9 +358,23 @@ export function createUploader({ getState, onUploaded, onFailed, delayMs = 4000 
     },
     /** Uploads now; resolves when done, with everything up to this moment. */
     async now() {
-      if (running) await running; // that one may have started before the last change
+      while (running) await running; // that one may have started before the last change
       pending = true;
       return run();
+    },
+    /** Looks for changes from other phones. With no connection it does nothing: there will be another time. */
+    async pull() {
+      if (!target || running) return running;
+      const current = target;
+      running = oneTabAtATime(() => current.account.pull(current.key))
+        .catch((error) => {
+          if (current === target && ['signedOut', 'key'].includes(error.reason)) onFailed(error);
+        })
+        .finally(() => {
+          running = null;
+          if (pending && target) wait(delayMs);
+        });
+      return running;
     },
   };
 }

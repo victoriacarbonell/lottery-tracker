@@ -10,7 +10,7 @@
 import { $, escapeHtml as esc } from './utils.js';
 import { cloudConfigured } from './cloud.js';
 
-export const NEWS_VERSION = 4;
+export const NEWS_VERSION = 5;
 
 /** Oldest first; the list shows them the other way round, the newest on top. */
 const NEWS = [
@@ -30,6 +30,10 @@ const NEWS = [
   { since: 3, icon: '🙋', title: 'Más rápido si es solo para ti', text: 'Si un décimo es solo para ti, ya no te pregunta quién lo juega ni quién lo paga.' },
   { since: 3, icon: '🔔', title: 'Las novedades, aquí', text: 'Ya no salen solas al abrir la app: cuando haya algo nuevo, la campanita tendrá un puntito. Cuando las hayas visto, pulsa <b>Marcar todas como leídas</b>.' },
   { since: 4, icon: '👤', title: 'Mi cuenta y Saldos', text: 'Tu usuario y las copias de seguridad están ahora en <b>Mi cuenta</b>. Lo que antes era Cuentas se llama <b>Saldos</b>, y ahí tienes también el resumen y la gráfica por año.' },
+  ...(cloudConfigured()
+    ? [{ since: 5, icon: '📱', title: 'Los mismos datos en varios móviles', text: 'Entra con tu usuario en otro móvil o en el ordenador: lo que apuntes en uno llega a los demás al abrir la app, y ya no se pisan. Si cambias lo mismo en dos sitios, se queda lo último.' }]
+    : []),
+  { since: 5, icon: '📋', title: 'Pegar una copia', text: 'Lo que guardas con <b>Copiar copia</b> se recupera ahora con <b>Pegar copia</b>, en <b>Mi cuenta</b>.' },
 ];
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };

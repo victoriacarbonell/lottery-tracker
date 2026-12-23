@@ -48,10 +48,13 @@
  *   members: person ids (never ME).
  *
  * @typedef {{ people: Object<string, Person>, tickets: Object<string, Ticket>, photos: Object<string, Photo>,
- *   groups: Object<string, Group> }} AppState
+ *   groups: Object<string, Group>, deleted: Object<string, Object<string, number>> }} AppState
+ *   Everything also has updatedAt, when it last changed, and deleted keeps when each thing was
+ *   deleted, by kind and id: both are for merging two versions of the data (see merge.js).
  */
 
 import { splitByWeights } from './calculations.js';
+import { KINDS } from './merge.js';
 import { GAMES, NACIONAL_DRAWS, cleanBets, isDateStamp, dateStamp, nextDrawDate } from './games.js';
 
 /** Id used for the app's owner ("Yo"). Never stored as a Person. */
@@ -116,7 +119,11 @@ export function payModeOf(ticket) {
   return others.every((s) => !(s.contribution > 0)) ? 'gift' : 'custom';
 }
 
-export const emptyState = () => ({ people: {}, tickets: {}, photos: {}, groups: {} });
+export const emptyState = () => ({
+  people: {}, tickets: {}, photos: {}, groups: {}, deleted: { people: {}, tickets: {}, photos: {}, groups: {} },
+});
+
+const validTime = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
 
 /**
  * Turns whatever was stored (or imported from a backup) into a clean AppState.
@@ -162,6 +169,16 @@ export function migrateState(raw) {
       members: [...new Set(members)].filter((personId) => state.people[personId]),
       createdAt: Number(group?.createdAt) || 0,
     };
+  }
+
+  for (const kind of KINDS) {
+    for (const [id, item] of Object.entries(state[kind])) {
+      const updatedAt = validTime(raw[kind][id]?.updatedAt);
+      if (updatedAt) item.updatedAt = updatedAt;
+    }
+    for (const [id, time] of Object.entries(raw.deleted?.[kind] ?? {})) {
+      if (validTime(time) && !state[kind][id]) state.deleted[kind][id] = time;
+    }
   }
 
   return state;

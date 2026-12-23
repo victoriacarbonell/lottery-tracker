@@ -3,7 +3,7 @@
  * Strategy: network first (so updates arrive), cached copy when offline.
  * Bump CACHE_NAME whenever the list of files changes.
  */
-const CACHE_NAME = 'decimos-v26';
+const CACHE_NAME = 'decimos-v27';
 const APP_FILES = [
   './',
   'index.html',
@@ -29,6 +29,7 @@ const APP_FILES = [
   'js/describe.js',
   'js/dialogs.js',
   'js/games.js',
+  'js/merge.js',
   'js/model.js',
   'js/people-tools.js',
   'js/photos.js',
