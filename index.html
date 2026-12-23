@@ -77,6 +77,7 @@
       <div class="kpi"><small>Te has gastado</small><b id="kSpent">0 €</b></div>
       <div class="kpi"><small>Te deben</small><b id="kOwed" class="pos">0 €</b></div>
       <div class="kpi"><small>Debes</small><b id="kOwe" class="neg">0 €</b></div>
+      <p class="kscope" id="kScope" hidden><span id="kScopeTxt"></span> <button type="button" class="linkbtn" id="kScopeClear">Ver todo</button></p>
     </div>
 
     <!-- Tickets -->
@@ -90,6 +91,7 @@
         <select id="fgame" aria-label="Filtrar por juego">
           <option value="">Todos los juegos</option>
         </select>
+        <select id="fyear" aria-label="Filtrar por año" hidden></select>
       </div>
       <div class="list" id="tlist"></div>
     </section>
@@ -215,6 +217,10 @@
         <details>
           <summary>Tengo varios décimos con el mismo número. ¿Los apunto uno a uno?</summary>
           <p>No hace falta: apúntalos juntos y pon cuántos son en <i>Décimos</i>. El precio y el premio se multiplican por el número de décimos.</p>
+        </details>
+        <details>
+          <summary>¿Puedo ver solo lo de un juego o de un año?</summary>
+          <p>Sí. Encima de la lista eliges el juego y, si tienes sorteos de más de un año, el año. Las cuentas de arriba (<i>Te has gastado</i>, <i>Te deben</i> y <i>Debes</i>) pasan a contar solo lo que se ve, y debajo te dice qué estás filtrando; con <i>Ver todo</i> vuelves a verlo todo. Los sorteos que ya han pasado salen más claritos.</p>
         </details>
         <details>
           <summary>¿Cómo marco que alguien ya me ha pagado?</summary>

@@ -114,6 +114,10 @@ header .holly { display: none; position: absolute; z-index: 2; top: calc(0.5rem 
 }
 .kpi small { display: block; color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
 .kpi b { font: 800 1.375rem/1.2 Fraunces, serif; }
+/* Under the totals when the list is filtered: they count only what is shown. */
+.kscope { grid-column: 1 / -1; margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.kscope[hidden] { display: none; }
+.kscope .linkbtn { display: inline; margin: 0; padding: 0; font-size: inherit; }
 /* With big text there is no room for three boxes side by side: one per line instead. */
 main { container-type: inline-size; }
 @container (max-width: 20rem) {
@@ -129,7 +133,10 @@ main section.on { display: block; }
 
 .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0 0.875rem; }
 .bar input { flex: 1 1 10rem; }
-.bar select { flex: 1 0 auto; width: auto; max-width: 100%; } /* as wide as «Todos los juegos», never wider than the screen */
+/* Each filter as wide as its longest option; game and year side by side when they fit. */
+.bar select { flex: 1 0 auto; width: auto; max-width: 100%; }
+#s-tickets .bar input { flex-basis: 100%; }
+.bar select[hidden] { display: none; }
 
 input, select, textarea {
   width: 100%;
@@ -664,3 +671,7 @@ small.prize-why { display: block; margin-top: 0.125rem; font-weight: 400; }
 .prize-row { flex-wrap: wrap; }
 .prize-row > span { flex: 1 1 11rem; }
 .prize-row > b { margin-left: auto; }
+
+/* Draws already over look switched off, so the ones still to come stand out. */
+.ticket.past { opacity: 0.6; }
+.ticket.past:hover, .ticket.past:focus-visible { opacity: 0.85; }

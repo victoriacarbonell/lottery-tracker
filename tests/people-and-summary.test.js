@@ -100,3 +100,14 @@ test('search ignores accents and capitals and matches every word', async () => {
   assert.deepEqual(found('viernes'), ['b']);
   assert.deepEqual(found('bar euromillones'), []);
 });
+
+test('filters by game and year, and lists the years with a draw', async () => {
+  const { filterTickets, ticketYears } = await import('../js/views.js');
+  const t = (game, drawDate) => ({ game, draw: game === 'nacional' ? 'sabado' : '', drawDate, price: 6, paidBy: ME, shares: [share(ME)], createdAt: 1 });
+  const state = migrateState({ tickets: { a: t('nacional', '2025-12-20'), b: t('euromillones', '2026-03-10'), c: t('nacional', '2026-12-26'), d: t('nacional', '2027-01-02') } });
+  const ids = (f) => filterTickets(state, f).map((x) => x.id).sort();
+  assert.deepEqual(ids({ year: '2026' }), ['b', 'c']);
+  assert.deepEqual(ids({ year: '2026', game: 'nacional' }), ['c']);
+  assert.deepEqual(ids({}), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(ticketYears(state), ['2027', '2026', '2025']);
+});

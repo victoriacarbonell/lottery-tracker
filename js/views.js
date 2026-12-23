@@ -111,7 +111,7 @@ function ticketCard(state, ticket, today) {
   ].filter(Boolean);
 
   return `
-    <button class="ticket" data-view="${esc(ticket.id)}">
+    <button class="ticket${ticket.drawDate < today ? ' past' : ''}" data-view="${esc(ticket.id)}">
       ${nacional ? `<span class="n">${esc(ticket.number || '·····')}</span>` : `<span class="n icon" aria-hidden="true">${gameOf(ticket).icon}</span>`}
       <h3>${esc(ticketTitle(ticket))}</h3>
       <span class="amt">${formatEuro(myShare(ticket))}<small>de ${formatEuro(ticketTotal(ticket))}</small></span>
@@ -121,16 +121,30 @@ function ticketCard(state, ticket, today) {
 }
 
 /**
+ * The tickets the list shows with the search and the filters: the totals at the top add
+ * up these same ones, so what you see and what it costs always match.
+ * @param {{ query?: string, game?: string, year?: string }} filters  year as 'YYYY', of the draw.
+ */
+export function filterTickets(state, { query = '', game = '', year = '' } = {}) {
+  return ticketList(state).filter((t) =>
+    (!game || t.game === game) && (!year || t.drawDate.slice(0, 4) === year) && matchesSearch(state, t, query));
+}
+
+/** The years with a draw, the latest first, for the year filter. */
+export const ticketYears = (state) =>
+  [...new Set(ticketList(state).map((t) => t.drawDate.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
+
+/**
  * The list of tickets: first the draws still to come, the closest first, then the ones
  * already drawn, the latest first.
  */
-export function ticketsView(state, { query, game, today = dateStamp() }) {
+export function ticketsView(state, { query, game, year, today = dateStamp() }) {
   const all = ticketList(state);
-  const visible = all.filter((t) => (!game || t.game === game) && matchesSearch(state, t, query));
+  const visible = filterTickets(state, { query, game, year });
   if (!visible.length) {
     return `<div class="empty">${
       all.length
-        ? 'Nada coincide con la búsqueda.'
+        ? 'Nada coincide con la búsqueda o los filtros.'
         : 'Aún no has apuntado nada.<br>Pulsa el botón <b>+</b> para añadir tu primer décimo o boleto.'
     }</div>`;
   }

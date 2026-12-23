@@ -135,15 +135,43 @@ function deleteTicket(id) {
 
 /* ---------- rendering ---------- */
 
+/** The search and filters of the list, which also decide what the totals at the top add up. */
+function listFilters() {
+  return { query: $('#q').value.trim(), game: $('#fgame').value, year: $('#fyear').value };
+}
+
+/** The year filter offers the years with a draw; it only shows when there is more than one. */
+function renderYears() {
+  const years = views.ticketYears(state);
+  const chosen = years.includes($('#fyear').value) ? $('#fyear').value : '';
+  $('#fyear').innerHTML = '<option value="">Todos los años</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
+  $('#fyear').value = chosen;
+  $('#fyear').hidden = years.length < 2 && !chosen;
+}
+
+/** "Solo Euromillones · 2026 · «bar»": what the totals are counting, when it is not everything. */
+function renderScope(filters) {
+  const parts = [
+    filters.game && GAMES[filters.game].short,
+    filters.year,
+    filters.query && `«${filters.query}»`,
+  ].filter(Boolean);
+  $('#kScope').hidden = !parts.length;
+  $('#kScopeTxt').textContent = parts.length ? `Cuentas de lo filtrado: ${parts.join(' · ')}` : '';
+}
+
 function render() {
   const tickets = views.ticketList(state);
-  const totals = computeTotals(tickets);
+  renderYears();
+  const filters = listFilters();
+  const totals = computeTotals(views.filterTickets(state, filters));
 
   $('#kSpent').textContent = formatEuro(totals.spent);
   $('#kOwed').textContent = formatEuro(totals.owedToMe);
   $('#kOwe').textContent = formatEuro(totals.iOwe);
+  renderScope(filters);
 
-  $('#tlist').innerHTML = views.ticketsView(state, { query: $('#q').value.trim().toLowerCase(), game: $('#fgame').value });
+  $('#tlist').innerHTML = views.ticketsView(state, filters);
   $('#nextDraw').innerHTML = nextDrawHtml(tickets);
   $('#nextDraw').hidden = !$('#nextDraw').innerHTML;
   $('#plist').innerHTML = views.peopleView(state);
@@ -704,6 +732,13 @@ function bindEvents() {
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
   $('#fgame').addEventListener('change', render);
+  $('#fyear').addEventListener('change', render);
+  $('#kScopeClear').addEventListener('click', () => {
+    $('#q').value = '';
+    $('#fgame').value = '';
+    $('#fyear').value = '';
+    render();
+  });
   $('#fab').addEventListener('click', () => assistant.open());
   $('#pMany').addEventListener('click', askAndAddPeople);
   $('#gNew').addEventListener('click', () => openGroup());
