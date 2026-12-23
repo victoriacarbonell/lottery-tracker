@@ -110,7 +110,7 @@ function ticketCard(state, ticket, today) {
     !ticket.prizeChecked && ticket.drawDate < today && '<span class="tag check">¿Ha tocado?</span>',
   ].filter(Boolean);
 
-  return `
+  const card = `
     <button class="ticket${ticket.drawDate < today ? ' past' : ''}" data-view="${esc(ticket.id)}">
       ${nacional ? `<span class="n">${esc(ticket.number || '·····')}</span>` : `<span class="n icon" aria-hidden="true">${gameOf(ticket).icon}</span>`}
       <h3>${esc(ticketTitle(ticket))}</h3>
@@ -118,7 +118,12 @@ function ticketCard(state, ticket, today) {
       <span class="meta">${esc(ticket.place || 'Sin sitio')} · pagó ${esc(personName(state, ticket.paidBy))}</span>
       <span class="tags">${tags.join('')}</span>
     </button>`;
+  // With something still to pay, swiping it to the left marks it as paid.
+  return pendingDebts(ticket).length ? swipeable(card, '✔ Pagado', `data-swipe-paid="${esc(ticket.id)}"`) : card;
 }
+
+/** Wraps a card so it can be swiped to the left; the label shows behind it. */
+const swipeable = (card, label, data) => `<div class="swipe" data-swipe-label="${esc(label)}" ${data}>${card}</div>`;
 
 /**
  * The tickets the list shows with the search and the filters: the totals at the top add
@@ -294,7 +299,7 @@ export function balancesView(state) {
       const lines = entry.items
         .map((item) => `<li>${esc(ticketLabel(item.ticket))}: ${item.direction === 'owedToMe' ? 'te debe' : 'le debes'} ${formatEuro(item.amount)}</li>`)
         .join('');
-      return `
+      return swipeable(`
         <div class="person">
           <div class="top">
             <h3 class="named">${avatar(state, personId)}${esc(personName(state, personId))}</h3>
@@ -305,7 +310,7 @@ export function balancesView(state) {
             <button class="btn sm" data-settle="${esc(personId)}">Marcar como saldado</button>
             <button class="btn sec sm" data-message="${esc(personId)}">💬 Enviar mensaje</button>
           </div>
-        </div>`;
+        </div>`, '✔ Saldado', `data-swipe-settle="${esc(personId)}"`);
     })
     .join('');
 }
@@ -341,6 +346,41 @@ export function summaryView(state, totals) {
   ];
   const line = ([label, value, kind]) => `<div class="sumline${kind ? ` ${kind}` : ''}"><span>${label}</span><b>${esc(value)}</b></div>`;
   return rows.map(line).join('') + gamesSummary(tickets, line);
+}
+
+/**
+ * A bar chart of what the owner spent and won (approx., after tax) each year: two bars per
+ * year on one scale, both in euros, with the amount written next to each bar so the
+ * colour is never the only clue. The latest year first.
+ */
+export function yearChart(state) {
+  const byYear = new Map();
+  for (const t of ticketList(state)) {
+    const year = t.drawDate.slice(0, 4);
+    if (!/^\d{4}$/.test(year)) continue;
+    const row = byYear.get(year) ?? { spent: 0, won: 0 };
+    row.spent += myCost(t);
+    row.won += estimateNetPrize(t);
+    byYear.set(year, row);
+  }
+  const years = [...byYear.entries()].sort(([a], [b]) => b.localeCompare(a))
+    .map(([year, r]) => ({ year, spent: roundCents(r.spent), won: roundCents(r.won) }));
+  if (!years.length || years.every((y) => !y.spent && !y.won)) return '';
+  const max = Math.max(...years.flatMap((y) => [y.spent, y.won]));
+  const bar = (kind, label, value) => {
+    const width = value ? Math.max(1.5, (value / max) * 100) : 0;
+    return `<div class="ybar ${kind}"><span class="ybar-name">${label}</span><span class="ybar-track"><span class="ybar-fill" style="width:${width.toFixed(1)}%"></span></span><b>${formatEuro(value)}</b></div>`;
+  };
+  return `
+    <h3>Por año</h3>
+    <p class="ylegend" aria-hidden="true"><span class="ykeyrow"><span class="ykey spent"></span> Gastado</span> <span class="ykeyrow"><span class="ykey won"></span> Premio para ti (aprox.)</span></p>
+    ${years.map((y) => {
+      const balance = roundCents(y.won - y.spent);
+      return `<div class="yrow" role="group" aria-label="${y.year}: gastado ${formatEuro(y.spent)}, premio ${formatEuro(y.won)}">
+        <div class="yhead"><b>${y.year}</b><small class="${balance >= 0 ? 'pos' : 'muted'}">${balance >= 0 ? `ganas ${formatEuro(balance)}` : `pierdes ${formatEuro(-balance)}`}</small></div>
+        ${bar('spent', 'Gastado', y.spent)}${bar('won', 'Premio', y.won)}
+      </div>`;
+    }).join('')}`;
 }
 
 /** What the owner spent and won in each game, only for the games they have played. */

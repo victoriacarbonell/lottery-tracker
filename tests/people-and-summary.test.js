@@ -111,3 +111,25 @@ test('filters by game and year, and lists the years with a draw', async () => {
   assert.deepEqual(ids({}), ['a', 'b', 'c', 'd']);
   assert.deepEqual(ticketYears(state), ['2027', '2026', '2025']);
 });
+
+test('swiping a ticket marks paid only what involves me', async () => {
+  const { settleTicket } = await import('../js/calculations.js');
+  const ticket = { game: 'nacional', draw: 'navidad', drawDate: '2026-12-22', price: 20, quantity: 1, paidBy: ME,
+    shares: [share(ME), { ...share('a'), paid: false }, { ...share('b'), paid: true }], createdAt: 1 };
+  const done = settleTicket(ticket);
+  assert.deepEqual(done.shares.map((s) => s.paid), [ticket.shares[0].paid, true, true]);
+  assert.equal(settleTicket(done), null, 'nothing left to mark');
+  const theirs = { ...ticket, paidBy: 'a', shares: [{ ...share(ME), paid: false }, { ...share('b'), paid: false }] };
+  assert.deepEqual(settleTicket(theirs).shares.map((s) => s.paid), [true, false], 'what b owes a is not mine to mark');
+});
+
+test('the year chart adds up spending and prizes per year, latest first', async () => {
+  const { yearChart } = await import('../js/views.js');
+  const t = (drawDate, prize = 0) => ({ game: 'nacional', draw: 'sabado', drawDate, price: 6, quantity: 1, paidBy: ME, prize, prizeChecked: true, shares: [share(ME)], createdAt: 1 });
+  const html = yearChart(migrateState({ tickets: { a: t('2025-03-01'), b: t('2026-05-02', 60), c: t('2026-06-06') } }));
+  assert.ok(html.indexOf('2026') < html.indexOf('2025'));
+  assert.match(html, /2026: gastado 12,00\s€, premio 60,00\s€/);
+  assert.match(html, /ganas 48,00\s€/);
+  assert.match(html, /pierdes 6,00\s€/);
+  assert.equal(yearChart(migrateState({})), '');
+});

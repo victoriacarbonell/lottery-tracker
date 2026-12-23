@@ -190,6 +190,20 @@ export function computeTotals(tickets) {
  * Marks every pending debt between the owner and `personId` in this ticket as paid.
  * @returns {object|null} The updated ticket, or null if nothing changed.
  */
+/** Marks as paid everything still owed on one ticket between the owner and the others. */
+export function settleTicket(ticket) {
+  let changed = false;
+  const shares = ticket.shares.map((s) => {
+    const mine = ticket.paidBy === ME || s.personId === ME;
+    if (mine && !s.paid && s.personId !== ticket.paidBy) {
+      changed = true;
+      return { ...s, paid: true };
+    }
+    return s;
+  });
+  return changed ? { ...ticket, shares } : null;
+}
+
 export function settleWith(ticket, personId) {
   let changed = false;
   const shares = ticket.shares.map((s) => {

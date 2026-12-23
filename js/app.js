@@ -2,7 +2,7 @@
  * Entry point: holds the app state, wires events and renders the screens.
  */
 import { emptyState, migrateState, pickColour, PRIZES } from './model.js';
-import { computeTotals, settleWith, roundCents } from './calculations.js';
+import { computeTotals, settleWith, settleTicket, roundCents } from './calculations.js';
 import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
 import { exportBackup, parseBackup } from './backup.js';
@@ -17,6 +17,8 @@ import { createTour, NEWS_VERSION, hasNews } from './tour.js';
 import { createAssistant } from './assistant.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { initTextSize } from './text-size.js';
+import { enableSwipe } from './swipe.js';
+import { canVibrate, vibrationOn, setVibration } from './haptics.js';
 import { cloudConfigured, normalizeUsername, MIN_PASSWORD, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
 
 const BACKUP_REMINDER_DAYS = 7;
@@ -177,7 +179,10 @@ function render() {
   $('#plist').innerHTML = views.peopleView(state);
   $('#glist').innerHTML = views.groupsView(state);
   $('#mlist').innerHTML = views.balancesView(state);
+  $('.swipe-hint').hidden = !$('#mlist .swipe');
   $('#summary').innerHTML = views.summaryView(state, totals);
+  $('#yearChart').innerHTML = views.yearChart(state);
+  $('#yearChart').hidden = !$('#yearChart').innerHTML;
   renderBackupReminder(tickets.length);
   renderCloud();
 }
@@ -304,7 +309,7 @@ function wirePrizeBox(id) {
     const bets = Math.max(1, Math.round(Number($('#vPrizeBets')?.value) || 1));
     commit((s) => (s.tickets[id] = { ...ticket, prize, prizeChecked: true, prizeBets: prize ? Math.min(bets, betCount(ticket.game, ticket.bets)) : 1 }));
     renderTicketDetail(id);
-    toast(prize ? '¡Enhorabuena! 🎉' : 'Apuntado: sin premio');
+    toast(prize ? '¡Enhorabuena! 🎉' : 'Apuntado: sin premio', undefined, prize ? 'prize' : 'tap');
   };
   $('#vPrizeSave').onclick = () => {
     const prize = roundCents($('#vPrize').value);
@@ -403,14 +408,34 @@ async function deletePerson(id) {
 
 async function settle(personId) {
   if (!(await confirmDialog(`¿Marcar como saldadas todas las cuentas con ${views.personName(state, personId)}?`))) return;
+  settleNow(personId);
+}
+
+/**
+ * Applies `change` to the tickets it returns a new version of, with a toast that can put
+ * them back as they were.
+ */
+function updateTickets(change, message) {
+  const before = {};
   commit((s) => {
     for (const [id, ticket] of Object.entries(s.tickets)) {
-      const updated = settleWith(ticket, personId);
-      if (updated) s.tickets[id] = updated;
+      const updated = change(ticket, id);
+      if (updated) {
+        before[id] = ticket;
+        s.tickets[id] = updated;
+      }
     }
   });
-  toast('Cuentas saldadas ✔');
+  toast(message, undo(() => commit((s) => {
+    for (const [id, ticket] of Object.entries(before)) if (s.tickets[id]) s.tickets[id] = ticket;
+  })));
 }
+
+/** Everything with someone settled: from the button (after asking) or by swiping. */
+const settleNow = (personId) => updateTickets((ticket) => settleWith(ticket, personId), `Cuentas con ${views.personName(state, personId)} saldadas ✔`);
+
+/** One ticket paid, by swiping it in the list. */
+const payTicket = (ticketId) => updateTickets((ticket, id) => (id === ticketId ? settleTicket(ticket) : null), 'Marcado como pagado ✔');
 
 /**
  * Sends someone what they owe (or are owed): the phone's share menu, where WhatsApp is,
@@ -767,6 +792,11 @@ function bindEvents() {
   $('#q').addEventListener('input', render);
   $('#fgame').addEventListener('change', render);
   $('#fyear').addEventListener('change', render);
+  enableSwipe($('#mlist'), (card) => settleNow(card.dataset.swipeSettle));
+  enableSwipe($('#tlist'), (card) => payTicket(card.dataset.swipePaid));
+  $('#vibrateCard').hidden = !canVibrate();
+  $('#vibrate').checked = vibrationOn();
+  $('#vibrate').addEventListener('change', (event) => setVibration(event.target.checked));
   $('#kScopeClear').addEventListener('click', () => {
     $('#q').value = '';
     $('#fgame').value = '';

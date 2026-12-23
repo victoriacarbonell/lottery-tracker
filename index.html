@@ -119,6 +119,7 @@
     <!-- Balances -->
     <section id="s-money">
       <h2>Cuentas</h2>
+      <p class="hint swipe-hint">Truco: desliza a una persona hacia la izquierda para saldar sus cuentas.</p>
       <div id="mlist"></div>
     </section>
 
@@ -126,6 +127,7 @@
     <section id="s-more">
       <h2>Resumen y copia de seguridad</h2>
       <div class="card" id="summary"></div>
+      <div class="card ychart" id="yearChart" hidden></div>
       <div class="card">
         <h3>Premios por décimo (Navidad)</h3>
         <p class="hint">Lo que se cobra por cada décimo de 20 € y qué significa cada premio. Si un número tiene varios, se suman.</p>
@@ -156,6 +158,9 @@
         <h3>Tamaño de la letra</h3>
         <p class="hint">Hazla más grande si te cuesta leer. También puedes ampliar con dos dedos.</p>
         <div class="seg sizes" id="textSize"></div>
+      </div>
+      <div class="card" id="vibrateCard" hidden>
+        <label class="check"><input type="checkbox" id="vibrate"> Vibrar un poquito al guardar, borrar o cuando toca un premio</label>
       </div>
       <div class="again">
         <button class="btn sec sm" id="tourAgain">👋 Ver el tour de bienvenida</button>
@@ -221,6 +226,14 @@
         <details>
           <summary>¿Puedo ver solo lo de un juego o de un año?</summary>
           <p>Sí. Encima de la lista eliges el juego y, si tienes sorteos de más de un año, el año. Las cuentas de arriba (<i>Te has gastado</i>, <i>Te deben</i> y <i>Debes</i>) pasan a contar solo lo que se ve, y debajo te dice qué estás filtrando; con <i>Ver todo</i> vuelves a verlo todo. Los sorteos que ya han pasado salen más claritos.</p>
+        </details>
+        <details>
+          <summary>¿Hay alguna forma rápida de marcar que ya me han pagado?</summary>
+          <p>Sí: desliza el dedo hacia la izquierda. En <i>Cuentas</i>, sobre una persona, se saldan todas sus cuentas; en la lista de boletos, sobre uno que pone <i>pendiente de pagar</i>, se marca ese como pagado. Si te equivocas, pulsa <i>Deshacer</i> en el aviso de abajo.</p>
+        </details>
+        <details>
+          <summary>¿Puedo ver cuánto he gastado y ganado cada año?</summary>
+          <p>Sí, en <i>Resumen</i> hay una gráfica <i>Por año</i>: lo que te has gastado y lo que te ha tocado a ti (aproximado, después de impuestos), con lo que ganas o pierdes cada año.</p>
         </details>
         <details>
           <summary>¿Cómo marco que alguien ya me ha pagado?</summary>

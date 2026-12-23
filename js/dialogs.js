@@ -1,5 +1,6 @@
 /** Toast messages and in-page confirm/prompt dialogs (native alert/confirm look out of place in an installed app). */
 import { $ } from './utils.js';
+import { buzz } from './haptics.js';
 
 let toastTimer;
 
@@ -8,8 +9,10 @@ let toastTimer;
  * button; the action runs at most once, and only while the message is on screen.
  * @param {string} message
  * @param {{ label: string, run: () => void }} [action]
+ * @param {'tap'|'prize'} [feel]  the vibration that goes with it, on phones that can
  */
-export function toast(message, action) {
+export function toast(message, action, feel = 'tap') {
+  buzz(feel);
   const el = $('#toast');
   el.replaceChildren(message);
   if (action) {
