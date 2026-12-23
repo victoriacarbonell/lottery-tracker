@@ -75,6 +75,10 @@
 
     <!-- Tickets -->
     <section id="s-tickets" class="on">
+      <div class="banner move-banner" id="moveBanner" hidden>
+        <span id="moveBannerTxt">📦 La app cambia de dirección. Llévate tus datos a la nueva.</span>
+        <button type="button" class="btn sm" id="moveBannerBtn">Ver cómo</button>
+      </div>
       <div class="banner" id="bkBanner" hidden>
         <span id="bkBannerTxt"></span>
         <button class="btn sm" id="bkBannerBtn">Guardar copia</button>
@@ -506,6 +510,41 @@
 
   <!-- Username and password of the automatic copy -->
   <!-- Reminder to keep a copy online, every time the app is opened, until there is an account -->
+  <dialog id="dMove" class="small" aria-labelledby="moveTitle">
+    <div class="db invite">
+      <div class="invite-icon" aria-hidden="true">📦</div>
+      <h2 id="moveTitle" class="dtitle">La app cambia de dirección</h2>
+      <p id="moveIntro">Ahora está en <b class="move-host" id="moveHost"></b>. Lo que guardas se queda en la dirección donde lo apuntaste, así que hay que llevártelo. Aquí no se borra nada.</p>
+      <p id="moveText"></p>
+      <ol class="home-steps" id="moveSteps" hidden>
+        <li>Pulsa <b>Abrir la nueva dirección</b>.</li>
+        <li><b>Añádela a la pantalla de inicio.</b> En iPhone: botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Añadir a pantalla de inicio</b>. En Android: menú <b>⋮</b> → <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</li>
+        <li><b>Borra este icono antiguo</b>: mantenlo pulsado → <b>Eliminar</b>.</li>
+      </ol>
+      <p class="move-done" id="moveDone" hidden></p>
+      <button type="button" class="linkbtn" id="moveOther"></button>
+      <div class="foot">
+        <button type="button" class="btn sec" id="moveNo">Ahora no</button>
+        <button type="button" class="btn" id="moveYes"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dHome" class="small" aria-labelledby="homeTitle">
+    <div class="db invite">
+      <div class="invite-icon" aria-hidden="true">📲</div>
+      <h2 id="homeTitle" class="dtitle">Cambia el icono de la pantalla de inicio</h2>
+      <p>Tu icono de <b>Mis loterías</b> todavía abre la dirección antigua. Para entrar siempre aquí:</p>
+      <ol class="home-steps">
+        <li><b>Añade esta dirección</b> a la pantalla de inicio. En iPhone: botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Añadir a pantalla de inicio</b>. En Android: menú <b>⋮</b> → <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</li>
+        <li><b>Borra el icono antiguo</b>: mantenlo pulsado → <b>Eliminar</b>. Tus datos ya están aquí.</li>
+      </ol>
+      <div class="foot">
+        <button type="button" class="btn" id="homeOk">Entendido</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dInvite" class="small" aria-labelledby="invTitle">
     <div class="db invite">
       <div class="invite-icon" aria-hidden="true">☁️</div>

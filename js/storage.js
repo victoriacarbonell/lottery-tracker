@@ -63,6 +63,8 @@ export async function loadRawState() {
 
 export const loadMeta = async () => (await read('meta').catch(() => null)) ?? { lastBackup: 0 };
 export const saveMeta = (meta) => write('meta', meta);
+/** Saves the state now, for when something must be on disk before going on. */
+export const saveStateNow = (state) => write('state', state);
 
 /** Saves the state shortly after the last change, so quick edits become one write. */
 export function createDebouncedSaver(getState, onError, delayMs = 150) {

@@ -1,10 +1,11 @@
 /**
  * Entry point: holds the app state, wires events and renders the screens.
  */
-import { emptyState, migrateState, pickColour, PRIZES } from './model.js';
+import { ME, emptyState, migrateState, pickColour, PRIZES } from './model.js';
 import { computeTotals, settleWith, settleTicket, roundCents } from './calculations.js';
 import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
-import { initStorage, loadRawState, loadMeta, saveMeta, createDebouncedSaver, requestPersistentStorage } from './storage.js';
+import { initStorage, loadRawState, loadMeta, saveMeta, saveStateNow, createDebouncedSaver, requestPersistentStorage } from './storage.js';
+import { onOldAddress, arrivingMove, moveAnnounced, installed, sendData, receiveData, ASK_HASH, NEW_HOST } from './move.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
 import { startCountdown, nextDrawHtml } from './countdown.js';
@@ -177,6 +178,7 @@ function render() {
 
   $('#tlist').innerHTML = views.ticketsView(state, filters);
   $('#nextDraw').innerHTML = nextDrawHtml(tickets);
+  renderMove();
   $('#nextDraw').hidden = !$('#nextDraw').innerHTML;
   $('#plist').innerHTML = views.peopleView(state);
   $('#glist').innerHTML = views.groupsView(state);
@@ -753,6 +755,153 @@ function needsInvite() {
   return cloudConfigured() && !cloudOn() && !document.querySelector('dialog[open]');
 }
 
+/* ---------- moving to the new address ---------- */
+
+const hasData = () => Object.keys(state.tickets).length > 0 || Object.keys(state.people).length > 1;
+
+function renderMove() {
+  $('#moveBanner').hidden = !moveAnnounced() || !hasData();
+  $('#moveBannerTxt').textContent = meta.movedAt
+    ? `✔ Ya te has llevado tus datos. Usa la nueva dirección: ${NEW_HOST}`
+    : '📦 La app cambia de dirección. Llévate tus datos a la nueva.';
+  $('#moveBannerBtn').textContent = meta.movedAt ? 'Abrir' : 'Ver cómo';
+}
+
+const openNewAddress = () => window.open(`https://${NEW_HOST}/`, '_blank');
+
+/** Old address: explains the move and does it. People with a user just sign in there. */
+function showMove() {
+  const dialog = $('#dMove');
+  const user = meta.cloud?.username;
+  const homeScreenIphone = navigator.standalone === true; // its data may not reach Safari
+  const locked = Boolean(meta.movedAt);
+  const signedIn = cloudOn();
+  $('#moveHost').textContent = NEW_HOST;
+  $('#moveDone').hidden = true;
+  $('#moveOther').hidden = false;
+  $('#moveIntro').hidden = locked;
+  $('#moveSteps').hidden = !locked;
+  $('#moveNo').hidden = locked;
+  $('#moveTitle').textContent = locked ? 'Esta dirección ya no se usa' : 'La app cambia de dirección';
+  if (locked) {
+    // After the move the old address can no longer be used: two copies would drift apart.
+    // Opening it means the home screen icon still points here.
+    $('#moveText').innerHTML = `Tus datos ya están en <b class="move-host">${escapeHtml(NEW_HOST)}</b>. Para que no haya dos versiones distintas, aquí ya no se puede apuntar nada. Así se cambia el icono:`;
+    $('#moveYes').textContent = 'Abrir la nueva dirección';
+    $('#moveOther').textContent = 'Volver a pasar mis datos (si allí faltara algo)';
+  } else if (user && !signedIn) {
+    $('#moveText').innerHTML = `Tienes el usuario <b>«${escapeHtml(user)}»</b>, pero en este móvil has cerrado la sesión. Entra otra vez aquí para que tus datos se guarden, y luego entra con él en la nueva dirección.`;
+    $('#moveYes').textContent = 'Entrar';
+    $('#moveOther').textContent = 'Pasarlos sin usuario';
+  } else if (user) {
+    $('#moveText').innerHTML = `Tienes el usuario <b>«${escapeHtml(user)}»</b>: abre la nueva dirección, pulsa <b>Ya tengo usuario: entrar</b> y tus datos llegan solos.`;
+    $('#moveYes').textContent = 'Abrir la nueva dirección';
+    $('#moveOther').textContent = 'Pasarlos sin usuario';
+  } else if (homeScreenIphone) {
+    $('#moveText').innerHTML = 'En el iPhone, con la app en la pantalla de inicio, lo más seguro es <b>crear un usuario</b> aquí. Luego abres la nueva dirección, entras con él y tus datos llegan solos.';
+    $('#moveYes').textContent = 'Crear usuario';
+    $('#moveOther').textContent = 'Probar a pasarlos directamente';
+  } else {
+    $('#moveText').innerHTML = 'Pulsa <b>Llevar mis datos</b>: se abre la nueva dirección y te los pasa directamente, sin internet de por medio. Después, añade la nueva a la pantalla de inicio.';
+    $('#moveYes').textContent = 'Llevar mis datos';
+    $('#moveOther').textContent = 'Prefiero crear un usuario';
+  }
+  const direct = () => {
+    $('#moveDone').hidden = false;
+    $('#moveDone').textContent = 'Abriendo la nueva dirección… Acepta allí para añadir tus datos.';
+    sendData(() => state, {
+      onDone: ({ tickets }) => {
+        lockOldAddress();
+        $('#moveDone').hidden = false;
+        $('#moveDone').textContent = `✔ Hecho: ${tickets} ${plural(tickets, 'boleto')} en la nueva dirección.`;
+        toast('Datos llevados a la nueva dirección ✔', undefined, 'prize');
+      },
+      onCancel: () => {
+        $('#moveDone').textContent = 'No se ha pasado nada: lo has cancelado en la nueva dirección.';
+      },
+      onNoAnswer: () => {
+        $('#moveDone').textContent = 'La nueva dirección no ha contestado. Crea un usuario aquí y luego entra con él en la nueva: es lo más seguro.';
+        $('#moveOther').textContent = 'Crear usuario';
+        $('#moveOther').onclick = account('signUp');
+      },
+    });
+  };
+  const account = (mode) => () => {
+    dialog.close();
+    openAccountDialog(mode, user ?? '');
+  };
+  // With a user the data travels through the internet copy: once it is up to date there,
+  // opening the new address is the move, and this one is locked.
+  const viaAccount = async () => {
+    openNewAddress();
+    if (cloud.active) await cloud.now();
+    if (cloudFailing) {
+      $('#moveDone').hidden = false;
+      $('#moveDone').textContent = 'No se ha podido subir lo último a internet. Vuelve a intentarlo con conexión antes de entrar en la nueva.';
+      return;
+    }
+    lockOldAddress();
+  };
+  const primary = locked ? openNewAddress : user && !signedIn ? account('signIn') : user ? viaAccount : homeScreenIphone ? account('signUp') : direct;
+  const other = locked || user || homeScreenIphone ? direct : account('signUp');
+  $('#moveYes').onclick = primary;
+  $('#moveOther').onclick = other;
+  $('#moveNo').textContent = 'Ahora no';
+  $('#moveNo').onclick = () => dialog.close();
+  // Locked: no way to close it, not even with the back gesture or Escape.
+  dialog.oncancel = (event) => locked && event.preventDefault();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+/** The move is done: from now on the old address only points to the new one. */
+function lockOldAddress() {
+  meta = { ...meta, movedAt: Date.now() };
+  saveMeta(meta).catch(() => {});
+  renderMove();
+  showMove();
+}
+
+/**
+ * New address, after a move: until it is opened from its own home screen icon, remind to add
+ * it there and to delete the old icon. Opened as the installed app means that is done.
+ */
+function showHomeReminder() {
+  if (installed() && meta.homePending) {
+    meta = { ...meta, homePending: false };
+    saveMeta(meta).catch(() => {});
+  }
+  if (!meta.homePending) return false;
+  const dialog = $('#dHome');
+  $('#homeOk').onclick = () => dialog.close();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  return true;
+}
+
+/** New address, opened by the old one: asks, adds what arrives and saves it before answering. */
+function receiveMove() {
+  receiveData(async (imported) => {
+    const tickets = Object.keys(imported.tickets).length;
+    const people = Object.keys(imported.people).filter((id) => id !== ME).length;
+    const ok = await confirmDialog(
+      `Han llegado ${tickets} ${plural(tickets, 'boleto')} y ${people} ${plural(people, 'persona')} de la dirección antigua. Se añadirán a lo que tengas aquí (no se borra nada). ¿Añadirlos?`,
+    );
+    if (!ok) return null;
+    commit((s) => {
+      for (const key of ['people', 'tickets', 'photos', 'groups']) Object.assign(s[key], imported[key]);
+    });
+    await saveStateNow(state); // on disk before the old address is told it is done
+    meta = { ...meta, tourSeen: true };
+    await saveMeta(meta).catch(() => {});
+    toast('Tus datos ya están aquí ✔', undefined, 'prize');
+    meta = { ...meta, homePending: !installed() };
+    await saveMeta(meta).catch(() => {});
+    showHomeReminder();
+    return { tickets, people };
+  });
+}
+
 function showInvite() {
   if (!needsInvite()) return;
   const known = meta.cloud?.username;
@@ -859,6 +1008,7 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => document.hidden && meta.cloud?.pending && cloud.now());
   $('#bkDown').addEventListener('click', backup);
   $('#bkBannerBtn').addEventListener('click', backup);
+  $('#moveBannerBtn').addEventListener('click', () => (meta.movedAt ? openNewAddress() : showMove()));
   $('#bkCopy').addEventListener('click', copyBackup);
   $('#bkIn').addEventListener('change', async (event) => {
     const [file] = event.target.files;
@@ -895,7 +1045,15 @@ async function start() {
   // The welcome tour shows once to new people (and again from Ayuda). What is new does
   // not pop up: the bell shows a dot.
   news.refresh();
-  if (!meta.tourSeen) tour.open();
+  renderMove();
+  if (arrivingMove()) receiveMove();
+  else if (onOldAddress() && (location.hash === ASK_HASH || meta.movedAt)) {
+    // after moving, every opening of the old address says to use the new one
+    history.replaceState(null, '', location.pathname + location.search);
+    showMove();
+  } else if (showHomeReminder()) {
+    // the new address in the browser: the icon has not been changed yet
+  } else if (!meta.tourSeen) tour.open();
   else showInvite();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenSince = Date.now();

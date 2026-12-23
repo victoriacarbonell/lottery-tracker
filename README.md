@@ -54,6 +54,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
 - **Welcome tour, what's new and help**: seven short cards the first time the app opens; what's new behind a bell in the header, with a dot while there is something unread (it never pops up on its own; *Marcar todas como leídas* clears it, and someone new finds everything unread); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
+- **Moving to a new address**: data saved in the browser belongs to one address, so the old address (xmas-lottery-tracker.vercel.app) hands everything to the new one (my-lottery-tracker.vercel.app) browser to browser, with `postMessage` and no server. The new address accepts data only from the old one and from the window that opened it, asks first and adds it without deleting anything. People with a user just sign in there. After the move the old address is locked and explains how to change the home screen icon, and the new one reminds to do it until it is opened from its own icon. Nothing is deleted on the old address, so the move can be repeated if something went missing.
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 - **Automatic copy online** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a one-time notice offer to turn it on.
 
@@ -113,6 +114,7 @@ js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Header: Christmas countdown, next draw
 js/tour.js            Welcome tour on first open
 js/news.js            What's new, behind the bell in the header
+js/move.js            Moving the data from the old address to the new one
 js/theme.js           Light, dark or automatic look
 js/swipe.js           Swipe a card to the left to mark it paid
 js/haptics.js         Short vibrations where the phone allows them
