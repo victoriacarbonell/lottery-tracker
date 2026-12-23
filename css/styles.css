@@ -68,18 +68,6 @@ header {
 header .wrap { position: relative; z-index: 1; }
 header .deco { position: absolute; right: -30px; top: -10px; width: 13.75rem; opacity: .18; }
 
-/* Christmas: a little snow (December to 6 January). */
-:root.xmas header::before {
-  content: ""; position: absolute; inset: -40px 0 0; pointer-events: none;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, .7) 0 2px, transparent 2.5px),
-    radial-gradient(circle, rgba(255, 255, 255, .45) 0 1.5px, transparent 2px);
-  background-size: 90px 70px, 55px 45px;
-  background-position: 10px 0, 35px 20px;
-  animation: snow 12s linear infinite;
-}
-@keyframes snow { to { background-position: 10px 70px, 35px 65px; } }
-@media (prefers-reduced-motion: reduce) { :root.xmas header::before { animation: none; } }
 
 .status { font-size: 0.8125rem; opacity: .9; display: flex; gap: 0.375rem; align-items: center; margin-top: 0.375rem; }
 .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #fff; flex: none; }
@@ -751,3 +739,6 @@ small.prize-why { display: block; margin-top: 0.125rem; font-weight: 400; }
 .pill { display: inline-block; margin-left: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 1rem; background: var(--gold); color: var(--on-gold); font: 700 0.75rem/1.5 Inter, sans-serif; vertical-align: 0.125rem; }
 /* Only for oneself: one line instead of the sharing questions */
 .solo-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; padding: 0.75rem; border-radius: 0.75rem; background: var(--tag); font-weight: 500; }
+/* The two buttons of the news list go one under the other when they do not fit. */
+#dNews .foot.sticky { flex-wrap: wrap; }
+#dNews .foot.sticky .btn { flex: 1 1 9rem; }

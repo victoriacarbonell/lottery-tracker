@@ -1,9 +1,11 @@
 /**
- * What's new in the app, behind the 🔔 in the header. Nothing pops up on its own: a dot on
- * the bell says there is something new, and whoever wants to look opens the list.
+ * What's new in the app, behind the bell in the header. Nothing pops up on its own: a dot
+ * on the bell says there is something unread, and whoever wants to look opens the list.
+ * Everything stays unread until «Marcar todas como leídas»; someone opening the app for the
+ * first time finds all of it unread.
  *
- * `since` is the NEWS_VERSION that added the item: the ones added after the last time the
- * list was opened are marked as new. Bump NEWS_VERSION whenever items are added.
+ * `since` is the NEWS_VERSION that added the item: the ones added after the last time
+ * everything was marked as read show as new. Bump NEWS_VERSION whenever items are added.
  */
 import { $, escapeHtml as esc } from './utils.js';
 import { cloudConfigured } from './cloud.js';
@@ -26,7 +28,7 @@ const NEWS = [
   { since: 3, icon: '📊', title: 'Lo que gastas y ganas cada año', text: 'En <b>Resumen</b> hay una gráfica con lo que te has gastado y lo que te ha tocado cada año.' },
   { since: 3, icon: '🌙', title: 'Modo claro u oscuro', text: 'En <b>Ayuda</b>, debajo del tamaño de la letra, elige claro, oscuro o automático (como tu móvil).' },
   { since: 3, icon: '🙋', title: 'Más rápido si es solo para ti', text: 'Si un décimo es solo para ti, ya no te pregunta quién lo juega ni quién lo paga.' },
-  { since: 3, icon: '🔔', title: 'Las novedades, aquí', text: 'Ya no salen solas al abrir la app: cuando haya algo nuevo, la campanita tendrá un puntito.' },
+  { since: 3, icon: '🔔', title: 'Las novedades, aquí', text: 'Ya no salen solas al abrir la app: cuando haya algo nuevo, la campanita tendrá un puntito. Cuando las hayas visto, pulsa <b>Marcar todas como leídas</b>.' },
 ];
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };
@@ -36,8 +38,8 @@ export const hasNews = (seen) => NEWS.some((item) => item.since > seen);
 
 /**
  * @param {{
- *   getSeen: () => number,              the NEWS_VERSION last seen
- *   onSeen: () => void,                 the list was opened: everything in it is seen now
+ *   getSeen: () => number,              the NEWS_VERSION last marked as read
+ *   onSeen: () => void,                 «Marcar todas como leídas» was pressed
  *   onAction?: (action: string) => void,
  *   canDo?: (action: string) => boolean,
  * }} deps
@@ -49,10 +51,11 @@ export function createNews({ getSeen, onSeen, onAction = () => {}, canDo = () =>
   function refresh() {
     const unseen = NEWS.filter((item) => item.since > getSeen()).length;
     $('#bellDot').hidden = !unseen;
-    $('#bell').setAttribute('aria-label', unseen ? `Novedades: hay ${unseen} sin ver` : 'Novedades');
+    $('#bell').setAttribute('aria-label', unseen ? `Novedades: ${unseen} sin leer` : 'Novedades');
+    $('#newsRead').hidden = !unseen;
   }
 
-  function open() {
+  function render() {
     const seen = getSeen();
     $('#newsList').innerHTML = [...NEWS].reverse().map((item) => `
       <li class="news-item${item.since > seen ? ' new' : ''}">
@@ -63,14 +66,20 @@ export function createNews({ getSeen, onSeen, onAction = () => {}, canDo = () =>
           ${item.action && canDo(item.action) ? `<button type="button" class="btn sm" data-news-action="${item.action}">${esc(ACTIONS[item.action])}</button>` : ''}
         </div>
       </li>`).join('');
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    $('#newsList').scrollTop = 0;
-    onSeen();
     refresh();
   }
 
+  function open() {
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
   $('#bell').addEventListener('click', open);
+  $('#newsRead').addEventListener('click', () => {
+    onSeen();
+    render();
+  });
   $('#newsClose').addEventListener('click', () => dialog.close());
   $('#newsList').addEventListener('click', (event) => {
     const action = event.target.closest('[data-news-action]')?.dataset.newsAction;

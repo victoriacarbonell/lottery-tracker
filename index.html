@@ -27,11 +27,6 @@
       const scheme = { light: 'light', dark: 'dark' }[localStorage.getItem('decimos-theme')];
       if (scheme) document.documentElement.style.colorScheme = scheme;
     } catch {}
-    // Christmas decoration from December to 6 January (see applySeason in js/countdown.js).
-    const today = new Date();
-    if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
-      document.documentElement.classList.add('xmas');
-    }
   </script>
   <script type="module" src="js/app.js"></script>
   <script>
@@ -161,7 +156,6 @@
       </div>
       <div class="again">
         <button class="btn sec sm" id="tourAgain">👋 Ver el tour de bienvenida</button>
-        <button class="btn sec sm" id="newsAgain">✨ Ver las novedades</button>
       </div>
       <div class="card steps">
         <ol>
@@ -258,7 +252,7 @@
         </details>
         <details class="if-cloud">
           <summary>¿Dónde veo las novedades de la app?</summary>
-          <p>En la campanita de arriba a la derecha. Cuando hay algo nuevo tiene un puntito amarillo; ábrela cuando quieras y lo nuevo sale marcado.</p>
+          <p>En la campanita de arriba a la derecha. Cuando hay algo sin leer tiene un puntito amarillo; ábrela cuando quieras y lo nuevo sale marcado. Con <i>Marcar todas como leídas</i> se quita el puntito.</p>
         </details>
         <details>
           <summary>¿Se puede poner la app en modo oscuro?</summary>
@@ -449,6 +443,7 @@
       <h2 id="newsTitle" class="dtitle">Novedades</h2>
       <ul class="news-list" id="newsList"></ul>
       <div class="foot sticky">
+        <button type="button" class="btn sec" id="newsRead">✓ Marcar todas como leídas</button>
         <button type="button" class="btn" id="newsClose">Cerrar</button>
       </div>
     </div>

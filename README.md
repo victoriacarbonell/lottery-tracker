@@ -50,10 +50,10 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Dark mode**: follows the phone's setting, or fixed to light or dark in Ayuda.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
 - **Prize estimate**: after the draw, the ticket itself asks whether it won, without going into edit mode. For Christmas, the official prizes are buttons that add up (a centena plus the reintegro, say), each with a plain explanation of what it means; for other draws, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per décimo or winning bet are taxed at 20 %, and the allowance is split in proportion to each person's parts.
-- **Christmas decoration and countdown** from December to 6 January: a little snow in the header, and a countdown to the Christmas draw and then to *El Niño*. The rest of the year the header shows my next draw instead. The app's colours and icon stay the same all year.
+- **Christmas countdown** from December to 6 January: a countdown to the Christmas draw and then to *El Niño*. The rest of the year the header shows my next draw instead. The app's colours and icon stay the same all year.
 - **Installable and offline**: it can be added to the home screen and opened without a connection.
 - **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
-- **Welcome tour, what's new and help**: five short cards the first time the app opens; what's new behind a bell in the header, with a dot when there is something not seen yet (it never pops up on its own); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
+- **Welcome tour, what's new and help**: five short cards the first time the app opens; what's new behind a bell in the header, with a dot while there is something unread (it never pops up on its own; *Marcar todas como leídas* clears it, and someone new finds everything unread); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
 - **Automatic copy online** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a one-time notice offer to turn it on.
 
@@ -110,7 +110,7 @@ js/cloud.js           Automatic encrypted copy online: sign-in, encryption and u
 js/config.js          Supabase project URL and publishable key (empty = no online copy)
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
-js/countdown.js       Header: Christmas decoration and countdown, next draw
+js/countdown.js       Header: Christmas countdown, next draw
 js/tour.js            Welcome tour on first open
 js/news.js            What's new, behind the bell in the header
 js/theme.js           Light, dark or automatic look

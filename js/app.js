@@ -775,9 +775,9 @@ function showInvite() {
   $('#invYes').focus({ preventScroll: true });
 }
 
-/** Whoever has seen the welcome tour (which already shows everything) has nothing new to see. */
+/** The welcome tour shows only once. What is new stays unread behind the bell, also for new people. */
 function markTourSeen() {
-  meta = { ...meta, tourSeen: true, newsSeen: NEWS_VERSION };
+  meta = { ...meta, tourSeen: true };
   saveMeta(meta).catch(() => {});
 }
 const tour = createTour({
@@ -801,7 +801,6 @@ const news = createNews({
 
 function bindEvents() {
   $('#tourAgain').addEventListener('click', () => tour.open());
-  $('#newsAgain').addEventListener('click', () => news.open());
   $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#q').addEventListener('input', render);
