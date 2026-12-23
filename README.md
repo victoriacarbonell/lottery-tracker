@@ -11,7 +11,7 @@
 
 A mobile-first web app to keep track of the lottery tickets I buy all year round, from the Spanish Christmas Lottery (*Lotería de Navidad*) to Euromillones, La Primitiva or La Quiniela, and to sort out who owes whom when they are shared.
 
-In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone. Everything stays on the device unless I turn on the optional encrypted copy online.
+In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a weekly bet with family, friends or coworkers, and it is easy to lose track. Who paid? Who still owes me 5 €? Where is the photo of the ticket? This app answers those questions on my phone. Everything stays on the device unless I turn on the optional encrypted copy in the cloud.
 
 **Live demo: [my-lottery-tracker.vercel.app](https://my-lottery-tracker.vercel.app)** (open it on your phone and add it to the home screen)
 
@@ -40,10 +40,10 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Many people at once and groups**: paste a list of names (one per line, say from a WhatsApp group) to add them all, and save groups such as "Family" to tick everyone in one tap.
 - **Copy a ticket**: start a new ticket from an existing one. For Christmas it is another décimo of the same draw (handy for one for each child); for weekly games it keeps the numbers and the people and moves to the following draw.
 - **People with a face**: add a photo to each person, or they get a coloured circle with 👤. Each new person gets a random colour that nobody else has yet, so they are easy to tell apart.
-- **Balances**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another opens the phone's share menu with a ready-to-send WhatsApp message.
+- **Saldos (balances)**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another opens the phone's share menu with a ready-to-send WhatsApp message.
 - **Calendar, search and undo**: any upcoming draw can be added to the phone's calendar with a reminder the evening before; the search finds tickets by number, name, person, place or day, ignoring accents; and anything deleted can be brought back with *Deshacer* for a few seconds.
 - **Filters that add up**: filter the list by game and by year (and search). The totals at the top count only what is shown, with a note saying what is filtered, and draws already over are faded out.
-- **Reminder to keep a copy online**: until someone has a user, the app asks them to create one every time they open it (or come back after an hour away); whoever signed out on that phone is asked to sign in again. *Ahora no* closes it.
+- **Reminder to keep a copy in the cloud**: until someone has a user, the app asks them to create one every time they open it (or come back after an hour away); whoever signed out on that phone is asked to sign in again. *Ahora no* closes it.
 - **Swipe to settle**: swipe a person in Saldos to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
 - **Year chart**: in Saldos, under the summary, what you spent and won (approx., after tax) each year.
 - **A little vibration** on saving, deleting and prizes, on phones that allow it (Android; not iPhone). It can be turned off in Ayuda.
@@ -56,7 +56,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Welcome tour, what's new and help**: seven short cards the first time the app opens; what's new behind a bell in the header, with a dot while there is something unread (it never pops up on its own; *Marcar todas como leídas* clears it, and someone new finds everything unread); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
 - **Moving to a new address**: data saved in the browser belongs to one address, so the old address (xmas-lottery-tracker.vercel.app) hands everything to the new one (my-lottery-tracker.vercel.app) browser to browser, with `postMessage` and no server. The new address accepts data only from the old one and from the window that opened it, asks first and adds it without deleting anything. People with a user just sign in there. After the move the old address is locked and explains how to change the home screen icon, and the new one reminds to do it until it is opened from its own icon. Nothing is deleted on the old address, so the move can be repeated if something went missing.
 - **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, and restore it later.
-- **Automatic copy online** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a one-time notice offer to turn it on.
+- **Automatic copy in the cloud** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, replacing the previous copy. Signing in on any phone brings everything back, even after clearing the browser's data. The welcome tour and a reminder offer to turn it on, and a "not a robot" check (Cloudflare Turnstile, usually invisible) keeps programs from creating fake users.
 
 ## ⚠️ Where your data is stored
 
@@ -71,10 +71,10 @@ This also means that **the data is lost if you**:
 To avoid losing it:
 
 1. **Don't clear the browser's data for this site** if you want to keep your tickets.
-2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
+2. **Install it on the home screen** (iPhone: Safari → Share → *Add to Home Screen*; Android: Chrome → ⋮ → *Install app*) and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
 3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en la nube*) and note the password somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
-Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
+Also note that data belongs to the address (domain) where the app is hosted: a new address starts empty. For the move to my-lottery-tracker.vercel.app the app carries the data over itself (see *Moving to a new address* above); otherwise, sign in or restore a backup.
 
 ## Tech stack and decisions
 
@@ -82,7 +82,7 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 
 | Decision | Why |
 |---|---|
-| **No backend of its own** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
+| **No backend of its own** | It is a personal tool. By default the data stays on the device: no account, no hosting costs and no personal data on a server. The copy in the cloud is opt-in. |
 | **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. It is a backup, not live sync between phones. |
 | **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts, plus Cloudflare for the "not a robot" check), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
@@ -109,9 +109,9 @@ js/describe.js        A ticket told in plain words, shown before saving
 js/people-tools.js    Dialogs to add several people and to edit groups
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
-js/cloud.js           Automatic encrypted copy online: sign-in, encryption and upload
+js/cloud.js           Automatic encrypted copy in the cloud: sign-in, encryption and upload
 js/captcha.js         "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
-js/config.js          Supabase project URL and publishable key (empty = no online copy)
+js/config.js          Supabase URL, publishable key and Turnstile site key (empty = no cloud copy)
 js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Header: Christmas countdown, next draw
@@ -126,48 +126,17 @@ js/boot.js            Text size and look applied before the first paint
 js/analytics.js       Vercel Web Analytics, only on the published site
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest
-supabase/             SQL for the online copy (table, row level security)
+supabase/             SQL for the cloud copy (table, row level security)
 tests/                Unit tests, including malicious-data checks (security.test.js)
 ```
 
-## Running it locally
+## Running it
 
-ES modules and service workers need a web server (opening `index.html` directly will not work):
+Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the tests. It needs Node.js 18 or later for those and nothing to install. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
 
-```bash
-npm start
-```
+## Deployment
 
-Then open the URL it prints. Run the tests with:
-
-```bash
-npm test
-```
-
-Requires Node.js 18 or later. There is nothing to install.
-
-## Deploying
-
-Running your own unmodified copy for a noncommercial purpose is what the license
-allows. Modifying it, sharing copies or any commercial use is not; see
-[License and disclaimer](#license-and-disclaimer).
-
-Any static host works. On **Vercel**: *Add New → Project* → import the repository → *Deploy*, with no configuration. Then open the URL on your phone and install it:
-
-- **iPhone (Safari):** Share → *Add to Home Screen*.
-- **Android (Chrome):** ⋮ menu → *Install app*.
-
-### Automatic copy online (optional)
-
-Without this step the app works the same, only on the device, and the option does not show.
-
-1. Create a project on [Supabase](https://supabase.com/) and run [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql) in its SQL editor.
-2. In *Authentication*, keep the *Email* provider on and turn off *Confirm email* (there are no real addresses to confirm).
-3. Copy the project URL and the publishable (anon) key, both in the project settings, into [`js/config.js`](js/config.js). The key is meant to be public: row level security decides what each person can reach.
-4. Put the same project URL in `connect-src` in [`vercel.json`](vercel.json), or the security policy will block it.
-5. Optional, against programs that create fake users: in the Cloudflare dashboard, *Turnstile → Add widget* with your site's hostnames and *Managed* mode. Put the **site key** in `captcha` in [`js/config.js`](js/config.js) and publish. Only then, in Supabase, *Authentication → Attack Protection → Enable CAPTCHA protection*, choose Turnstile and paste the **secret key**. In the other order, nobody could sign in until the app is published.
-
-When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
+The live version is a static site on **Vercel**, with **Supabase** for sign-in and the encrypted copies and **Cloudflare Turnstile** as the CAPTCHA. The table and its row level security policies are in [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql), the public configuration (project URL, publishable key and Turnstile site key) in [`js/config.js`](js/config.js), and the security headers in [`vercel.json`](vercel.json). When the list of app files changes, `CACHE_NAME` in [`sw.js`](sw.js) is bumped so installed copies refresh their offline cache.
 
 ## License and disclaimer
 
