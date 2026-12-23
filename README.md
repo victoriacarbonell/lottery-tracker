@@ -72,7 +72,7 @@ To avoid losing it:
 
 1. **Don't clear the browser's data for this site** if you want to keep your tickets.
 2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
-3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en la nube*) and keep the secret code somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
+3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en la nube*) and note the password somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
 Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
 
@@ -84,17 +84,19 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 |---|---|
 | **No backend of its own** | It is a personal tool. Keeping data on the device means no accounts, no hosting costs and no personal data on a server. |
 | **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. It is a backup, not live sync between phones. |
+| **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
 | **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
-| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become fractions of a décimo while every debt stays the same) and validates imported backups (for example, only `data:image/` URLs are accepted for photos). |
+| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become fractions of a décimo while every debt stays the same) and validates imported backups (for example, only real JPEG, PNG, WebP or GIF images are accepted for photos, and unknown colours are replaced). |
 | **Pure money logic, unit-tested** | All calculations live in `js/calculations.js` (and the plain-words summary in `js/describe.js`), with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
 
 ## Project structure
 
 ```
 index.html            Markup and dialogs
+vercel.json           Security headers (Content Security Policy and others)
 css/styles.css        Styles (light and dark theme, mobile-first)
 js/app.js             Entry point: state, rendering and event wiring
 js/model.js           Data shapes, constants and migration of stored data
@@ -119,10 +121,12 @@ js/theme.js           Light, dark or automatic look
 js/swipe.js           Swipe a card to the left to mark it paid
 js/haptics.js         Short vibrations where the phone allows them
 js/text-size.js       Text size setting
+js/boot.js            Text size and look applied before the first paint
+js/analytics.js       Vercel Web Analytics, only on the published site
 sw.js                 Service worker (offline support)
 manifest.webmanifest  PWA manifest
 supabase/             SQL for the online copy (table, row level security)
-tests/                Unit tests
+tests/                Unit tests, including malicious-data checks (security.test.js)
 ```
 
 ## Running it locally
@@ -159,6 +163,7 @@ Without this step the app works the same, only on the device, and the option doe
 1. Create a project on [Supabase](https://supabase.com/) and run [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql) in its SQL editor.
 2. In *Authentication*, keep the *Email* provider on and turn off *Confirm email* (there are no real addresses to confirm).
 3. Copy the project URL and the publishable (anon) key, both in the project settings, into [`js/config.js`](js/config.js). The key is meant to be public: row level security decides what each person can reach.
+4. Put the same project URL in `connect-src` in [`vercel.json`](vercel.json), or the security policy will block it.
 
 When the list of app files changes, bump `CACHE_NAME` in `sw.js` so installed copies refresh their offline cache. Stored data is not affected.
 

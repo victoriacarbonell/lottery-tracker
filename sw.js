@@ -3,7 +3,7 @@
  * Strategy: network first (so updates arrive), cached copy when offline.
  * Bump CACHE_NAME whenever the list of files changes.
  */
-const CACHE_NAME = 'decimos-v23';
+const CACHE_NAME = 'decimos-v24';
 const APP_FILES = [
   './',
   'index.html',
@@ -20,6 +20,8 @@ const APP_FILES = [
   'js/news.js',
   'js/move.js',
   'js/install.js',
+  'js/boot.js',
+  'js/analytics.js',
   'js/cloud.js',
   'js/config.js',
   'js/countdown.js',
@@ -53,11 +55,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  // Only the app's own files: fonts, the cloud and anything else from another site go
+  // straight to the network, under the page's own security policy.
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok && new URL(event.request.url).origin === location.origin) {
+        if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }

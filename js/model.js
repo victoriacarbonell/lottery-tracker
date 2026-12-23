@@ -168,7 +168,8 @@ export function migrateState(raw) {
 }
 
 /** Only inline images are accepted: anything else could be unsafe to render. */
-const isImageDataUrl = (value) => typeof value === 'string' && value.startsWith('data:image/');
+/** A real photo: JPEG, PNG, WebP or GIF, base64. Anything else (SVG, odd text) is dropped. */
+const isImageDataUrl = (value) => typeof value === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 
 /**
  * The day of the draw. Tickets saved before the app knew other games had no date:

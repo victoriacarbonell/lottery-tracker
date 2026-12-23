@@ -19,27 +19,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- Applies the chosen text size and light or dark look before the first paint (see js/text-size.js and js/theme.js). -->
-  <script>
-    try {
-      const size = { grande: '118.75%', 'muy-grande': '137.5%', enorme: '156.25%' }[localStorage.getItem('decimos-text-size')];
-      if (size) document.documentElement.style.fontSize = size;
-      const scheme = { light: 'light', dark: 'dark' }[localStorage.getItem('decimos-theme')];
-      if (scheme) document.documentElement.style.colorScheme = scheme;
-    } catch {}
-  </script>
+  <script src="js/boot.js"></script>
   <script type="module" src="js/app.js"></script>
-  <script>
-    // Vercel Web Analytics: counts visits (page, country, device), without cookies and without
-    // anything about the tickets or the people. Only on the published site, not when run locally.
-    if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) {
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-      const script = document.createElement('script');
-      script.defer = true;
-      script.src = '/_vercel/insights/script.js';
-      document.head.append(script);
-    }
-  </script>
+  <script src="js/analytics.js" defer></script>
 </head>
 <body>
   <header>
@@ -572,7 +554,7 @@
         <input id="accPass" type="password" autocomplete="new-password">
         <button type="button" class="btn sec sm" id="accShow" aria-pressed="false" aria-label="Ver u ocultar la contraseña">👁️ Ver</button>
       </div>
-      <p class="hint" id="accPassHint">Al menos 8 caracteres. Apúntala en un sitio seguro: como no hay email, si la olvidas no se puede recuperar.</p>
+      <p class="hint" id="accPassHint">Al menos 10 caracteres; mejor tres o cuatro palabras que solo tú relaciones («gato-tejado-lunes-azul»). Apúntala en un sitio seguro: como no hay email, si la olvidas no se puede recuperar.</p>
       <label class="check" id="accAckRow"><input type="checkbox" id="accAck"> La he apuntado</label>
       <p class="acc-err" id="accErr" role="alert"></p>
       <button type="button" class="linkbtn" id="accOther"></button>

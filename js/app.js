@@ -23,7 +23,7 @@ import { initTextSize } from './text-size.js';
 import { initTheme } from './theme.js';
 import { enableSwipe } from './swipe.js';
 import { canVibrate, vibrationOn, setVibration } from './haptics.js';
-import { cloudConfigured, normalizeUsername, MIN_PASSWORD, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
+import { cloudConfigured, normalizeUsername, MIN_PASSWORD, weakPassword, deriveKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
@@ -649,7 +649,10 @@ function openAccountDialog(startMode, username = '') {
       const name = normalizeUsername($('#accUser').value);
       const password = $('#accPass').value;
       if (!name) return error('El usuario debe tener de 3 a 30 letras o números (también valen . - _), sin espacios.');
-      if (password.length < MIN_PASSWORD) return error(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+      if (mode === 'signUp') {
+        const weak = weakPassword(password, name);
+        if (weak) return error(`Esa contraseña es fácil de adivinar. ${weak}`);
+      } else if (password.length < MIN_PASSWORD) return error(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
       if (mode === 'signUp' && !$('#accAck').checked) return error('Marca que la has apuntado: si la olvidas, no se puede recuperar.');
       $('#accYes').disabled = true;
       $('#accYes').textContent = 'Un momento…';
