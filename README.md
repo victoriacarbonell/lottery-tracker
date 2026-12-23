@@ -45,7 +45,7 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 - **Filters that add up**: filter the list by game and by year (and search). The totals at the top count only what is shown, with a note saying what is filtered, and draws already over are faded out.
 - **Reminder to keep a copy online**: until someone has a user, the app asks them to create one every time they open it (or come back after an hour away); whoever signed out on that phone is asked to sign in again. *Ahora no* closes it.
 - **Swipe to settle**: swipe a person in Cuentas to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
-- **Year chart**: in Resumen, what you spent and won (approx., after tax) each year.
+- **Year chart**: in Saldos, under the summary, what you spent and won (approx., after tax) each year.
 - **A little vibration** on saving, deleting and prizes, on phones that allow it (Android; not iPhone). It can be turned off in Ayuda.
 - **Dark mode**: follows the phone's setting, or fixed to light or dark in Ayuda.
 - **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
@@ -72,7 +72,7 @@ To avoid losing it:
 
 1. **Don't clear the browser's data for this site** if you want to keep your tickets.
 2. **Install it on the home screen** and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
-3. **Turn on the automatic copy** (*Resumen → Copia automática en internet*) and keep the secret code somewhere safe, or **save a backup now and then** (*Resumen → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
+3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en internet*) and keep the secret code somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
 Also note that data belongs to the address (domain) where the app is hosted. If the URL changes, the app starts empty: restore a backup.
 

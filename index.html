@@ -114,17 +114,19 @@
     </section>
 
     <!-- Balances -->
+    <!-- Saldos: who owes whom, and what was spent and won -->
     <section id="s-money">
-      <h2>Cuentas</h2>
+      <h2>Saldos</h2>
       <p class="hint swipe-hint">Truco: desliza a una persona hacia la izquierda para saldar sus cuentas.</p>
       <div id="mlist"></div>
-    </section>
-
-    <!-- Summary and backups -->
-    <section id="s-more">
-      <h2>Resumen y copia de seguridad</h2>
+      <h2>Resumen</h2>
       <div class="card" id="summary"></div>
       <div class="card ychart" id="yearChart" hidden></div>
+    </section>
+
+    <!-- Mi cuenta: the user and the backups -->
+    <section id="s-more">
+      <h2>Mi cuenta</h2>
       <div class="card" id="cloudCard" hidden>
         <h3>☁️ Copia automática en internet</h3>
         <div id="cloudBody"></div>
@@ -167,8 +169,8 @@
           <li><b>Apunta cada décimo o boleto</b> con el botón <b>+</b>. Primero eliges el juego (Navidad, Lotería Nacional, Euromillones, Primitiva, Bonoloto, El Gordo, EuroDreams o Quiniela) y para quién es: solo para ti, un regalo o compartido. Luego rellenas el número o la combinación, el día del sorteo, el precio y una foto.</li>
           <li><b>Marca quién lo juega.</b> Se reparte a partes iguales; si alguien lleva más, escribe su parte (1/2, 1/3…). Con los grupos y <i>Marcar a todos</i> marcas a muchos de un toque.</li>
           <li><b>Elige cómo se paga:</b> <i>Cada uno su parte</i>, <i>Es un regalo</i> u <i>Otro reparto</i> si cada uno pone otra cantidad. Antes de guardar, lee el resumen: te lo cuenta en palabras.</li>
-          <li><b>Mira las cuentas</b> en <i>Cuentas</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
-          <li><b>Guarda una copia</b> de vez en cuando desde <i>Resumen</i>.</li>
+          <li><b>Mira las cuentas</b> en <i>Saldos</i>: quién te debe, a quién debes, y un botón para mandar el mensaje por WhatsApp.</li>
+          <li><b>Guarda una copia</b> de vez en cuando desde <i>Mi cuenta</i>.</li>
         </ol>
       </div>
 
@@ -200,7 +202,7 @@
         </details>
         <details>
           <summary>¿Y si solo regalo la parte de una persona?</summary>
-          <p>Si pagaste tú, elige <i>Otro reparto</i> y pon 0 € a esa persona: tú pones lo que falta. En <i>Resumen</i> verás aparte lo que te has gastado en tu parte y lo que has regalado.</p>
+          <p>Si pagaste tú, elige <i>Otro reparto</i> y pon 0 € a esa persona: tú pones lo que falta. En <i>Saldos</i>, en el resumen, verás aparte lo que te has gastado en tu parte y lo que has regalado.</p>
         </details>
         <details>
           <summary>Somos muchos en un décimo. ¿Tengo que crear a todos uno a uno?</summary>
@@ -224,19 +226,19 @@
         </details>
         <details>
           <summary>¿Hay alguna forma rápida de marcar que ya me han pagado?</summary>
-          <p>Sí: desliza el dedo hacia la izquierda. En <i>Cuentas</i>, sobre una persona, se saldan todas sus cuentas; en la lista de boletos, sobre uno que pone <i>pendiente de pagar</i>, se marca ese como pagado. Si te equivocas, pulsa <i>Deshacer</i> en el aviso de abajo.</p>
+          <p>Sí: desliza el dedo hacia la izquierda. En <i>Saldos</i>, sobre una persona, se saldan todas sus cuentas; en la lista de boletos, sobre uno que pone <i>pendiente de pagar</i>, se marca ese como pagado. Si te equivocas, pulsa <i>Deshacer</i> en el aviso de abajo.</p>
         </details>
         <details>
           <summary>¿Puedo ver cuánto he gastado y ganado cada año?</summary>
-          <p>Sí, en <i>Resumen</i> hay una gráfica <i>Por año</i>: lo que te has gastado y lo que te ha tocado a ti (aproximado, después de impuestos), con lo que ganas o pierdes cada año.</p>
+          <p>Sí, en <i>Saldos</i>, debajo del resumen, hay una gráfica <i>Por año</i>: lo que te has gastado y lo que te ha tocado a ti (aproximado, después de impuestos), con lo que ganas o pierdes cada año.</p>
         </details>
         <details>
           <summary>¿Cómo marco que alguien ya me ha pagado?</summary>
-          <p>En <i>Cuentas</i>, pulsa <i>Marcar como saldado</i> en esa persona. Se marca todo lo que tenía pendiente contigo.</p>
+          <p>En <i>Saldos</i>, pulsa <i>Marcar como saldado</i> en esa persona. Se marca todo lo que tenía pendiente contigo.</p>
         </details>
         <details>
           <summary>¿Cómo le recuerdo a alguien lo que me debe?</summary>
-          <p>En <i>Cuentas</i>, pulsa <i>💬 Enviar mensaje</i> en esa persona. Se abre el menú de compartir del móvil con el mensaje ya escrito (lo que te debe de cada décimo o boleto y el total) y solo tienes que elegir WhatsApp y su chat.</p>
+          <p>En <i>Saldos</i>, pulsa <i>💬 Enviar mensaje</i> en esa persona. Se abre el menú de compartir del móvil con el mensaje ya escrito (lo que te debe de cada décimo o boleto y el total) y solo tienes que elegir WhatsApp y su chat.</p>
         </details>
         <details>
           <summary>¿Me puede avisar el móvil del sorteo?</summary>
@@ -270,12 +272,12 @@
           <summary>¿Dónde se guardan mis datos? ¿Los ve alguien?</summary>
           <p>En este móvil, dentro del navegador. Nadie más puede verlos.</p>
           <p>La web solo cuenta las visitas de forma anónima (cuántas, desde qué país y con qué tipo de dispositivo), sin cookies y sin nada de tus boletos ni de tu gente.</p>
-          <p class="if-cloud">Si activas la <i>Copia automática en internet</i> (en <i>Resumen</i>), también se guardan en un servidor, pero cifrados en tu móvil con tu contraseña antes de salir: sin ella nadie puede leerlos, ni siquiera quien hizo la app.</p>
+          <p class="if-cloud">Si activas la <i>Copia automática en internet</i> (en <i>Mi cuenta</i>), también se guardan en un servidor, pero cifrados en tu móvil con tu contraseña antes de salir: sin ella nadie puede leerlos, ni siquiera quien hizo la app.</p>
         </details>
         <details>
           <summary>¿Puedo perder mis datos?</summary>
-          <p>Sí, si borras los datos del navegador, desinstalas la app, cambias de móvil o lo restauras. Para no perderlos, guarda una copia en <i>Resumen</i> y mándatela a Archivos, Drive o WhatsApp. Con <i>Restaurar copia</i> la recuperas.</p>
-          <p class="if-cloud">Lo más cómodo es activar la <i>Copia automática en internet</i>, en <i>Resumen</i>: se guarda sola cada vez que cambias algo y, entrando con tu usuario y tu contraseña, lo recuperas todo en cualquier móvil. Apunta la contraseña: como no hay email, si la olvidas no se puede recuperar.</p>
+          <p>Sí, si borras los datos del navegador, desinstalas la app, cambias de móvil o lo restauras. Para no perderlos, guarda una copia en <i>Mi cuenta</i> y mándatela a Archivos, Drive o WhatsApp. Con <i>Restaurar copia</i> la recuperas.</p>
+          <p class="if-cloud">Lo más cómodo es activar la <i>Copia automática en internet</i>, en <i>Mi cuenta</i>: se guarda sola cada vez que cambias algo y, entrando con tu usuario y tu contraseña, lo recuperas todo en cualquier móvil. Apunta la contraseña: como no hay email, si la olvidas no se puede recuperar.</p>
         </details>
         <details>
           <summary>¿Funciona sin internet?</summary>
@@ -298,11 +300,11 @@
     </button>
     <button data-section="money">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
-      Cuentas
+      Saldos
     </button>
     <button data-section="more">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>
-      Resumen
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.4c1.2-2.2 3.1-3.4 5.4-3.4s4.2 1.2 5.4 3.4"/></svg>
+      Mi cuenta
     </button>
     <button data-section="help">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>
@@ -536,11 +538,12 @@
       <h2 id="homeTitle" class="dtitle">Cambia el icono de la pantalla de inicio</h2>
       <p>Tu icono de <b>Mis loterías</b> todavía abre la dirección antigua. Para entrar siempre aquí:</p>
       <ol class="home-steps">
-        <li><b>Añade esta dirección</b> a la pantalla de inicio. En iPhone: botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Añadir a pantalla de inicio</b>. En Android: menú <b>⋮</b> → <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</li>
+        <li><b>Añade esta dirección</b> a la pantalla de inicio<span id="homeOneTap" hidden>: pulsa el botón de abajo</span>. En iPhone: botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Añadir a pantalla de inicio</b>. En Android: menú <b>⋮</b> → <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.</li>
         <li><b>Borra el icono antiguo</b>: mantenlo pulsado → <b>Eliminar</b>. Tus datos ya están aquí.</li>
       </ol>
       <div class="foot">
-        <button type="button" class="btn" id="homeOk">Entendido</button>
+        <button type="button" class="btn sec" id="homeOk">Entendido</button>
+        <button type="button" class="btn" id="homeInstall" hidden>📲 Añadir a la pantalla de inicio</button>
       </div>
     </div>
   </dialog>

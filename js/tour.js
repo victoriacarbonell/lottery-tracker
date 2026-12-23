@@ -15,12 +15,12 @@ const WELCOME = [
   { icon: '🍀', title: '¡Hola!', text: 'Aquí llevas el control de tus loterías de todo el año (décimos, Euromillones, Primitiva, Quiniela…) y de quién te debe qué. Te lo enseño en un momento.' },
   { icon: '🎟️', title: 'Apunta lo que compras', text: 'Pulsa el botón <b>+</b>, elige el juego y para quién es: solo para ti, un regalo o compartido. Luego pon el número o tu combinación, el precio y una foto.' },
   { icon: '👥', title: 'Compártelos con tu gente', text: 'Marca quién lo juega y se reparte solo. En <b>Personas</b> puedes añadir a muchos de golpe y guardar grupos como «Familia». Antes de guardar, la app te lo resume en palabras.' },
-  { icon: '💸', title: 'Cuentas claras', text: 'En <b>Cuentas</b> ves quién te debe y a quién debes. Con <b>Enviar mensaje</b> se lo mandas por WhatsApp y, cuando te pague, desliza a esa persona hacia la izquierda para saldarlo.' },
+  { icon: '💸', title: 'Cuentas claras', text: 'En <b>Saldos</b> ves quién te debe y a quién debes. Con <b>Enviar mensaje</b> se lo mandas por WhatsApp y, cuando te pague, desliza a esa persona hacia la izquierda para saldarlo.' },
   { icon: '🎉', title: '¿Ha tocado?', text: 'Después del sorteo, abre el décimo o el boleto y apunta el premio. Si no te sabes los nombres (pedrea, centena, reintegro…), al tocar cada uno te explica qué es. La app reparte el premio entre todos.' },
   { icon: '💡', title: 'Ayuda y novedades', text: 'En <b>Ayuda</b> puedes poner la letra más grande o el modo oscuro y resolver dudas. Las novedades de la app te llegan a la <b>campanita</b> de arriba.' },
   cloudConfigured()
-    ? { icon: '🔒', title: 'Tus datos, a salvo', text: 'Se guardan en tu móvil. Si quieres, activa la <b>copia automática en internet</b> con un usuario y una contraseña (sin email): así no los pierdes aunque se borre el historial o cambies de móvil. También puedes hacerlo luego en <b>Resumen</b>.', action: 'cloud' }
-    : { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Resumen</b>.' },
+    ? { icon: '🔒', title: 'Tus datos, a salvo', text: 'Se guardan en tu móvil. Si quieres, activa la <b>copia automática en internet</b> con un usuario y una contraseña (sin email): así no los pierdes aunque se borre el historial o cambies de móvil. También puedes hacerlo luego en <b>Mi cuenta</b>.', action: 'cloud' }
+    : { icon: '🔒', title: 'Tus datos, solo en tu móvil', text: 'No hay cuentas ni servidor. Guarda una copia de vez en cuando desde <b>Mi cuenta</b>.' },
 ];
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };

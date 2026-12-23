@@ -10,7 +10,7 @@
 import { $, escapeHtml as esc } from './utils.js';
 import { cloudConfigured } from './cloud.js';
 
-export const NEWS_VERSION = 3;
+export const NEWS_VERSION = 4;
 
 /** Oldest first; the list shows them the other way round, the newest on top. */
 const NEWS = [
@@ -24,11 +24,12 @@ const NEWS = [
   { since: 3, icon: '📆', title: 'Al calendario, mensajes y deshacer', text: 'Añade el sorteo al calendario del móvil desde el boleto, manda a cada uno lo que te debe con <b>Enviar mensaje</b> y, si borras algo sin querer, pulsa <b>Deshacer</b>.' },
   { since: 3, icon: '🎉', title: '¿Ha tocado?', text: 'Después del sorteo, abre el décimo y apunta el premio ahí mismo, sin entrar en Editar. Al tocar cada premio te explica qué significa (pedrea, centena, reintegro…).' },
   { since: 3, icon: '🗂️', title: 'Filtra por juego y por año', text: 'Encima de la lista eliges el juego y el año, y las cuentas de arriba cuentan solo lo que ves. Los sorteos que ya han pasado salen más claritos.' },
-  { since: 3, icon: '👆', title: 'Desliza para cobrar', text: 'En <b>Cuentas</b>, desliza a una persona hacia la izquierda para saldar sus cuentas; en la lista, desliza un boleto pendiente para marcarlo como pagado.' },
-  { since: 3, icon: '📊', title: 'Lo que gastas y ganas cada año', text: 'En <b>Resumen</b> hay una gráfica con lo que te has gastado y lo que te ha tocado cada año.' },
+  { since: 3, icon: '👆', title: 'Desliza para cobrar', text: 'En <b>Saldos</b>, desliza a una persona hacia la izquierda para saldar sus cuentas; en la lista, desliza un boleto pendiente para marcarlo como pagado.' },
+  { since: 3, icon: '📊', title: 'Lo que gastas y ganas cada año', text: 'En <b>Saldos</b>, debajo del resumen, hay una gráfica con lo que te has gastado y lo que te ha tocado cada año.' },
   { since: 3, icon: '🌙', title: 'Modo claro u oscuro', text: 'En <b>Ayuda</b>, debajo del tamaño de la letra, elige claro, oscuro o automático (como tu móvil).' },
   { since: 3, icon: '🙋', title: 'Más rápido si es solo para ti', text: 'Si un décimo es solo para ti, ya no te pregunta quién lo juega ni quién lo paga.' },
   { since: 3, icon: '🔔', title: 'Las novedades, aquí', text: 'Ya no salen solas al abrir la app: cuando haya algo nuevo, la campanita tendrá un puntito. Cuando las hayas visto, pulsa <b>Marcar todas como leídas</b>.' },
+  { since: 4, icon: '👤', title: 'Mi cuenta y Saldos', text: 'Tu usuario y las copias de seguridad están ahora en <b>Mi cuenta</b>. Lo que antes era Cuentas se llama <b>Saldos</b>, y ahí tienes también el resumen y la gráfica por año.' },
 ];
 
 const ACTIONS = { cloud: '☁️ Activar la copia automática' };

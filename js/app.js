@@ -5,6 +5,7 @@ import { ME, emptyState, migrateState, pickColour, PRIZES } from './model.js';
 import { computeTotals, settleWith, settleTicket, roundCents } from './calculations.js';
 import { $, $$, formatEuro, newId, sameName, plural, escapeHtml } from './utils.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, saveStateNow, createDebouncedSaver, requestPersistentStorage } from './storage.js';
+import { onInstallChange, install, onInstalled } from './install.js';
 import { onOldAddress, arrivingMove, moveAnnounced, installed, sendData, receiveData, NEW_HOST } from './move.js';
 import { exportBackup, parseBackup } from './backup.js';
 import { toast, confirmDialog, promptDialog } from './dialogs.js';
@@ -866,6 +867,16 @@ function lockOldAddress() {
  * New address, after a move: until it is opened from its own home screen icon, remind to add
  * it there and to delete the old icon. Opened as the installed app means that is done.
  */
+onInstallChange((possible) => {
+  $('#homeInstall').hidden = !possible;
+  $('#homeOneTap').hidden = !possible;
+  $('#homeOk').className = possible ? 'btn sec' : 'btn';
+});
+onInstalled(() => {
+  meta = { ...meta, homePending: false }; // the new address is on the home screen now
+  saveMeta(meta).catch(() => {});
+});
+
 function showHomeReminder() {
   if (installed() && meta.homePending) {
     meta = { ...meta, homePending: false };
@@ -874,6 +885,10 @@ function showHomeReminder() {
   if (!meta.homePending) return false;
   const dialog = $('#dHome');
   $('#homeOk').onclick = () => dialog.close();
+  // Android and computers can add it with one tap; iPhone only with Safari's Share button.
+  $('#homeInstall').onclick = async () => {
+    if (await install()) toast('Añadida ✔ Ahora borra el icono antiguo', undefined, 'prize');
+  };
   dialog.showModal();
   dialog.scrollTop = 0;
   return true;
