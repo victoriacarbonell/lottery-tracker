@@ -7,7 +7,7 @@ import {
   GAMES, gameOf, isNacional, unitOf, drawName, drawIcon, ticketTitle, ticketLabel, betText, betCount, isEmptyBet, plenoText,
   formatDrawDate, formatShortDate, relativeDay, dateStamp,
 } from './games.js';
-import { roundCents, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, netBalance, estimateNetPrize } from './calculations.js';
+import { roundCents, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, participants, pendingDebts, computeBalances, computeTotals, netBalance, estimateNetPrize } from './calculations.js';
 import { escapeHtml as esc, formatEuro, formatPercent, formatParts, formatDate, plural, sameName } from './utils.js';
 
 export const personName = (state, id) => (id === ME ? 'Yo' : state.people[id]?.name || '(borrada)');
@@ -288,7 +288,6 @@ export function groupsView(state) {
 
 export function balancesView(state) {
   const entries = Object.entries(computeBalances(ticketList(state)))
-    .filter(([, entry]) => netBalance(entry) !== 0)
     .sort(([, a], [, b]) => netBalance(b) - netBalance(a));
 
   if (!entries.length) return '<div class="empty">Todo en paz 🎉 Nadie te debe nada y no debes nada.</div>';
@@ -299,16 +298,19 @@ export function balancesView(state) {
       const lines = entry.items
         .map((item) => `<li>${esc(ticketLabel(item.ticket))}: ${item.direction === 'owedToMe' ? 'te debe' : 'le debes'} ${formatEuro(item.amount)}</li>`)
         .join('');
+      // Debts both ways that cancel out: nobody pays, but the tickets are still to be settled.
+      const even = net === 0;
       return swipeable(`
         <div class="person">
           <div class="top">
             <h3 class="named">${avatar(state, personId)}${esc(personName(state, personId))}</h3>
-            <span class="bal ${net > 0 ? 'pos' : 'neg'}">${net > 0 ? 'te debe' : 'le debes'} ${formatEuro(Math.abs(net))}</span>
+            <span class="bal ${even ? 'muted' : net > 0 ? 'pos' : 'neg'}">${even ? 'estáis en paz' : `${net > 0 ? 'te debe' : 'le debes'} ${formatEuro(Math.abs(net))}`}</span>
           </div>
           <ul>${lines}</ul>
+          ${even ? '<p class="hint">Lo que os debéis se compensa. Márcalo como saldado para cerrarlo.</p>' : ''}
           <div class="acts">
             <button class="btn sm" data-settle="${esc(personId)}">Marcar como saldado</button>
-            <button class="btn sec sm" data-message="${esc(personId)}">💬 Enviar mensaje</button>
+            ${even ? '' : `<button class="btn sec sm" data-message="${esc(personId)}">💬 Enviar mensaje</button>`}
           </div>
         </div>`, '✔ Saldado', `data-swipe-settle="${esc(personId)}"`);
     })
@@ -331,8 +333,10 @@ export function balanceMessage(state, personId) {
 
 /* ---------- Summary ---------- */
 
-export function summaryView(state, totals) {
+/** Everything noted down, whatever the list is filtered by. */
+export function summaryView(state) {
   const tickets = ticketList(state);
+  const totals = computeTotals(tickets);
   const rows = [
     ['Décimos y boletos apuntados', tickets.length],
     ['En los que llevas parte', tickets.filter((t) => myShare(t) > 0).length],
@@ -433,7 +437,7 @@ function prizeBox(ticket, today, askAgain = false) {
       <input id="vPrize" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">
       ${several ? `
         <label for="vPrizeBets">¿Cuántas apuestas tienen premio?</label>
-        <input id="vPrizeBets" type="text" inputmode="numeric" autocomplete="off" value="1">` : ''}
+        <input id="vPrizeBets" type="text" inputmode="numeric" autocomplete="off" value="${ticket.prizeBets ?? 1}">` : ''}
       <div class="foot start">
         <button type="button" class="btn" id="vPrizeSave">Guardar premio</button>
         <button type="button" class="btn sec" id="vPrizeNone">No ha tocado</button>

@@ -1,8 +1,18 @@
 /** Toast messages and in-page confirm/prompt dialogs (native alert/confirm look out of place in an installed app). */
-import { $ } from './utils.js';
+import { $, $$ } from './utils.js';
 import { buzz } from './haptics.js';
 
 let toastTimer;
+
+/**
+ * An open dialog covers the rest of the page whatever its z-index, so the message goes
+ * inside the dialog on top (the last one in the page), and back out when that one closes.
+ */
+function placeToast(el) {
+  const host = $$('dialog[open]').at(-1) ?? document.body;
+  if (el.parentElement !== host) host.append(el);
+  if (host !== document.body) host.addEventListener('close', () => el.parentElement === host && placeToast(el), { once: true });
+}
 
 /**
  * A short message at the bottom. With an action ("Deshacer") it stays longer and has a
@@ -14,6 +24,7 @@ let toastTimer;
 export function toast(message, action, feel = 'tap') {
   buzz(feel);
   const el = $('#toast');
+  placeToast(el);
   el.replaceChildren(message);
   if (action) {
     const button = document.createElement('button');

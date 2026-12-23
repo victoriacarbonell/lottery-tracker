@@ -10,6 +10,9 @@ const DB_NAME = 'loteria-navidad';
 const STORE = 'kv';
 const LEGACY_KEY = 'loteria-navidad-v1'; // localStorage key used by the first version
 
+/** localStorage mark: this browser keeps its data in IndexedDB. */
+const IN_DB_KEY = 'loteria-navidad-in-db';
+
 let db = null;
 
 const promisify = (request) =>
@@ -39,29 +42,44 @@ async function write(key, value) {
     tx.objectStore(STORE).put(value, key);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error); // out of space can end the transaction with only this event
   });
 }
 
-export async function initStorage() {
+/** What localStorage has under a key. Anything unreadable there counts as nothing. */
+function readLocal(key) {
   try {
-    db = await openDatabase();
-  } catch {
-    db = null; // e.g. some private browsing modes
-  }
-}
-
-/** Raw stored state (not yet migrated), or null if there is none. */
-export async function loadRawState() {
-  const stored = await read('state').catch(() => null);
-  if (stored) return stored;
-  try {
-    return JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null');
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
   } catch {
     return null;
   }
 }
 
-export const loadMeta = async () => (await read('meta').catch(() => null)) ?? { lastBackup: 0 };
+/**
+ * Opens the database. Throws if it cannot be opened in a browser that already keeps data in
+ * it: falling back to localStorage would show an empty app, as if everything were lost.
+ */
+export async function initStorage() {
+  try {
+    db = await openDatabase();
+  } catch (error) {
+    db = null; // e.g. some private browsing modes
+    if (readLocal(IN_DB_KEY)) throw error;
+    return;
+  }
+  try {
+    localStorage.setItem(IN_DB_KEY, 'true');
+  } catch { /* only a mark */ }
+}
+
+/**
+ * Raw stored state (not yet migrated), or null if there is none. Throws if it cannot be
+ * read: that is not the same as empty, and saving on top would delete what is there.
+ */
+export const loadRawState = async () =>
+  (await read('state')) ?? readLocal(`${LEGACY_KEY}:state`) ?? readLocal(LEGACY_KEY);
+
+export const loadMeta = async () => (await read('meta')) ?? { lastBackup: 0 };
 export const saveMeta = (meta) => write('meta', meta);
 /** Saves the state now, for when something must be on disk before going on. */
 export const saveStateNow = (state) => write('state', state);

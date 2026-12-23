@@ -19,19 +19,29 @@ const FRACTION_GLYPHS = {
 };
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
-/** Splits 1.5 into [1, 1, 2] (1 + 1/2), trying small denominators first; null if no fraction fits. */
+/** The fraction with the smallest denominator up to maxDen that is that close, or null. */
+function closestFraction(rest, maxDen, tolerance, maxNum = Infinity) {
+  for (let den = 2; den <= maxDen; den++) {
+    const num = Math.round(rest * den);
+    if (num > 0 && num < den && num <= maxNum && Math.abs(rest - num / den) < tolerance) {
+      const g = gcd(num, den);
+      return [num / g, den / g];
+    }
+  }
+  return null;
+}
+
+/**
+ * Splits 1.5 into [1, 1, 2] (1 + 1/2); null if no fraction fits. First an exact match (parts
+ * are kept with six decimals), also for a décimo among hundreds of people (1/150); then the
+ * closest simple one, for what was typed with few decimals (0,333 is ⅓).
+ */
 function toFraction(n) {
   const whole = Math.floor(n + 1e-6);
   const rest = n - whole;
   if (rest < 1e-4) return [whole, 0, 1];
-  for (let den = 2; den <= 100; den++) {
-    const num = Math.round(rest * den);
-    if (num > 0 && num < den && Math.abs(rest * den - num) < 1e-4 * den) {
-      const g = gcd(num, den);
-      return [whole, num / g, den / g];
-    }
-  }
-  return null;
+  const found = closestFraction(rest, 100, 1e-6) ?? closestFraction(rest, 1000, 1e-6, 10) ?? closestFraction(rest, 100, 1e-4);
+  return found && [whole, ...found];
 }
 
 /** 0.5 → "½", 1.333… → "1 ⅓", 1/26 → "1/26", 2 → "2". Falls back to decimals. */

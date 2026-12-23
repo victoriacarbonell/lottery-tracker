@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ME, migrateState, payModeOf } from '../js/model.js';
-import { parseNames, sameName, toggleGroup } from '../js/utils.js';
+import { parseNames, sameName, toggleGroup, fractionText } from '../js/utils.js';
+import { balancesView } from '../js/views.js';
 import { describeTicket as describeRaw, listJoin } from '../js/describe.js';
 
 /** Euro amounts use a no-break space before €; plain spaces read better in the tests. */
@@ -132,4 +133,28 @@ test('the year chart adds up spending and prizes per year, latest first', async 
   assert.match(html, /ganas 48,00\s€/);
   assert.match(html, /pierdes 6,00\s€/);
   assert.equal(yearChart(migrateState({})), '');
+});
+
+test('a décimo among any number of people adds up again after showing it as a fraction', () => {
+  for (const people of [3, 26, 99, 100, 101, 150, 300]) {
+    const part = Math.round(1e6 / people) / 1e6;
+    assert.equal(fractionText(part), `1/${people}`);
+  }
+  assert.equal(fractionText(0.3333), '1/3', 'typed with few decimals it is still a third');
+});
+
+test('debts that cancel out are shown, so they can be settled', () => {
+  const half = (personId) => ({ personId, parts: 0.5, paid: false });
+  const base = { game: 'nacional', draw: 'navidad', drawDate: '2026-12-22', price: 20, quantity: 1, partsUnit: 'decimo', shares: [half('me'), half('a')] };
+  const state = migrateState({ people: { a: { name: 'Ana' } }, tickets: { t1: { ...base, paidBy: 'me' }, t2: { ...base, paidBy: 'a' } } });
+  const html = balancesView(state);
+  assert.match(html, /estáis en paz/);
+  assert.match(html, /data-settle="a"/);
+  assert.doesNotMatch(html, /Todo en paz/);
+});
+
+test('names of built-in things are not taken for games or draws', () => {
+  const { tickets } = migrateState({ tickets: { t: { game: 'constructor', draw: 'toString', shares: [] } } });
+  assert.equal(tickets.t.game, 'nacional');
+  assert.equal(tickets.t.draw, 'navidad');
 });

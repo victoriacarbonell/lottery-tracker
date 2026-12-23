@@ -187,7 +187,7 @@ function render() {
   $('#glist').innerHTML = views.groupsView(state);
   $('#mlist').innerHTML = views.balancesView(state);
   $('.swipe-hint').hidden = !$('#mlist .swipe');
-  $('#summary').innerHTML = views.summaryView(state, totals);
+  $('#summary').innerHTML = views.summaryView(state);
   $('#yearChart').innerHTML = views.yearChart(state);
   $('#yearChart').hidden = !$('#yearChart').innerHTML;
   renderBackupReminder(tickets.length);
@@ -356,7 +356,7 @@ function addToCalendar(id) {
 
 function openPhoto(src) {
   $('#lb img').src = src;
-  $('#lb').classList.add('on');
+  $('#lb').showModal();
 }
 
 /* ---------- actions on people and balances ---------- */
@@ -488,6 +488,25 @@ async function copyBackup() {
   }
 }
 
+/** Restores a copy kept as text («Copiar copia»): the other half of copyBackup. */
+function openPaste() {
+  $('#pasteIn').value = '';
+  $('#pasteErr').textContent = '';
+  $('#dPaste').showModal();
+}
+
+async function restorePasted() {
+  let imported;
+  try {
+    imported = parseBackup($('#pasteIn').value.trim());
+  } catch {
+    $('#pasteErr').textContent = 'Eso no es una copia completa. Cópiala entera, desde la primera llave { hasta la última }.';
+    return;
+  }
+  $('#dPaste').close();
+  await restore(imported);
+}
+
 async function restoreBackup(file) {
   let imported;
   try {
@@ -495,6 +514,10 @@ async function restoreBackup(file) {
   } catch {
     return toast('Ese archivo no es una copia válida');
   }
+  await restore(imported);
+}
+
+async function restore(imported) {
   const ok = await confirmDialog('Se añadirán los décimos, boletos, personas, grupos y fotos de la copia (lo que ya tienes no se borra). ¿Seguir?');
   if (!ok) return;
   commit((s) => {
@@ -512,10 +535,10 @@ let account = null;
 
 const cloud = createUploader({
   getState: () => state,
-  onUploaded: () => {
+  onUploaded: ({ pending }) => {
     cloudFailing = false;
     // An automatic copy counts as a backup: no need to remind about saving one by hand.
-    meta = { ...meta, lastBackup: Date.now(), cloud: { ...meta.cloud, lastSync: Date.now(), pending: false } };
+    meta = { ...meta, lastBackup: Date.now(), cloud: { ...meta.cloud, lastSync: Date.now(), pending } };
     saveMeta(meta).catch(() => {});
     render();
   },
@@ -772,7 +795,7 @@ function needsInvite() {
 
 /* ---------- moving to the new address ---------- */
 
-const hasData = () => Object.keys(state.tickets).length > 0 || Object.keys(state.people).length > 1;
+const hasData = () => Object.keys(state.tickets).length > 0 || Object.keys(state.people).length > 0;
 
 function renderMove() {
   $('#moveBanner').hidden = !moveAnnounced() || !hasData();
@@ -1003,7 +1026,7 @@ function bindEvents() {
   $('#fab').addEventListener('click', () => assistant.open());
   $('#pMany').addEventListener('click', askAndAddPeople);
   $('#gNew').addEventListener('click', () => openGroup());
-  $('#lb').addEventListener('click', () => $('#lb').classList.remove('on'));
+  $('#lb').addEventListener('click', () => $('#lb').close());
 
   $('#pform').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1044,6 +1067,8 @@ function bindEvents() {
   $('#bkBannerBtn').addEventListener('click', backup);
   $('#moveBannerBtn').addEventListener('click', () => (meta.movedAt ? openNewAddress() : showMove()));
   $('#bkCopy').addEventListener('click', copyBackup);
+  $('#bkPaste').addEventListener('click', openPaste);
+  $('#pasteYes').addEventListener('click', restorePasted);
   $('#bkIn').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     if (file) await restoreBackup(file);
@@ -1053,6 +1078,18 @@ function bindEvents() {
 
 /* ---------- start ---------- */
 
+/**
+ * The saved data could not be read. The app stops here, with nothing bound: starting empty
+ * would look like everything is lost, and the first change would really delete it.
+ */
+function showCannotRead() {
+  $('#stxt').textContent = 'No se han podido leer tus datos';
+  $('#sdot').style.background = '#ff8a80';
+  $('#failRetry').onclick = () => location.reload();
+  $('#dFail').oncancel = (event) => event.preventDefault();
+  $('#dFail').showModal();
+}
+
 async function start() {
   initTextSize();
   initTheme();
@@ -1060,10 +1097,15 @@ async function start() {
   startCountdown();
   render();
 
-  await initStorage();
-  const raw = await loadRawState();
-  state = migrateState(raw);
-  meta = await loadMeta();
+  let raw;
+  try {
+    await initStorage();
+    raw = await loadRawState();
+    meta = await loadMeta();
+    state = migrateState(raw);
+  } catch {
+    return showCannotRead();
+  }
   // Events are bound only after loading, so nothing can be saved over data not yet read.
   bindEvents();
   render();

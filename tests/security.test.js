@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { migrateState } from '../js/model.js';
 import * as views from '../js/views.js';
-import { computeTotals } from '../js/calculations.js';
 import { weakPassword, MIN_NEW_PASSWORD } from '../js/cloud.js';
 
 const X = (n) => `"'><img src=x onerror=alert('${n}')><script>alert('${n}')</script>`;
@@ -40,14 +39,13 @@ function assertInert(html, where) {
 }
 
 test('every screen shows malicious text as plain text', () => {
-  const totals = computeTotals(Object.values(state.tickets));
   const screens = {
     list: views.ticketsView(state, { query: '', game: '', year: '', today: '2026-12-01' }),
     search: views.ticketsView(state, { query: X('q'), game: X('g'), year: X('y'), today: '2026-12-01' }),
     people: views.peopleView(state),
     groups: views.groupsView(state),
     balances: views.balancesView(state),
-    summary: views.summaryView(state, totals),
+    summary: views.summaryView(state),
     chart: views.yearChart(state),
     picker: views.pickRows(state, Object.keys(state.people), new Set([P])),
     chips: views.groupChips(state),

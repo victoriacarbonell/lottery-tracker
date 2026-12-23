@@ -126,8 +126,9 @@
           <button class="btn" id="bkDown">Guardar copia</button>
           <button class="btn sec" id="bkCopy">Copiar copia</button>
           <label class="btn sec">Restaurar copia<input type="file" id="bkIn" accept=".json,application/json" hidden></label>
+          <button class="btn sec" id="bkPaste">Pegar copia</button>
         </div>
-        <p class="hint">La copia incluye las fotos, así que puede ocupar bastante.</p>
+        <p class="hint"><b>Copiar copia</b> la deja lista para pegarla en una nota o un correo; con <b>Pegar copia</b> la recuperas desde ahí. Incluye las fotos, así que puede ocupar bastante.</p>
       </div>
     </section>
 
@@ -571,7 +572,34 @@
     </form>
   </dialog>
 
-  <div class="lb" id="lb"><button aria-label="Cerrar foto">✕</button><img alt="Foto del billete"></div>
+  <!-- Restore a copy kept as text -->
+  <dialog id="dPaste" class="small" aria-labelledby="pasteTitle">
+    <div class="db">
+      <h2 id="pasteTitle" class="dtitle">Pegar una copia</h2>
+      <p class="hint">Pega aquí el texto que guardaste con <i>Copiar copia</i>.</p>
+      <textarea id="pasteIn" rows="6" autocomplete="off" spellcheck="false" aria-label="Texto de la copia"></textarea>
+      <p class="hint neg" id="pasteErr" role="alert"></p>
+      <div class="foot">
+        <button type="button" class="btn sec" data-close>Cancelar</button>
+        <button type="button" class="btn" id="pasteYes">Restaurar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The saved data could not be read -->
+  <dialog id="dFail" class="small" aria-labelledby="failTitle">
+    <div class="db invite">
+      <div class="invite-icon" aria-hidden="true">⚠️</div>
+      <h2 id="failTitle" class="dtitle">No se han podido leer tus datos</h2>
+      <p>No se ha borrado nada, pero el navegador no deja leerlos ahora mismo. Suele arreglarse cerrando la app del todo y volviéndola a abrir.</p>
+      <div class="foot">
+        <button type="button" class="btn" id="failRetry">Volver a intentar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Full-screen photo viewer: a dialog, so it opens on top of the ticket's -->
+  <dialog class="lb" id="lb" aria-label="Foto ampliada"><button type="button" aria-label="Cerrar foto">✕</button><img alt="Foto del billete"></dialog>
   <div class="toast" id="toast" role="status"></div>
 </body>
 </html>

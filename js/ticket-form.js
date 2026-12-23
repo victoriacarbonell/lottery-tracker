@@ -49,7 +49,8 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
   }
 
   const round6 = (n) => Math.round(n * 1e6) / 1e6;
-  const same = (a, b) => Math.abs(a - b) < 1e-4;
+  /** Each part is kept with six decimals, so with many people the sum may be a little further off. */
+  const addsUp = (sum, quantity, count) => Math.abs(sum - quantity) < Math.max(1e-4, count * 1e-6);
 
   const formGame = () => $('#eGame').value;
   const isNacionalForm = () => formGame() === 'nacional';
@@ -60,11 +61,17 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
   /** Each person's share of the décimos is typed as a fraction: 1/2, 1/26, 1 1/2, 0,5… */
   const partsInput = (row) => $('.frac', row);
   function readParts(row) {
-    const value = parseFraction(partsInput(row).value);
+    const input = partsInput(row);
+    // Untouched, it is the exact part it was given, not what its text rounds to.
+    if (input.value && input.value === input.dataset.text) return Number(input.dataset.parts);
+    const value = parseFraction(input.value);
     return Number.isFinite(value) && value > 0 ? round6(value) : 0;
   }
   function setParts(row, parts) {
-    partsInput(row).value = parts > 0 ? fractionText(parts) : '';
+    const input = partsInput(row);
+    input.value = parts > 0 ? fractionText(parts) : '';
+    input.dataset.text = input.value;
+    input.dataset.parts = parts;
   }
 
   /** Gives every ticked person the same share of the décimos (⅓ each for three people). */
@@ -89,10 +96,11 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
             <span class="who">${name}</span>
             <small class="pv"></small>
             <input class="frac" type="text" inputmode="text" autocomplete="off" placeholder="1/2"
-              value="${share?.parts > 0 ? fractionText(share.parts) : ''}" aria-label="Parte de ${name}" ${share ? '' : 'disabled'}>
+              aria-label="Parte de ${name}" ${share ? '' : 'disabled'}>
           </div>`;
       })
       .join('');
+    for (const row of $$('#eShares .share')) setParts(row, shares.find((s) => s.personId === row.dataset.person)?.parts ?? 0);
     $('#eGroups').innerHTML = groupChips(state);
 
     $('#ePayer').innerHTML =
@@ -154,20 +162,26 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     const count = ticket.shares.length;
     $('#ePartsHint').innerHTML = !count
       ? ''
-      : same(sum, quantity)
+      : addsUp(sum, quantity, count)
         ? `${count > 1 ? `${count} personas · ` : ''}Entre todos: ${parts(quantity)} ✔`
         : `<span class="neg">Entre todos suman ${parts(sum)} y ${quantity > 1 ? `son ${parts(quantity)}` : `es 1 ${unit()}`}.
            ${sum < quantity ? `Falta ${parts(quantity - sum)}.` : `Sobra ${parts(sum - quantity)}.`}</span>`;
   }
 
   /** True when the parts add up to the décimos bought. */
-  const partsAddUp = () => same(totalParts(draftTicket()), formQuantity());
+  const partsAddUp = () => {
+    const { shares, quantity } = draftTicket();
+    return addsUp(totalParts({ shares }), quantity, shares.length);
+  };
 
   /** "Otro reparto": one euro field per participant, and the payer covers the rest. */
   function renderPayments() {
     for (const [mode, selector] of Object.entries(PAY_MODES)) $(selector).setAttribute('aria-pressed', String(payMode === mode));
     $('#ePays').hidden = payMode !== 'custom';
-    if (payMode !== 'custom') return updatePayments();
+    if (payMode !== 'custom') {
+      $('#ePays').innerHTML = ''; // a hidden field with a wrong amount would block saving
+      return updatePayments();
+    }
 
     const state = getState();
     const ticket = draftTicket();
@@ -351,6 +365,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     const info = GAMES[game];
     const nacional = game === 'nacional';
     $('#eNacional').hidden = !nacional;
+    $('#eNum').disabled = !nacional; // hidden and half typed, it would block saving without saying why
     $('#eBetsBox').hidden = nacional;
     $('#eReintBox').hidden = !info.reintegro;
     $('#eAddBet').textContent = info.quiniela ? '+ Añadir columna' : '+ Añadir apuesta';
@@ -601,12 +616,23 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
 
   $('#ePrizeChips').innerHTML =
     PRIZES.map((p) => `<button type="button" class="btn sec sm" data-prize="${p.amount}">${p.label}</button>`).join('') +
-    '<button type="button" class="btn sec sm" data-prize="">Nada</button>';
+    '<button type="button" class="btn sec sm" data-prize="" aria-pressed="false">Nada</button>';
+  /** «Nada» was pressed: someone looked, and it did not win. */
+  let noPrize = false;
+  function setNoPrize(on) {
+    noPrize = on;
+    $('#ePrizeChips [data-prize=""]').setAttribute('aria-pressed', String(on));
+  }
   $('#ePrizeChips').addEventListener('click', (event) => {
     const chip = event.target.closest('[data-prize]');
-    if (chip) $('#ePrize').value = chip.dataset.prize;
+    if (!chip) return;
+    $('#ePrize').value = chip.dataset.prize;
+    setNoPrize(chip.dataset.prize === '');
   });
-  $('#ePrize').addEventListener('input', showPrizeBets);
+  $('#ePrize').addEventListener('input', () => {
+    setNoPrize(false);
+    showPrizeBets();
+  });
   $('#ePrizeBets').addEventListener('input', (event) => {
     event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3);
   });
@@ -659,6 +685,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
     updatePriceHint();
     $('#eNotes').value = ticket.notes;
     $('#ePrize').value = ticket.prize || '';
+    setNoPrize(Boolean(id && ticket.prizeChecked && !ticket.prize));
     $('#ePrizeBets').value = ticket.prizeBets ?? 1;
     showPrizeBets();
     payMode = preset.payMode ?? payModeOf(ticket);
@@ -729,7 +756,7 @@ export function createTicketForm({ getState, onSave, onDelete, onAddPeople, onOp
       prize: roundCents($('#ePrize').value),
       prizeBets: formPrizeBets(),
       // A prize says it was checked; taking it away keeps what was known before.
-      prizeChecked: roundCents($('#ePrize').value) > 0 || Boolean(getState().tickets[id]?.prizeChecked),
+      prizeChecked: roundCents($('#ePrize').value) > 0 || (noPrize && $('#eDate').value <= dateStamp()) || Boolean(getState().tickets[id]?.prizeChecked),
       createdAt: getState().tickets[id]?.createdAt ?? Date.now(),
     };
     dialog.close();

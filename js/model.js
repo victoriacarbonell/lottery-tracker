@@ -186,9 +186,9 @@ function migrateDrawDate(t, game, draw) {
 
 /** @returns {Ticket} */
 function migrateTicket(t) {
-  const game = GAMES[t.game] ? t.game : 'nacional';
+  const game = Object.hasOwn(GAMES, t.game) ? t.game : 'nacional';
   const nacional = game === 'nacional';
-  const draw = nacional ? (NACIONAL_DRAWS[t.draw] ? t.draw : 'navidad') : '';
+  const draw = nacional ? (Object.hasOwn(NACIONAL_DRAWS, t.draw) ? t.draw : 'navidad') : '';
   const reintegro = Number(t.reintegro);
   const ticket = {
     game,

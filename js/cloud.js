@@ -229,44 +229,59 @@ export function createAccount(session, { onSession = () => {}, config = CLOUD } 
     async deleteAll() {
       await authed('/rest/v1/rpc/lottery_delete_account', { method: 'POST', body: {} });
     },
+    /** Ends the session on this phone only: Supabase ends all of them unless told otherwise. */
     async signOut() {
-      await request('/auth/v1/logout', { method: 'POST', token: current.access }, config).catch(() => {});
+      await request('/auth/v1/logout?scope=local', { method: 'POST', token: current.access }, config).catch(() => {});
     },
   };
 }
 
+const MAX_RETRY_MS = 15 * 60_000;
+
 /**
  * Keeps the cloud copy up to date: uploads a few seconds after the last change,
- * and again when the connection comes back if an upload failed.
- * @param {{ getState: () => object, onUploaded: () => void, onFailed: (error: CloudError) => void, delayMs?: number }} deps
+ * and again when the connection comes back if an upload failed. While it keeps failing it
+ * waits longer each time, so it does not use up the battery or the data plan.
+ * @param {Object} deps
+ * @param {() => object} deps.getState
+ * @param {(result: { pending: boolean }) => void} deps.onUploaded  pending: something changed meanwhile.
+ * @param {(error: CloudError) => void} deps.onFailed
+ * @param {number} [deps.delayMs]
  */
 export function createUploader({ getState, onUploaded, onFailed, delayMs = 4000 }) {
   let target = null; // { account, key }
   let timer = null;
   let pending = false;
   let running = null;
+  let failures = 0;
+
+  function wait(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(run, ms);
+  }
 
   async function run() {
     clearTimeout(timer);
     if (!target) return;
-    if (running) {
-      pending = true; // upload again once the current one ends, with the newest data
-      return running;
-    }
+    if (running) return running;
     pending = false;
     const current = target;
     running = current.account
       .upload(getState(), current.key)
-      .then(() => current === target && onUploaded())
+      .then(() => {
+        failures = 0;
+        if (current === target) onUploaded({ pending });
+      })
       .catch((error) => {
         if (current !== target) return;
         pending = true;
+        failures += 1;
         onFailed(error instanceof CloudError ? error : new CloudError('server'));
       })
       .finally(() => {
         running = null;
-        const retry = pending && target && navigator.onLine !== false;
-        if (retry) timer = setTimeout(run, delayMs * 4);
+        if (!pending || !target || navigator.onLine === false) return;
+        wait(failures ? Math.min(MAX_RETRY_MS, delayMs * 4 ** failures) : delayMs);
       });
     return running;
   }
@@ -285,11 +300,11 @@ export function createUploader({ getState, onUploaded, onFailed, delayMs = 4000 
     schedule() {
       if (!target) return;
       pending = true;
-      clearTimeout(timer);
-      timer = setTimeout(run, delayMs);
+      wait(delayMs);
     },
-    /** Uploads now; resolves when done. */
-    now: () => {
+    /** Uploads now; resolves when done, with everything up to this moment. */
+    async now() {
+      if (running) await running; // that one may have started before the last change
       pending = true;
       return run();
     },
