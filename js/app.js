@@ -784,6 +784,9 @@ function renderMove() {
 
 const openNewAddress = () => window.open(`https://${NEW_HOST}/`, '_blank');
 
+/** An address that, if it must, breaks after a dot or a dash ("my-lottery-|tracker.|vercel.app"), never mid-word. */
+const hostWithBreaks = (host) => escapeHtml(host).replace(/([.-])/g, '$1<wbr>');
+
 /** Old address: explains the move and does it. People with a user just sign in there. */
 function showMove() {
   const dialog = $('#dMove');
@@ -791,7 +794,7 @@ function showMove() {
   const homeScreenIphone = navigator.standalone === true; // its data may not reach Safari
   const locked = Boolean(meta.movedAt);
   const signedIn = cloudOn();
-  $('#moveHost').textContent = NEW_HOST;
+  $('#moveHost').innerHTML = hostWithBreaks(NEW_HOST);
   $('#moveDone').hidden = true;
   $('#moveOther').hidden = false;
   $('#moveIntro').hidden = locked;
@@ -801,7 +804,7 @@ function showMove() {
   if (locked) {
     // After the move the old address can no longer be used: two copies would drift apart.
     // Opening it means the home screen icon still points here.
-    $('#moveText').innerHTML = `Tus datos ya están en <b class="move-host">${escapeHtml(NEW_HOST)}</b>. Para que no haya dos versiones distintas, aquí ya no se puede apuntar nada. Así se cambia el icono:`;
+    $('#moveText').innerHTML = `Tus datos ya están en <b class="move-host">${hostWithBreaks(NEW_HOST)}</b>. Para que no haya dos versiones distintas, aquí ya no se puede apuntar nada. Así se cambia el icono:`;
     $('#moveYes').textContent = 'Abrir la nueva dirección';
     $('#moveOther').textContent = 'Volver a pasar mis datos (si allí faltara algo)';
   } else if (user && !signedIn) {

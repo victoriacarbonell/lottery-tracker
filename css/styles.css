@@ -111,7 +111,8 @@ header .deco { position: absolute; right: -3.25rem; top: -2rem; width: 14.5rem; 
 .invite { text-align: center; }
 .invite .linkbtn { margin-inline: auto; text-align: center; }
 .invite-icon { font-size: 2.75rem; line-height: 1; margin: 0.25rem 0 0.5rem; }
-.move-host { overflow-wrap: anywhere; }
+.move-host { overflow-wrap: break-word; }
+.nowrap { white-space: nowrap; }
 .home-steps { margin: 0 0 0.75rem; padding-left: 1.25rem; text-align: left; }
 .home-steps li + li { margin-top: 0.5rem; }
 .move-done { padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: light-dark(#e8f4ea, #1f3324); }
@@ -487,6 +488,8 @@ dialog.small .db { padding-top: 1.125rem; }
 .linkbtn { display: block; margin-top: 0.875rem; padding: 0.25rem 0; border: 0; background: none; color: var(--accent-text); font-weight: 600; text-decoration: underline; text-align: left; }
 .linkbtn[hidden] { display: none; }
 .cloud-state { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0.5rem; font-weight: 600; }
+/* A long username has no spaces: let it break rather than leave the card. */
+.cloud-state, #cloudBody .hint { overflow-wrap: anywhere; }
 :root:not(.cloud) .if-cloud { display: none; }
 #bpGroup { margin-top: 0.5rem; }
 
@@ -534,7 +537,7 @@ dialog.tour { max-height: calc(100dvh - 2rem); }
 }
 .seg.themes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0.625rem 0 0; }
 .seg.themes button { min-height: 3rem; padding: 0 0.25rem; line-height: 1.15; }
-@container (max-width: 19rem) {
+@container (max-width: 22.5rem) {
   .seg.themes { grid-template-columns: 1fr; }
 }
 

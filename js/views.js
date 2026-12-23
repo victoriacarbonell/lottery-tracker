@@ -458,6 +458,9 @@ export function whenText(timestamp, now = Date.now()) {
   return `el ${formatDate(timestamp)} a las ${time}`;
 }
 
+/** A username that, if it must, breaks after a dot, dash or underscore, never mid-word. */
+const userWithBreaks = (name) => esc(name).replace(/([._-])/g, '$1<wbr>');
+
 /** The "Copia automática en la nube" card: off, on, or needing to sign in again. */
 export function cloudView(cloud, { on, failing }) {
   if (!cloud?.username) {
@@ -471,7 +474,7 @@ export function cloudView(cloud, { on, failing }) {
   if (!on) {
     return `
       <p class="cloud-state">⚠️ En pausa</p>
-      <p class="hint">Vuelve a entrar como <b>${esc(cloud.username)}</b> para seguir guardando tus datos en la nube.</p>
+      <p class="hint">Vuelve a entrar como <b>${userWithBreaks(cloud.username)}</b> para seguir guardando tus datos en la nube.</p>
       <div class="foot start">
         <button class="btn" data-cloud="signIn">Entrar</button>
         <button class="btn sec" data-cloud="signOut">Dejar de usarla aquí</button>
@@ -483,7 +486,7 @@ export function cloudView(cloud, { on, failing }) {
       ? `Última copia: ${whenText(cloud.lastSync)}.`
       : 'Subiendo la primera copia…';
   return `
-    <p class="cloud-state">✅ Activada · ${esc(cloud.username)}</p>
+    <p class="cloud-state">✅ Activada · ${userWithBreaks(cloud.username)}</p>
     <p class="hint">${esc(status)}</p>
     <div class="foot start">
       <button class="btn sec" data-cloud="signOut">Salir en este móvil</button>
