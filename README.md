@@ -85,85 +85,103 @@ Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no 
 | **No backend of its own** | It is a personal tool. By default the data stays on the device: no account, no hosting costs and no personal data on a server. The copy in the cloud is opt-in. |
 | **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. |
 | **Two secrets from one password** | The password itself is not sent when creating a user. PBKDF2 (600,000 rounds) and HKDF turn it into two unrelated secrets: one encrypts and never leaves the phone, the other is what Supabase gets as the password. Users created before this are moved when they sign in; until then, and when a password is mistyped, the older sign-in (which does send it) is also tried. |
-| **Merging instead of overwriting** | Each person, ticket, photo and group keeps the time of its last change, and deletions leave a mark ([`js/merge.js`](js/merge.js)). An upload only goes through if the copy is still the version this phone last saw; otherwise it downloads it, merges and tries again. Tabs open at the same time do the same through IndexedDB. It relies on the phones' clocks being roughly right. |
+| **Merging instead of overwriting** | Each person, ticket, photo and group keeps the time of its last change, and deletions leave a mark ([`js/core/merge.js`](js/core/merge.js)). An upload only goes through if the copy is still the version this phone last saw; otherwise it downloads it, merges and tries again. Tabs open at the same time do the same through IndexedDB. It relies on the phones' clocks being roughly right. |
 | **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts, plus Cloudflare for the "not a robot" check), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
 | **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
 | **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
 | **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
 | **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
 | **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become fractions of a décimo while every debt stays the same) and validates imported backups (for example, only real JPEG, PNG, WebP or GIF images are accepted for photos, and unknown colours are replaced). |
-| **Pure money logic, unit-tested** | All calculations live in `js/calculations.js` (and the plain-words summary in `js/describe.js`), with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
+| **Pure money logic, unit-tested** | All calculations live in `js/core/calculations.js` (and the plain-words summary in `js/tickets/describe.js`), with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
 
 ## Project structure
 
 ```
-index.html            Markup and dialogs
-vercel.json           Security headers (Content Security Policy and others)
-css/styles.css        Styles (light and dark theme, mobile-first)
-js/app.js             Entry point: rendering, event wiring and start
-js/store.js           The data in memory: the only place that changes and saves it
-js/merge.js           Merging two versions of the data (pure functions)
-js/model.js           Data shapes and constants
-js/migrate.js         Turning stored data, a backup or an older version into those shapes
-js/games.js           The games: draw days, prices, bets and dates (pure functions)
-js/calculations.js    Parts, payments, balances, totals and prize estimate (pure functions)
-js/views.js           HTML builders for people, groups and shared pieces (all user input is escaped)
-js/ticket-views.js    … for the list of tickets, their detail and the prize
-js/money-views.js     … for balances, the summary and the chart by year
-js/account-views.js   … for the cloud copy and the last backup
-js/ticket-actions.js  Saving and deleting tickets
-js/ticket-form.js     New / edit ticket dialog: game, draw, price and prize
-js/ticket-fields.js   Its simple fields: reading them, their words and what they start with
-js/shares-editor.js   The part of that form about who plays and who pays
-js/shares-text.js     What that part says in words (pure functions)
-js/bets-editor.js     The part about the bets
-js/photo-picker.js    The part about the photos
-js/ticket-detail.js   A ticket's own dialog: prize, copy, calendar and photos
-js/assistant.js       New-ticket assistant (just for me, a gift, shared…)
-js/describe.js        A ticket told in plain words, shown before saving
-js/people-actions.js  What can be done with people, groups and balances
-js/people-tools.js    Dialogs to add several people and to edit groups
-js/storage.js         IndexedDB persistence
-js/backup.js          Export and import of backups
-js/backup-actions.js  The backup buttons in Mi cuenta and the reminder
-js/cloud.js           Automatic encrypted copy in the cloud: sign-in and sync
-js/uploader.js        When to upload that copy, and when to try again
-js/secrets.js         The keys that come out of the password, and the encryption
-js/credentials.js     What a username and a password have to be like
-js/account.js         The user: signing up, in and out, and keeping the copy up to date
-js/account-dialog.js  Username and password dialog
-js/captcha.js         "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
-js/config.js          Supabase URL, publishable key and Turnstile site key (empty = no cloud copy)
-js/photos.js          Image compression (ticket photos and avatars)
-js/dialogs.js         Toasts and confirm/prompt dialogs
-js/countdown.js       Header: Christmas countdown, next draw
-js/tour.js            Welcome tour on first open
-js/card-drag.js       Moving its cards with the finger
-js/news.js            What's new, behind the bell in the header
-js/move.js            Moving the data from the old address to the new one
-js/move-dialogs.js    The dialogs of that move
-js/install.js         Installing on the home screen
-js/calendar.js        A draw as a calendar event
-js/utils.js           Small helpers: DOM, text, numbers and fractions
-js/theme.js           Light, dark or automatic look
-js/swipe.js           Swipe a card to the left to mark it paid
-js/haptics.js         Short vibrations where the phone allows them
-js/text-size.js       Text size setting
-js/boot.js            Text size and look applied before the first paint
-js/analytics.js       Vercel Web Analytics, only on the published site
-sw.js                 Service worker (offline support)
-manifest.webmanifest  PWA manifest
-supabase/             SQL for the cloud copy (table, row level security)
-tests/                Unit tests, including malicious-data checks (security.test.js)
-tests/e2e/            The app in a real browser, with a pretend Supabase
-eslint.config.js      Lint rules: real mistakes, and limits on length and complexity
-.prettierrc.json      How the code is laid out
-.github/workflows/    Lint, format and tests on every pull request and push to main
+index.html                      Markup and dialogs
+vercel.json                     Security headers (Content Security Policy and others)
+css/styles.css                  Styles (light and dark theme, mobile-first)
+
+js/app.js                       Entry point: rendering, event wiring and start
+js/config.js                    Supabase URL, publishable key and Turnstile site key (empty = no cloud copy)
+js/boot.js                      Text size and look applied before the first paint
+js/analytics.js                 Vercel Web Analytics, only on the published site
+
+js/core/                        The data and its rules, with no screen: it depends on nothing outside this folder
+js/core/model.js                Data shapes and constants
+js/core/migrate.js              Turning stored data, a backup or an older version into those shapes
+js/core/merge.js                Merging two versions of the data (pure functions)
+js/core/games.js                The games: draw days, prices, bets and dates (pure functions)
+js/core/calculations.js         Parts, payments, balances, totals and prize estimate (pure functions)
+js/core/store.js                The data in memory: the only place that changes and saves it
+js/core/storage.js              IndexedDB persistence
+
+js/shared/                      Pieces every screen uses
+js/shared/utils.js              Small helpers: DOM, text, numbers and fractions
+js/shared/dialogs.js            Toasts and confirm/prompt dialogs
+js/shared/views.js              HTML of people, groups and shared pieces (all user input is escaped)
+js/shared/photos.js             Image compression (ticket photos and avatars)
+js/shared/swipe.js              Swipe a card to the left to mark it paid
+js/shared/haptics.js            Short vibrations where the phone allows them
+
+js/tickets/                     The list, the form, the assistant and the detail of a ticket
+js/tickets/ticket-views.js      HTML of the list of tickets, their detail and the prize
+js/tickets/ticket-actions.js    Saving and deleting tickets
+js/tickets/ticket-form.js       New / edit ticket dialog: game, draw, price and prize
+js/tickets/ticket-fields.js     Its simple fields: reading them, their words and what they start with
+js/tickets/shares-editor.js     The part of that form about who plays and who pays
+js/tickets/shares-text.js       What that part says in words (pure functions)
+js/tickets/bets-editor.js       The part about the bets
+js/tickets/photo-picker.js      The part about the photos
+js/tickets/ticket-detail.js     A ticket's own dialog: prize, copy, calendar and photos
+js/tickets/assistant.js         New-ticket assistant (just for me, a gift, shared…)
+js/tickets/describe.js          A ticket told in plain words, shown before saving
+js/tickets/calendar.js          A draw as a calendar event
+
+js/people/                      People, groups and balances
+js/people/people-actions.js     What can be done with people, groups and balances
+js/people/people-tools.js       Dialogs to add several people and to edit groups
+js/people/money-views.js        HTML of balances, the summary and the chart by year
+
+js/cloud/                       The user and the encrypted copy
+js/cloud/account.js             The user: signing up, in and out, and keeping the copy up to date
+js/cloud/account-dialog.js      Username and password dialog
+js/cloud/account-views.js       HTML of the cloud copy and the last backup
+js/cloud/captcha.js             "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
+js/cloud/cloud.js               Automatic encrypted copy in the cloud: sign-in and sync
+js/cloud/uploader.js            When to upload that copy, and when to try again
+js/cloud/secrets.js             The keys that come out of the password, and the encryption
+js/cloud/credentials.js         What a username and a password have to be like
+
+js/backup/                      Copies by hand, and the move from the old address
+js/backup/backup.js             Export and import of backups
+js/backup/backup-actions.js     The backup buttons in Mi cuenta and the reminder
+js/backup/move.js               Moving the data from the old address to the new one
+js/backup/move-dialogs.js       The dialogs of that move
+
+js/home/                        The header, the welcome tour, the news and the settings
+js/home/countdown.js            Header: Christmas countdown, next draw
+js/home/tour.js                 Welcome tour on first open
+js/home/card-drag.js            Moving its cards with the finger
+js/home/news.js                 What's new, behind the bell in the header
+js/home/install.js              Installing on the home screen
+js/home/settings.js             The settings in Ayuda: vibration and the two below
+js/home/theme.js                Light, dark or automatic look
+js/home/text-size.js            Text size setting
+
+sw.js                           Service worker (offline support)
+manifest.webmanifest            PWA manifest
+supabase/                       SQL for the cloud copy (table, row level security)
+tests/                          Unit tests, including malicious-data checks (security.test.js)
+tests/e2e/                      The app in a real browser, with a pretend Supabase
+eslint.config.js                Lint rules: real mistakes, and limits on length and complexity
+.prettierrc.json                How the code is laid out
+tsconfig.json, globals.d.ts     Type checking: the code is JavaScript, with its types in comments
+.github/workflows/              Lint, format, types and tests on every pull request and push to main
 ```
 
 ## Running it
 
-Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests `npm run lint` the linter (it also limits how long and complex a function can be) and `npm run format` lays out the code. It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
+Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests, `npm run lint` the linter (it also limits how long and complex a function can be) `npm run format` lays out the code and `npm run typecheck` has TypeScript check the types in its comments (there is still no build step). It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
 
 ## Deployment
 

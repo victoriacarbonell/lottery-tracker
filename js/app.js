@@ -2,29 +2,27 @@
  * Entry point: draws the screens, connects the buttons to what they do and starts the app.
  * The data is in store.js; what each part of the app does, in its own module.
  */
-import { computeTotals } from './calculations.js';
-import { $, $$, formatEuro } from './utils.js';
-import { state, meta, connect, loadStore, scheduleSave, setMeta, followOtherTabs } from './store.js';
-import { requestPersistentStorage } from './storage.js';
-import { installed } from './install.js';
-import { onOldAddress, arrivingMove, moveAnnounced } from './move.js';
-import { toast } from './dialogs.js';
-import { startCountdown, nextDrawHtml } from './countdown.js';
-import { GAMES } from './games.js';
-import { saveTicket, deleteTicket } from './ticket-actions.js';
-import { TicketForm } from './ticket-form.js';
-import { TicketDetail, openPhoto } from './ticket-detail.js';
-import { Assistant } from './assistant.js';
-import { ticketList, peopleView, groupsView } from './views.js';
-import { ticketsView, filterTickets, ticketYears } from './ticket-views.js';
-import { balancesView, summaryView, yearChart } from './money-views.js';
-import { Tour } from './tour.js';
-import { News, NEWS_VERSION } from './news.js';
-import { initTextSize } from './text-size.js';
-import { initTheme } from './theme.js';
-import { enableSwipe } from './swipe.js';
-import { canVibrate, vibrationOn, setVibration } from './haptics.js';
-import { cloudConfigured } from './cloud.js';
+import { computeTotals } from './core/calculations.js';
+import { $, $$, formatEuro } from './shared/utils.js';
+import { state, meta, connect, loadStore, scheduleSave, setMeta, followOtherTabs } from './core/store.js';
+import { requestPersistentStorage } from './core/storage.js';
+import { installed } from './home/install.js';
+import { onOldAddress, arrivingMove, moveAnnounced } from './backup/move.js';
+import { toast } from './shared/dialogs.js';
+import { startCountdown, nextDrawHtml } from './home/countdown.js';
+import { GAMES } from './core/games.js';
+import { saveTicket, deleteTicket } from './tickets/ticket-actions.js';
+import { TicketForm } from './tickets/ticket-form.js';
+import { TicketDetail, openPhoto } from './tickets/ticket-detail.js';
+import { Assistant } from './tickets/assistant.js';
+import { ticketList, peopleView, groupsView } from './shared/views.js';
+import { ticketsView, filterTickets, ticketYears } from './tickets/ticket-views.js';
+import { balancesView, summaryView, yearChart } from './people/money-views.js';
+import { Tour } from './home/tour.js';
+import { News, NEWS_VERSION } from './home/news.js';
+import { initSettings } from './home/settings.js';
+import { enableSwipe } from './shared/swipe.js';
+import { cloudConfigured } from './cloud/cloud.js';
 import {
   addPeople,
   askAndAddPeople,
@@ -38,8 +36,15 @@ import {
   settleNow,
   payTicket,
   sendBalanceMessage,
-} from './people-actions.js';
-import { renderBackupReminder, backup, copyBackup, openPaste, restorePasted, restoreBackup } from './backup-actions.js';
+} from './people/people-actions.js';
+import {
+  renderBackupReminder,
+  backup,
+  copyBackup,
+  openPaste,
+  restorePasted,
+  restoreBackup,
+} from './backup/backup-actions.js';
 import {
   cloud,
   cloudOn,
@@ -51,7 +56,7 @@ import {
   signOutHere,
   deleteAccount,
   showInvite,
-} from './account.js';
+} from './cloud/account.js';
 import {
   hasData,
   renderMove,
@@ -60,7 +65,7 @@ import {
   bindHomeReminder,
   showHomeReminder,
   receiveMove,
-} from './move-dialogs.js';
+} from './backup/move-dialogs.js';
 
 /* ---------- the dialogs of a ticket ---------- */
 
@@ -208,7 +213,7 @@ const CLOUD_ACTIONS = {
 function bindLists() {
   // One listener for all of them: the lists are drawn again on every change.
   document.addEventListener('click', (event) => {
-    const { dataset = {} } = event.target.closest('button') ?? {};
+    const { dataset = {} } = /** @type {Element} */ (event.target).closest('button') ?? {};
     const action = Object.keys(LIST_ACTIONS).find((name) => dataset[name]);
     if (action) LIST_ACTIONS[action](dataset[action]);
   });
@@ -264,12 +269,6 @@ function bindAccount() {
   });
 }
 
-function bindSettings() {
-  $('#vibrateCard').hidden = !canVibrate();
-  $('#vibrate').checked = vibrationOn();
-  $('#vibrate').addEventListener('change', (event) => setVibration(event.target.checked));
-}
-
 /** Leaving the app uploads what is still waiting, if there is time. Coming back looks for what is new. */
 function bindVisibility() {
   document.addEventListener('visibilitychange', () => {
@@ -299,8 +298,7 @@ function showCannotRead() {
 
 /** Before the data is there: how the app looks, and what does not depend on it. */
 function prepareScreen() {
-  initTextSize();
-  initTheme();
+  initSettings();
   document.documentElement.classList.toggle('cloud', cloudConfigured());
   const games = Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.short}</option>`);
   $('#fgame').insertAdjacentHTML('beforeend', games.join(''));
@@ -315,7 +313,6 @@ function bindEvents() {
   bindFilters();
   bindPeople();
   bindAccount();
-  bindSettings();
   bindVisibility();
   followOtherTabs();
 }
@@ -360,5 +357,10 @@ async function start() {
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-connect({ render, onChange: scheduleCloud, onMeta: followMeta });
+connect({
+  render,
+  onChange: scheduleCloud,
+  onMeta: followMeta,
+  onSaveFailed: () => toast('¡No se ha podido guardar! Puede que el móvil esté sin espacio'),
+});
 start();

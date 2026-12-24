@@ -2,12 +2,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { posix } from 'node:path';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
-const scripts = (await readdir(new URL('js/', root))).filter((name) => name.endsWith('.js')).sort();
+const scripts = (await readdir(new URL('js/', root), { recursive: true }))
+  .map((path) => path.replaceAll('\\', '/'))
+  .filter((name) => name.endsWith('.js'))
+  .sort();
 const sources = Object.fromEntries(await Promise.all(scripts.map(async (name) => [name, await read(`js/${name}`)])));
 const html = await read('index.html');
+/** What a module imports, as paths inside js/. */
+const importsOf = (name) =>
+  [...sources[name].matchAll(/from '(\.[^']+)'/g)].map((m) => posix.join(posix.dirname(name), m[1]));
 
 test('every module is kept for opening the app offline', async () => {
   const kept = [...(await read('sw.js')).matchAll(/'js\/([^']+)'/g)].map((m) => m[1]).sort();
@@ -40,7 +47,6 @@ test('no id is used twice in the page', () => {
 });
 
 test('no module depends on itself through others', () => {
-  const importsOf = (name) => [...sources[name].matchAll(/from '\.\/([^']+)'/g)].map((m) => m[1]);
   const done = new Set();
   const visit = (name, path) => {
     assert.ok(!path.includes(name), `cycle: ${[...path, name].join(' → ')}`);
@@ -49,4 +55,14 @@ test('no module depends on itself through others', () => {
     done.add(name);
   };
   for (const name of scripts) visit(name, []);
+});
+
+test('the data and its rules do not depend on the screens, nor the shared pieces on one of them', () => {
+  const allowed = { core: ['core'], shared: ['core', 'shared'] };
+  const wrong = scripts.flatMap((name) => {
+    const [folder] = name.split('/');
+    const others = importsOf(name).filter((other) => !allowed[folder]?.includes(other.split('/')[0]));
+    return allowed[folder] ? others.map((other) => `${name} → ${other}`) : [];
+  });
+  assert.deepEqual(wrong, []);
 });

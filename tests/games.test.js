@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ME } from '../js/model.js';
-import { migrateState } from '../js/migrate.js';
+import { ME } from '../js/core/model.js';
+import { migrateState } from '../js/core/migrate.js';
 import {
   nextDrawDate,
   drawAfter,
@@ -17,9 +17,9 @@ import {
   relativeDay,
   drawName,
   minimumProblem,
-} from '../js/games.js';
-import { describeTicket } from '../js/describe.js';
-import { computeBalances, estimateNetPrize } from '../js/calculations.js';
+} from '../js/core/games.js';
+import { describeTicket } from '../js/tickets/describe.js';
+import { computeBalances, estimateNetPrize } from '../js/core/calculations.js';
 
 const state = { people: { lucia: { name: 'Lucía' }, carmen: { name: 'Carmen' } }, tickets: {}, photos: {}, groups: {} };
 const plain = (lines) => lines.map((l) => l.replace(/\u00a0/g, ' '));

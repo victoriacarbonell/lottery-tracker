@@ -1,0 +1,94 @@
+/**
+ * The header. From December to 6 January it counts down to the Christmas draw and then to
+ * El Niño. All year round it also tells the closest draw among the user's own tickets.
+ */
+import { $, escapeHtml as esc, plural } from '../shared/utils.js';
+import {
+  isChristmasSeason,
+  nextDraw,
+  drawIcon,
+  drawName,
+  formatDrawDate,
+  relativeDay,
+  dateStamp,
+} from '../core/games.js';
+
+/**
+ * Start times in Madrid. Navidad starts at 9:00 and lasts most of the morning; El Niño
+ * starts at about 12:00 and is shorter.
+ */
+const SEASON_DRAWS = [
+  { name: 'Sorteo de Navidad', the: 'el sorteo de Navidad', month: 12, day: 22, hour: '09:00', hours: 6 },
+  { name: 'Sorteo del Niño', the: 'el sorteo del Niño', month: 1, day: 6, hour: '12:00', hours: 3 },
+];
+
+/** Madrid's offset in winter, when both draws are held. */
+const madrid = (year, { month, day, hour }) =>
+  new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${hour}:00+01:00`);
+
+/** The Christmas draw that is next or running: Navidad until it is over, then El Niño. */
+function seasonDraw(now = new Date()) {
+  const year = now.getFullYear();
+  const candidates = [
+    { ...SEASON_DRAWS[1], start: madrid(year, SEASON_DRAWS[1]) },
+    { ...SEASON_DRAWS[0], start: madrid(year, SEASON_DRAWS[0]) },
+    { ...SEASON_DRAWS[1], start: madrid(year + 1, SEASON_DRAWS[1]) },
+  ];
+  // In January it is always El Niño, also once it is over.
+  if (now.getMonth() === 0) return candidates[0];
+  return candidates.find((d) => now.getTime() < d.start.getTime() + d.hours * 3_600_000) ?? candidates[2];
+}
+
+const dateFormat = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Madrid',
+});
+
+/** "Tu próximo sorteo: <b>⭐ Euromillones</b>, el martes 22 de diciembre (mañana)", or '' if there is none. */
+export function nextDrawHtml(tickets, today = dateStamp()) {
+  // At Christmas the countdown already covers Navidad and El Niño.
+  const christmas = isChristmasSeason(today);
+  const next = nextDraw(
+    christmas ? tickets.filter((t) => !(t.game === 'nacional' && ['navidad', 'nino'].includes(t.draw))) : tickets,
+    today,
+  );
+  if (!next) return '';
+  const names = [...new Set(next.tickets.map((t) => `${drawIcon(t)} ${drawName(t)}`))];
+  const what = names.length > 2 ? `${next.tickets.length} ${plural(next.tickets.length, 'boleto')}` : names.join(' y ');
+  return `Tu próximo sorteo: <b>${esc(what)}</b>, el ${esc(formatDrawDate(next.date, today))} (${esc(relativeDay(next.date, today))})`;
+}
+
+let timer = null;
+
+export function startCountdown() {
+  clearInterval(timer);
+  const christmas = isChristmasSeason();
+  $('#cd').hidden = !christmas;
+  if (!christmas) {
+    $('#cdmsg').textContent = '';
+    return;
+  }
+  const draw = seasonDraw();
+  $('#cdmsg').textContent = `${draw.name} · ${dateFormat.format(draw.start)}`;
+  const update = () => {
+    const ms = draw.start.getTime() - Date.now();
+    if (ms <= 0) {
+      $('#cd').hidden = true;
+      $('#cdmsg').textContent =
+        ms > -draw.hours * 3_600_000
+          ? `¡${draw.the[0].toUpperCase()}${draw.the.slice(1)} está en marcha! Mucha suerte 🍀`
+          : `${draw.the[0].toUpperCase()}${draw.the.slice(1)} ya ha pasado. Apunta los premios en cada décimo.`;
+      clearInterval(timer);
+      return;
+    }
+    const seconds = Math.floor(ms / 1000);
+    $('#cdD').textContent = Math.floor(seconds / 86400);
+    $('#cdH').textContent = Math.floor((seconds % 86400) / 3600);
+    $('#cdM').textContent = Math.floor((seconds % 3600) / 60);
+    $('#cdS').textContent = seconds % 60;
+  };
+  timer = setInterval(update, 1000);
+  update();
+}

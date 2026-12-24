@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usernameToEmail, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud.js';
-import { normalizeUsername } from '../js/credentials.js';
-import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../js/secrets.js';
+import { usernameToEmail, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud/cloud.js';
+import { normalizeUsername } from '../js/cloud/credentials.js';
+import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../js/cloud/secrets.js';
 
 const sample = {
   people: { lucia: { name: 'Lucía', createdAt: 1 } },

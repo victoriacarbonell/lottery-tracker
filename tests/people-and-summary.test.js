@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ME, payModeOf } from '../js/model.js';
-import { migrateState } from '../js/migrate.js';
-import { parseNames, sameName, toggleGroup, fractionText } from '../js/utils.js';
-import { balancesView } from '../js/money-views.js';
-import { describeTicket as describeRaw, listJoin } from '../js/describe.js';
+import { ME, payModeOf } from '../js/core/model.js';
+import { migrateState } from '../js/core/migrate.js';
+import { parseNames, sameName, toggleGroup, fractionText } from '../js/shared/utils.js';
+import { balancesView } from '../js/people/money-views.js';
+import { describeTicket as describeRaw, listJoin } from '../js/tickets/describe.js';
 
 /** Euro amounts use a no-break space before €; plain spaces read better in the tests. */
 const describeTicket = (...args) => describeRaw(...args).map((line) => line.replace(/\u00a0/g, ' '));
@@ -119,7 +119,7 @@ test('summary: someone else paid', () => {
 });
 
 test('search ignores accents and capitals and matches every word', async () => {
-  const { ticketsView } = await import('../js/ticket-views.js');
+  const { ticketsView } = await import('../js/tickets/ticket-views.js');
   const state = migrateState({
     people: { lucia: { name: 'Lucía', createdAt: 1 } },
     tickets: {
@@ -156,7 +156,7 @@ test('search ignores accents and capitals and matches every word', async () => {
 });
 
 test('filters by game and year, and lists the years with a draw', async () => {
-  const { filterTickets, ticketYears } = await import('../js/ticket-views.js');
+  const { filterTickets, ticketYears } = await import('../js/tickets/ticket-views.js');
   const t = (game, drawDate) => ({
     game,
     draw: game === 'nacional' ? 'sabado' : '',
@@ -185,7 +185,7 @@ test('filters by game and year, and lists the years with a draw', async () => {
 });
 
 test('swiping a ticket marks paid only what involves me', async () => {
-  const { settleTicket } = await import('../js/calculations.js');
+  const { settleTicket } = await import('../js/core/calculations.js');
   const ticket = {
     game: 'nacional',
     draw: 'navidad',
@@ -218,7 +218,7 @@ test('swiping a ticket marks paid only what involves me', async () => {
 });
 
 test('the year chart adds up spending and prizes per year, latest first', async () => {
-  const { yearChart } = await import('../js/money-views.js');
+  const { yearChart } = await import('../js/people/money-views.js');
   const t = (drawDate, prize = 0) => ({
     game: 'nacional',
     draw: 'sabado',

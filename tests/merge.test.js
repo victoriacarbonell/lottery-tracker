@@ -1,8 +1,8 @@
 // Merging two versions of the data: the latest change wins, deletions included.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState } from '../js/migrate.js';
-import { snapshot, stampChanges, mergeStates, addBackup } from '../js/merge.js';
+import { migrateState } from '../js/core/migrate.js';
+import { snapshot, stampChanges, mergeStates, addBackup } from '../js/core/merge.js';
 
 const NOW = 1_800_000_000_000;
 const start = () =>

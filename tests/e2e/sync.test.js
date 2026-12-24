@@ -1,9 +1,9 @@
 // The same data on several phones (through a pretend Supabase) and in several tabs.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState } from '../../js/migrate.js';
-import { usernameToEmail } from '../../js/cloud.js';
-import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../../js/secrets.js';
+import { migrateState } from '../../js/core/migrate.js';
+import { usernameToEmail } from '../../js/cloud/cloud.js';
+import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../../js/cloud/secrets.js';
 import {
   launch,
   sample,
@@ -150,8 +150,8 @@ describe('sync', { concurrency: 4 }, () => {
     });
     await one.evaluate(
       async ([name, word]) => {
-        const { loadMeta, saveMeta } = await import('/js/storage.js');
-        const { deriveOldKey: oldKey } = await import('/js/secrets.js');
+        const { loadMeta, saveMeta } = await import('/js/core/storage.js');
+        const { deriveOldKey: oldKey } = await import('/js/cloud/secrets.js');
         const meta = await loadMeta();
         await saveMeta({
           ...meta,

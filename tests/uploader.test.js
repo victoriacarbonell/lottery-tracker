@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.addEventListener ??= () => {};
-const { Account, CloudError } = await import('../js/cloud.js');
-const { Uploader } = await import('../js/uploader.js');
+const { Account, CloudError } = await import('../js/cloud/cloud.js');
+const { Uploader } = await import('../js/cloud/uploader.js');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

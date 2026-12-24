@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ME, pickColour, AVATAR_COLOURS } from '../js/model.js';
-import { migrateState } from '../js/migrate.js';
-import { formatFraction, formatParts, fractionText, parseFraction } from '../js/utils.js';
+import { ME, pickColour, AVATAR_COLOURS } from '../js/core/model.js';
+import { migrateState } from '../js/core/migrate.js';
+import { formatFraction, formatParts, fractionText, parseFraction } from '../js/shared/utils.js';
 import {
   splitEvenly,
   splitByWeights,
@@ -19,7 +19,7 @@ import {
   computeTotals,
   settleWith,
   estimateNetPrize,
-} from '../js/calculations.js';
+} from '../js/core/calculations.js';
 
 const ticket = (overrides = {}) => ({
   name: 'Test',

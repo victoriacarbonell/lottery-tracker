@@ -3,12 +3,12 @@
 // every field (and in the internal ids) must come out as plain text, never as HTML.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState } from '../js/migrate.js';
-import * as shared from '../js/views.js';
-import * as tickets from '../js/ticket-views.js';
-import * as money from '../js/money-views.js';
-import * as account from '../js/account-views.js';
-import { weakPassword, MIN_NEW_PASSWORD } from '../js/credentials.js';
+import { migrateState } from '../js/core/migrate.js';
+import * as shared from '../js/shared/views.js';
+import * as tickets from '../js/tickets/ticket-views.js';
+import * as money from '../js/people/money-views.js';
+import * as account from '../js/cloud/account-views.js';
+import { weakPassword, MIN_NEW_PASSWORD } from '../js/cloud/credentials.js';
 
 const views = { ...shared, ...tickets, ...money, ...account };
 

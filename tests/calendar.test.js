@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawEvent, eventFileName } from '../js/calendar.js';
+import { drawEvent, eventFileName } from '../js/tickets/calendar.js';
 
 const event = (extra = {}) =>
   drawEvent({
