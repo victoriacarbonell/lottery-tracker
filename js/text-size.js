@@ -30,12 +30,14 @@ function current() {
 function apply(id) {
   const size = TEXT_SIZES.find((s) => s.id === id) ?? TEXT_SIZES[0];
   document.documentElement.style.fontSize = size.scale;
-  for (const button of $$('#textSize button')) button.setAttribute('aria-pressed', String(button.dataset.size === size.id));
+  for (const button of $$('#textSize button'))
+    button.setAttribute('aria-pressed', String(button.dataset.size === size.id));
 }
 
 export function initTextSize() {
   $('#textSize').innerHTML = TEXT_SIZES.map(
-    (s, i) => `<button type="button" data-size="${s.id}" aria-pressed="false" style="font-size:${PREVIEW_PX[i]}px">${s.label}</button>`,
+    (s, i) =>
+      `<button type="button" data-size="${s.id}" aria-pressed="false" style="font-size:${PREVIEW_PX[i]}px">${s.label}</button>`,
   ).join('');
   $('#textSize').addEventListener('click', (event) => {
     const button = event.target.closest('[data-size]');

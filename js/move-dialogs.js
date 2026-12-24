@@ -26,89 +26,121 @@ export const openNewAddress = () => window.open(`https://${NEW_HOST}/`, '_blank'
 /** An address that, if it must, breaks after a dot or a dash ("my-lottery-|tracker.|vercel.app"), never mid-word. */
 const hostWithBreaks = (host) => escapeHtml(host).replace(/([.-])/g, '$1<wbr>');
 
+const newHost = () => `<b class="move-host">${hostWithBreaks(NEW_HOST)}</b>`;
+const quoted = (user) => `<b>«${escapeHtml(user)}»</b>`;
+
+/** Signs up or in here, so the data can travel through the cloud copy. */
+const viaDialog = (mode) => () => {
+  $('#dMove').close();
+  openAccountDialog(mode, meta.cloud?.username ?? '');
+};
+
+/**
+ * The ways to move, by the situation of this phone: what the dialog says and what its two
+ * buttons do.
+ */
+const MOVES = {
+  // After the move the old address can no longer be used: two copies would drift apart.
+  // Opening it means the home screen icon still points here.
+  locked: () => ({
+    text: `Tus datos ya están en ${newHost()}. Para que no haya dos versiones distintas, aquí ya no se puede apuntar nada. Así se cambia el icono:`,
+    yes: ['Abrir la nueva dirección', openNewAddress],
+    other: ['Volver a pasar mis datos (si allí faltara algo)', moveDirectly],
+  }),
+  signedOut: (user) => ({
+    text: `Tienes el usuario ${quoted(user)}, pero en este móvil has cerrado la sesión. Entra otra vez aquí para que tus datos se guarden, y luego entra con él en la nueva dirección.`,
+    yes: ['Entrar', viaDialog('signIn')],
+    other: ['Pasarlos sin usuario', moveDirectly],
+  }),
+  signedIn: (user) => ({
+    text: `Tienes el usuario ${quoted(user)}: abre la nueva dirección, pulsa <b>Ya tengo usuario: entrar</b> y tus datos llegan solos.`,
+    yes: ['Abrir la nueva dirección', moveThroughCloud],
+    other: ['Pasarlos sin usuario', moveDirectly],
+  }),
+  // What the iPhone app on the home screen has saved may not reach Safari.
+  iphoneApp: () => ({
+    text: 'En el iPhone, con la app en la pantalla de inicio, lo más seguro es <b>crear un usuario</b> aquí. Luego abres la nueva dirección, entras con él y tus datos llegan solos.',
+    yes: ['Crear usuario', viaDialog('signUp')],
+    other: ['Probar a pasarlos directamente', moveDirectly],
+  }),
+  direct: () => ({
+    text: 'Pulsa <b>Llevar mis datos</b>: se abre la nueva dirección y te los pasa directamente, sin pasar por la nube. Después, añade la nueva a la pantalla de inicio.',
+    yes: ['Llevar mis datos', moveDirectly],
+    other: ['Prefiero crear un usuario', viaDialog('signUp')],
+  }),
+};
+
+function whichMove() {
+  if (meta.movedAt) return 'locked';
+  if (meta.cloud?.username) return cloudOn() ? 'signedIn' : 'signedOut';
+  return navigator.standalone === true ? 'iphoneApp' : 'direct';
+}
+
+function setButton(selector, [label, act]) {
+  $(selector).textContent = label;
+  $(selector).onclick = act;
+}
+
 /** Old address: explains the move and does it. People with a user just sign in there. */
 export function showMove() {
   const dialog = $('#dMove');
-  const user = meta.cloud?.username;
-  const homeScreenIphone = navigator.standalone === true; // its data may not reach Safari
-  const locked = Boolean(meta.movedAt);
-  const signedIn = cloudOn();
+  const which = whichMove();
+  const locked = which === 'locked';
+  const { text, yes, other } = MOVES[which](meta.cloud?.username);
+  $('#moveTitle').textContent = locked ? 'Esta dirección ya no se usa' : 'La app cambia de dirección';
   $('#moveHost').innerHTML = hostWithBreaks(NEW_HOST);
-  $('#moveDone').hidden = true;
-  $('#moveOther').hidden = false;
+  $('#moveText').innerHTML = text;
   $('#moveIntro').hidden = locked;
   $('#moveSteps').hidden = !locked;
+  $('#moveDone').hidden = true;
   $('#moveNo').hidden = locked;
-  $('#moveTitle').textContent = locked ? 'Esta dirección ya no se usa' : 'La app cambia de dirección';
-  if (locked) {
-    // After the move the old address can no longer be used: two copies would drift apart.
-    // Opening it means the home screen icon still points here.
-    $('#moveText').innerHTML = `Tus datos ya están en <b class="move-host">${hostWithBreaks(NEW_HOST)}</b>. Para que no haya dos versiones distintas, aquí ya no se puede apuntar nada. Así se cambia el icono:`;
-    $('#moveYes').textContent = 'Abrir la nueva dirección';
-    $('#moveOther').textContent = 'Volver a pasar mis datos (si allí faltara algo)';
-  } else if (user && !signedIn) {
-    $('#moveText').innerHTML = `Tienes el usuario <b>«${escapeHtml(user)}»</b>, pero en este móvil has cerrado la sesión. Entra otra vez aquí para que tus datos se guarden, y luego entra con él en la nueva dirección.`;
-    $('#moveYes').textContent = 'Entrar';
-    $('#moveOther').textContent = 'Pasarlos sin usuario';
-  } else if (user) {
-    $('#moveText').innerHTML = `Tienes el usuario <b>«${escapeHtml(user)}»</b>: abre la nueva dirección, pulsa <b>Ya tengo usuario: entrar</b> y tus datos llegan solos.`;
-    $('#moveYes').textContent = 'Abrir la nueva dirección';
-    $('#moveOther').textContent = 'Pasarlos sin usuario';
-  } else if (homeScreenIphone) {
-    $('#moveText').innerHTML = 'En el iPhone, con la app en la pantalla de inicio, lo más seguro es <b>crear un usuario</b> aquí. Luego abres la nueva dirección, entras con él y tus datos llegan solos.';
-    $('#moveYes').textContent = 'Crear usuario';
-    $('#moveOther').textContent = 'Probar a pasarlos directamente';
-  } else {
-    $('#moveText').innerHTML = 'Pulsa <b>Llevar mis datos</b>: se abre la nueva dirección y te los pasa directamente, sin pasar por la nube. Después, añade la nueva a la pantalla de inicio.';
-    $('#moveYes').textContent = 'Llevar mis datos';
-    $('#moveOther').textContent = 'Prefiero crear un usuario';
-  }
-  const direct = () => {
-    $('#moveDone').hidden = false;
-    $('#moveDone').textContent = 'Abriendo la nueva dirección… Acepta allí para añadir tus datos.';
-    sendData(() => state, {
-      onDone: ({ tickets }) => {
-        lockOldAddress();
-        $('#moveDone').hidden = false;
-        $('#moveDone').textContent = `✔ Hecho: ${tickets} ${plural(tickets, 'boleto')} en la nueva dirección.`;
-        toast('Datos llevados a la nueva dirección ✔', undefined, 'prize');
-      },
-      onCancel: () => {
-        $('#moveDone').textContent = 'No se ha pasado nada: lo has cancelado en la nueva dirección.';
-      },
-      onNoAnswer: () => {
-        $('#moveDone').textContent = 'La nueva dirección no ha contestado. Crea un usuario aquí y luego entra con él en la nueva: es lo más seguro.';
-        $('#moveOther').textContent = 'Crear usuario';
-        $('#moveOther').onclick = account('signUp');
-      },
-    });
-  };
-  const account = (mode) => () => {
-    dialog.close();
-    openAccountDialog(mode, user ?? '');
-  };
-  // With a user the data travels through the cloud copy: once it is up to date there,
-  // opening the new address is the move, and this one is locked.
-  const viaAccount = async () => {
-    openNewAddress();
-    if (cloud.active) await cloud.now();
-    if (cloudFailing || !cloudOn()) {
-      $('#moveDone').hidden = false;
-      $('#moveDone').textContent = 'No se ha podido subir lo último a la nube. Vuelve a intentarlo con conexión antes de entrar en la nueva.';
-      return;
-    }
-    lockOldAddress();
-  };
-  const primary = locked ? openNewAddress : user && !signedIn ? account('signIn') : user ? viaAccount : homeScreenIphone ? account('signUp') : direct;
-  const other = locked || user || homeScreenIphone ? direct : account('signUp');
-  $('#moveYes').onclick = primary;
-  $('#moveOther').onclick = other;
-  $('#moveNo').textContent = 'Ahora no';
   $('#moveNo').onclick = () => dialog.close();
+  setButton('#moveYes', yes);
+  setButton('#moveOther', other);
   // Locked: no way to close it, not even with the back gesture or Escape.
   dialog.oncancel = (event) => locked && event.preventDefault();
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+}
+
+function tellMove(text) {
+  $('#moveDone').hidden = false;
+  $('#moveDone').textContent = text;
+}
+
+/** From one address to the other, with no server in between. */
+function moveDirectly() {
+  tellMove('Abriendo la nueva dirección… Acepta allí para añadir tus datos.');
+  sendData(() => state, {
+    onDone: ({ tickets }) => {
+      lockOldAddress();
+      tellMove(`✔ Hecho: ${tickets} ${plural(tickets, 'boleto')} en la nueva dirección.`);
+      toast('Datos llevados a la nueva dirección ✔', undefined, 'prize');
+    },
+    onCancel: () => tellMove('No se ha pasado nada: lo has cancelado en la nueva dirección.'),
+    onNoAnswer: () => {
+      tellMove(
+        'La nueva dirección no ha contestado. Crea un usuario aquí y luego entra con él en la nueva: es lo más seguro.',
+      );
+      setButton('#moveOther', ['Crear usuario', viaDialog('signUp')]);
+    },
+  });
+}
+
+/**
+ * With a user the data travels through the cloud copy: once it is up to date there, opening
+ * the new address is the move, and this one is locked.
+ */
+async function moveThroughCloud() {
+  openNewAddress();
+  if (cloud.active) await cloud.now();
+  if (cloudFailing || !cloudOn()) {
+    tellMove(
+      'No se ha podido subir lo último a la nube. Vuelve a intentarlo con conexión antes de entrar en la nueva.',
+    );
+    return;
+  }
+  lockOldAddress();
 }
 
 /** The move is done: from now on the old address only points to the new one. */

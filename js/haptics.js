@@ -24,7 +24,9 @@ export function vibrationOn() {
 export function setVibration(on) {
   try {
     localStorage.setItem(KEY, on ? 'on' : 'off');
-  } catch { /* private mode: it stays as it was */ }
+  } catch {
+    /* private mode: it stays as it was */
+  }
 }
 
 /** @param {keyof PATTERNS} kind */
@@ -32,5 +34,7 @@ export function buzz(kind = 'tap') {
   if (!canVibrate() || !vibrationOn()) return;
   try {
     navigator.vibrate(PATTERNS[kind] ?? PATTERNS.tap);
-  } catch { /* some browsers refuse without a recent tap: never mind */ }
+  } catch {
+    /* some browsers refuse without a recent tap: never mind */
+  }
 }

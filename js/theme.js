@@ -26,11 +26,14 @@ function current() {
 function apply(id) {
   const theme = THEMES.find((t) => t.id === id) ?? THEMES[0];
   document.documentElement.style.colorScheme = theme.scheme;
-  for (const button of $$('#theme button')) button.setAttribute('aria-pressed', String(button.dataset.theme === theme.id));
+  for (const button of $$('#theme button'))
+    button.setAttribute('aria-pressed', String(button.dataset.theme === theme.id));
 }
 
 export function initTheme() {
-  $('#theme').innerHTML = THEMES.map((t) => `<button type="button" data-theme="${t.id}" aria-pressed="false">${t.label}</button>`).join('');
+  $('#theme').innerHTML = THEMES.map(
+    (t) => `<button type="button" data-theme="${t.id}" aria-pressed="false">${t.label}</button>`,
+  ).join('');
   $('#theme').addEventListener('click', (event) => {
     const button = event.target.closest('[data-theme]');
     if (!button) return;

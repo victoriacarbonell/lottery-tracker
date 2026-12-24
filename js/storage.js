@@ -73,7 +73,9 @@ export async function initStorage() {
   }
   try {
     localStorage.setItem(IN_DB_KEY, 'true');
-  } catch { /* only a mark */ }
+  } catch {
+    /* only a mark */
+  }
 }
 
 /** Calls back with 'state' or 'meta' when another tab saves it. */

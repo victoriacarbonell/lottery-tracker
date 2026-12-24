@@ -29,29 +29,64 @@
 export const GAMES = {
   nacional: { name: 'Lotería Nacional', short: 'Lotería Nacional', icon: '🎫', unit: 'décimo' },
   euromillones: {
-    name: 'Euromillones', short: 'Euromillones', icon: '⭐', unit: 'boleto', betPrice: 2.5, days: [2, 5],
+    name: 'Euromillones',
+    short: 'Euromillones',
+    icon: '⭐',
+    unit: 'boleto',
+    betPrice: 2.5,
+    days: [2, 5],
     main: { count: 5, min: 1, max: 50, label: 'Números' },
     extra: { count: 2, min: 1, max: 12, label: 'Estrellas', mark: '★' },
   },
   primitiva: {
-    name: 'La Primitiva', short: 'Primitiva', icon: '🔴', unit: 'boleto', betPrice: 1, days: [1, 4, 6],
-    main: { count: 6, min: 1, max: 49, label: 'Números' }, reintegro: true,
+    name: 'La Primitiva',
+    short: 'Primitiva',
+    icon: '🔴',
+    unit: 'boleto',
+    betPrice: 1,
+    days: [1, 4, 6],
+    main: { count: 6, min: 1, max: 49, label: 'Números' },
+    reintegro: true,
   },
   bonoloto: {
-    name: 'Bonoloto', short: 'Bonoloto', icon: '🟢', unit: 'boleto', betPrice: 0.5, days: [0, 1, 2, 3, 4, 5, 6],
-    main: { count: 6, min: 1, max: 49, label: 'Números' }, reintegro: true,
+    name: 'Bonoloto',
+    short: 'Bonoloto',
+    icon: '🟢',
+    unit: 'boleto',
+    betPrice: 0.5,
+    days: [0, 1, 2, 3, 4, 5, 6],
+    main: { count: 6, min: 1, max: 49, label: 'Números' },
+    reintegro: true,
   },
   gordo: {
-    name: 'El Gordo de la Primitiva', short: 'Gordo Primitiva', icon: '🟡', unit: 'boleto', betPrice: 1.5, days: [0],
+    name: 'El Gordo de la Primitiva',
+    short: 'Gordo Primitiva',
+    icon: '🟡',
+    unit: 'boleto',
+    betPrice: 1.5,
+    days: [0],
     main: { count: 5, min: 1, max: 54, label: 'Números' },
     extra: { count: 1, min: 0, max: 9, label: 'Número clave', mark: 'clave' },
   },
   eurodreams: {
-    name: 'EuroDreams', short: 'EuroDreams', icon: '🌙', unit: 'boleto', betPrice: 2.5, days: [1, 4],
+    name: 'EuroDreams',
+    short: 'EuroDreams',
+    icon: '🌙',
+    unit: 'boleto',
+    betPrice: 2.5,
+    days: [1, 4],
     main: { count: 6, min: 1, max: 40, label: 'Números' },
     extra: { count: 1, min: 1, max: 5, label: 'Sueño', mark: 'sueño' },
   },
-  quiniela: { name: 'La Quiniela', short: 'Quiniela', icon: '⚽', unit: 'boleto', betPrice: 0.75, days: [0], quiniela: true },
+  quiniela: {
+    name: 'La Quiniela',
+    short: 'Quiniela',
+    icon: '⚽',
+    unit: 'boleto',
+    betPrice: 0.75,
+    days: [0],
+    quiniela: true,
+  },
 };
 
 /** The draws of the Lotería Nacional. Navidad and El Niño have a fixed date. */
@@ -70,7 +105,10 @@ export const NACIONAL_DRAWS = {
  * draw) and La Quiniela two bets. Only used to warn, as the shop would not sell less.
  */
 const MIN_TICKET = {
-  bonoloto: { euros: 1, text: 'El boleto de Bonoloto tiene que ser de al menos 1 € (2 apuestas si juegas un solo día).' },
+  bonoloto: {
+    euros: 1,
+    text: 'El boleto de Bonoloto tiene que ser de al menos 1 € (2 apuestas si juegas un solo día).',
+  },
   quiniela: { bets: 2, text: 'En la Quiniela el boleto mínimo es de 2 apuestas.' },
 };
 
@@ -141,9 +179,20 @@ export function nextDrawDate(game, draw, from = dateStamp()) {
 export const drawAfter = (game, draw, date) => nextDrawDate(game, draw, addDays(date, 1));
 
 const longDate = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const longDateYear = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const longDateYear = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const shortDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const shortDateYear = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortDateYear = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 /** "martes 22 de diciembre", with the year when it is not this year's. */
 export function formatDrawDate(date, today = dateStamp()) {
@@ -169,9 +218,8 @@ export function relativeDay(date, today = dateStamp()) {
 /* ---------- bets ---------- */
 
 /** A bet with no numbers yet. */
-export const emptyBet = (game) => (GAMES[game]?.quiniela
-  ? { signs: Array(QUINIELA_MATCHES).fill(''), pleno: ['', ''] }
-  : { main: [], extra: [] });
+export const emptyBet = (game) =>
+  GAMES[game]?.quiniela ? { signs: Array(QUINIELA_MATCHES).fill(''), pleno: ['', ''] } : { main: [], extra: [] };
 
 /** Keeps whole numbers within range, each once, in order. */
 function cleanNumbers(values, set) {
@@ -181,15 +229,26 @@ function cleanNumbers(values, set) {
 }
 
 /** "X2" from "2x", "21": the signs of one match, each once and in the usual order. */
-const cleanSigns = (value) => QUINIELA_SIGNS.filter((sign) => String(value ?? '').toUpperCase().includes(sign)).join('');
+const cleanSigns = (value) =>
+  QUINIELA_SIGNS.filter((sign) =>
+    String(value ?? '')
+      .toUpperCase()
+      .includes(sign),
+  ).join('');
 /** "0M" from "m0": the goals marked for one team of the pleno al 15, each once and in order. */
-const cleanGoals = (value) => PLENO_GOALS.filter((goal) => String(value ?? '').toUpperCase().includes(goal)).join('');
+const cleanGoals = (value) =>
+  PLENO_GOALS.filter((goal) =>
+    String(value ?? '')
+      .toUpperCase()
+      .includes(goal),
+  ).join('');
 
 /** How many results a pleno al 15 covers: 1 for "1-M", 2 for "01-M", 4 for "01-2M". */
 const plenoResults = (pleno) => pleno.reduce((product, goals) => product * Math.max(1, goals.length), 1);
 
 /** "0/1-M": the pleno al 15 as written on a ticket, with "?" for a team not marked. */
-export const plenoText = (pleno, sep = '-') => pleno.map((goals) => (goals ? goals.split('').join('/') : '?')).join(sep);
+export const plenoText = (pleno, sep = '-') =>
+  pleno.map((goals) => (goals ? goals.split('').join('/') : '?')).join(sep);
 
 /** Makes stored bets safe and tidy for their game. Number games and La Quiniela only. */
 export function cleanBets(game, bets) {
@@ -222,18 +281,21 @@ export function isEmptyBet(bet) {
 export function betProblem(game, bet) {
   const info = GAMES[game];
   if (!info || isEmptyBet(bet)) return '';
-  if (info.quiniela) {
-    const missing = bet.signs.filter((s) => !s).length;
-    if (missing) return `Falta marcar ${missing === 1 ? '1 partido' : `${missing} partidos`}.`;
-    if (bet.pleno.some((g) => !g) && bet.pleno.some((g) => g)) return 'Marca los goles de los dos equipos del pleno al 15.';
-    return '';
-  }
-  for (const set of [info.main, info.extra].filter(Boolean)) {
-    const values = set === info.main ? bet.main : bet.extra;
-    if (values.some((n) => !Number.isInteger(n) || n < set.min || n > set.max)) return `${set.label}: del ${set.min} al ${set.max}.`;
-    if (new Set(values).size !== values.length) return `${set.label}: hay alguno repetido.`;
-    if (values.length !== set.count) return `${set.label}: ${set.count === 1 ? 'falta' : `tienen que ser ${set.count}`}.`;
-  }
+  if (info.quiniela) return columnProblem(bet);
+  return numbersProblem(info.main, bet.main) || (info.extra ? numbersProblem(info.extra, bet.extra) : '');
+}
+
+function columnProblem({ signs, pleno }) {
+  const missing = signs.filter((s) => !s).length;
+  if (missing) return `Falta marcar ${missing === 1 ? '1 partido' : `${missing} partidos`}.`;
+  const marked = pleno.filter(Boolean).length;
+  return marked > 0 && marked < pleno.length ? 'Marca los goles de los dos equipos del pleno al 15.' : '';
+}
+
+function numbersProblem({ label, min, max, count }, values) {
+  if (values.some((n) => !Number.isInteger(n) || n < min || n > max)) return `${label}: del ${min} al ${max}.`;
+  if (new Set(values).size !== values.length) return `${label}: hay alguno repetido.`;
+  if (values.length !== count) return `${label}: ${count === 1 ? 'falta' : `tienen que ser ${count}`}.`;
   return '';
 }
 
@@ -245,7 +307,12 @@ export function betProblem(game, bet) {
 export function betCount(game, bets) {
   if (!GAMES[game] || game === 'nacional') return 1;
   if (!GAMES[game].quiniela) return Math.max(1, bets.length);
-  return Math.max(1, bets.reduce((total, bet) => total + bet.signs.reduce((product, s) => product * Math.max(1, s.length), 1) * plenoResults(bet.pleno ?? []), 0));
+  const inColumn = ({ signs, pleno = [] }) =>
+    signs.reduce((product, s) => product * Math.max(1, s.length), 1) * plenoResults(pleno);
+  return Math.max(
+    1,
+    bets.reduce((total, bet) => total + inColumn(bet), 0),
+  );
 }
 
 /** The warning for a ticket below the game's minimum, or ''. */
@@ -287,7 +354,7 @@ export function drawName(ticket) {
 }
 
 export function drawIcon(ticket) {
-  return isNacional(ticket) ? NACIONAL_DRAWS[ticket.draw]?.icon ?? '🎫' : gameOf(ticket).icon;
+  return isNacional(ticket) ? (NACIONAL_DRAWS[ticket.draw]?.icon ?? '🎫') : gameOf(ticket).icon;
 }
 
 /** The ticket's own name, or what it is if it has none: "Euromillones". */

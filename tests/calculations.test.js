@@ -1,15 +1,39 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ME, migrateState, pickColour, AVATAR_COLOURS } from '../js/model.js';
+import { ME, pickColour, AVATAR_COLOURS } from '../js/model.js';
+import { migrateState } from '../js/migrate.js';
 import { formatFraction, formatParts, fractionText, parseFraction } from '../js/utils.js';
 import {
-  splitEvenly, splitByWeights, ticketTotal, myShare, myCost, myOwnCost, myGiftsGiven, myGiftReceived, payments, participants,
-  computeBalances, netBalance, computeTotals, settleWith, estimateNetPrize,
+  splitEvenly,
+  splitByWeights,
+  ticketTotal,
+  myShare,
+  myCost,
+  myOwnCost,
+  myGiftsGiven,
+  myGiftReceived,
+  payments,
+  participants,
+  computeBalances,
+  netBalance,
+  computeTotals,
+  settleWith,
+  estimateNetPrize,
 } from '../js/calculations.js';
 
 const ticket = (overrides = {}) => ({
-  name: 'Test', number: '12345', draw: 'navidad', place: '', price: 20, quantity: 1, paidBy: ME, customPayment: false,
-  shares: [share(ME)], notes: '', prize: 0, createdAt: 0,
+  name: 'Test',
+  number: '12345',
+  draw: 'navidad',
+  place: '',
+  price: 20,
+  quantity: 1,
+  paidBy: ME,
+  customPayment: false,
+  shares: [share(ME)],
+  notes: '',
+  prize: 0,
+  createdAt: 0,
   ...overrides,
 });
 /** A participant with `parts` parts; extra fields (paid, contribution) as given. */
@@ -19,7 +43,12 @@ test('splitEvenly and splitByWeights keep every cent', () => {
   assert.deepEqual(splitEvenly(20, 3), [6.67, 6.67, 6.66]);
   assert.deepEqual(splitEvenly(20, 2), [10, 10]);
   assert.deepEqual(splitEvenly(20, 0), []);
-  assert.equal(splitEvenly(10, 7).reduce((a, b) => a + b, 0).toFixed(2), '10.00');
+  assert.equal(
+    splitEvenly(10, 7)
+      .reduce((a, b) => a + b, 0)
+      .toFixed(2),
+    '10.00',
+  );
   assert.deepEqual(splitByWeights(20, [1, 1, 2]), [5, 5, 10]);
   assert.deepEqual(splitByWeights(20, [0, 0]), [0, 0]);
 });
@@ -77,9 +106,11 @@ test('net prize applies 20% tax above the 40,000 € allowance, shared by parts'
 test('paying is separate from taking part: what you put in is not your part of the prize', () => {
   // I paid a 20 € décimo for Javier, Carmen and me, a third each.
   // Javier gives me 10 €, I put in 10 € and Carmen puts in nothing.
-  const t = ticket({ prize: 100, customPayment: true, shares: [
-    share(ME), share('javier', 1, { contribution: 10 }), share('carmen', 1, { contribution: 0 }),
-  ] });
+  const t = ticket({
+    prize: 100,
+    customPayment: true,
+    shares: [share(ME), share('javier', 1, { contribution: 10 }), share('carmen', 1, { contribution: 0 })],
+  });
   assert.deepEqual(payments(t), { javier: 10, carmen: 0, [ME]: 10 });
   assert.deepEqual(computeBalances([t]).javier.owedToMe, 10, 'Javier owes me what he puts in');
   assert.equal(computeBalances([t]).carmen, undefined, 'Carmen owes nothing');
@@ -89,7 +120,10 @@ test('paying is separate from taking part: what you put in is not your part of t
   assert.equal(myGiftsGiven(t), 3.33);
   // Everyone still has a third of the prize.
   const rows = participants(t);
-  assert.deepEqual(rows.map((r) => r.value), [6.67, 6.67, 6.66]);
+  assert.deepEqual(
+    rows.map((r) => r.value),
+    [6.67, 6.67, 6.66],
+  );
   assert.equal(rows[2].giftReceived, 6.66);
   assert.equal(rows[1].giftGiven, 3.33);
   assert.equal(estimateNetPrize(t), 33.33);
@@ -97,9 +131,12 @@ test('paying is separate from taking part: what you put in is not your part of t
 
 test('a gifted part counts for the prize but costs nothing and is never owed', () => {
   // Javier paid and gave me half of the ticket.
-  const gift = ticket({ paidBy: 'javier', prize: 400000, customPayment: true, shares: [
-    share(ME, 1, { contribution: 0 }), share('javier'),
-  ] });
+  const gift = ticket({
+    paidBy: 'javier',
+    prize: 400000,
+    customPayment: true,
+    shares: [share(ME, 1, { contribution: 0 }), share('javier')],
+  });
   assert.equal(myShare(gift), 10);
   assert.equal(myCost(gift), 0);
   assert.equal(myGiftReceived(gift), 10);
@@ -117,9 +154,18 @@ test('whoever paid may have no part at all', () => {
 
 test('several décimos with the same number: each part is worth one décimo', () => {
   // Javier bought 4 décimos of the same number: one for himself and one gifted to each of us.
-  const group = ticket({ paidBy: 'javier', quantity: 4, prize: 400000, customPayment: true, shares: [
-    share('javier'), share(ME, 1, { contribution: 0 }), share('carmen', 1, { contribution: 0 }), share('pablo', 1, { contribution: 0 }),
-  ] });
+  const group = ticket({
+    paidBy: 'javier',
+    quantity: 4,
+    prize: 400000,
+    customPayment: true,
+    shares: [
+      share('javier'),
+      share(ME, 1, { contribution: 0 }),
+      share('carmen', 1, { contribution: 0 }),
+      share('pablo', 1, { contribution: 0 }),
+    ],
+  });
   assert.equal(ticketTotal(group), 80);
   assert.equal(myShare(group), 20);
   assert.equal(myCost(group), 0);
@@ -137,11 +183,15 @@ test('buying two décimos for myself costs and wins double', () => {
 
 test('spending separates my own parts from the parts I gave away', () => {
   // I paid 3 décimos (60 €) for six people: Javier pays me back his part, four parts are my gifts.
-  const t = ticket({ quantity: 3, customPayment: true, shares: [
-    share(ME),
-    share('javier', 1, { contribution: 10, paid: true }),
-    ...['nuria', 'carmen', 'pablo', 'lucia'].map((id) => share(id, 1, { contribution: 0 })),
-  ] });
+  const t = ticket({
+    quantity: 3,
+    customPayment: true,
+    shares: [
+      share(ME),
+      share('javier', 1, { contribution: 10, paid: true }),
+      ...['nuria', 'carmen', 'pablo', 'lucia'].map((id) => share(id, 1, { contribution: 0 })),
+    ],
+  });
   const totals = computeTotals([t]);
   assert.equal(totals.spent, 50);
   assert.equal(totals.spentOnOwnParts, 10);
@@ -152,18 +202,38 @@ test('spending separates my own parts from the parts I gave away', () => {
 test('migrateState upgrades data saved by the first version', () => {
   const legacy = {
     people: { ana: { name: 'Ana', at: 1 } },
-    tickets: { t1: { name: 'Bar', num: '00001', price: 20, payer: 'me', shares: [{ p: 'me', a: 10, ok: false }, { p: 'ana', a: 10, ok: true }], at: 2 } },
+    tickets: {
+      t1: {
+        name: 'Bar',
+        num: '00001',
+        price: 20,
+        payer: 'me',
+        shares: [
+          { p: 'me', a: 10, ok: false },
+          { p: 'ana', a: 10, ok: true },
+        ],
+        at: 2,
+      },
+    },
     photos: { f1: { t: 't1', d: 'data:image/jpeg;base64,AAAA', at: 3 }, bad: { t: 't1', d: 'javascript:alert(1)' } },
   };
   const state = migrateState(legacy);
   assert.equal(state.tickets.t1.number, '00001');
   assert.equal(state.tickets.t1.paidBy, ME);
   assert.equal(state.tickets.t1.customPayment, false);
-  assert.deepEqual(state.tickets.t1.shares[1], { personId: 'ana', parts: 0.5, paid: true }, '10 € of a 20 € décimo is half of it');
+  assert.deepEqual(
+    state.tickets.t1.shares[1],
+    { personId: 'ana', parts: 0.5, paid: true },
+    '10 € of a 20 € décimo is half of it',
+  );
   assert.equal(state.photos.f1.ticketId, 't1');
   assert.equal(state.photos.bad, undefined, 'non-image data is dropped');
   assert.deepEqual(migrateState(null), {
-    people: {}, tickets: {}, photos: {}, groups: {}, deleted: { people: {}, tickets: {}, photos: {}, groups: {} },
+    people: {},
+    tickets: {},
+    photos: {},
+    groups: {},
+    deleted: { people: {}, tickets: {}, photos: {}, groups: {} },
   });
   assert.equal(migrateState({ tickets: { t: { price: 20 } } }).tickets.t.quantity, 1, 'no quantity means one décimo');
 });
@@ -172,12 +242,24 @@ test('migration turns euro amounts into fractions of a décimo and keeps gifts a
   const old = (shares, paidBy = ME, extra = {}) =>
     migrateState({ tickets: { t: { price: 20, quantity: 1, paidBy, shares, ...extra } } }).tickets.t;
 
-  const uneven = old([{ personId: ME, amount: 5 }, { personId: 'ana', amount: 15 }]);
-  assert.deepEqual(uneven.shares.map((s) => s.parts), [0.25, 0.75]);
+  const uneven = old([
+    { personId: ME, amount: 5 },
+    { personId: 'ana', amount: 15 },
+  ]);
+  assert.deepEqual(
+    uneven.shares.map((s) => s.parts),
+    [0.25, 0.75],
+  );
   assert.equal(uneven.customPayment, false);
 
   // Javier paid and gave me my half: it becomes a custom payment of 0 € for me.
-  const gift = old([{ personId: ME, amount: 10, gift: true }, { personId: 'javier', amount: 10 }], 'javier');
+  const gift = old(
+    [
+      { personId: ME, amount: 10, gift: true },
+      { personId: 'javier', amount: 10 },
+    ],
+    'javier',
+  );
   assert.equal(gift.customPayment, true);
   assert.equal(myCost(gift), 0);
   assert.equal(myShare(gift), 10);
@@ -194,27 +276,57 @@ test('each person gets their own avatar colour while there are free ones', () =>
   assert.equal(new Set(Object.values(people).map((p) => p.colour)).size, AVATAR_COLOURS.length, 'no repeats');
 
   // People saved before colours existed get different ones, the same on every load.
-  const raw = { people: { a: { name: 'A', createdAt: 1 }, b: { name: 'B', createdAt: 2 }, c: { name: 'C', createdAt: 3, colour: AVATAR_COLOURS[0] } } };
+  const raw = {
+    people: {
+      a: { name: 'A', createdAt: 1 },
+      b: { name: 'B', createdAt: 2 },
+      c: { name: 'C', createdAt: 3, colour: AVATAR_COLOURS[0] },
+    },
+  };
   const first = migrateState(raw).people;
   assert.equal(new Set(Object.values(first).map((p) => p.colour)).size, 3);
   assert.deepEqual(migrateState(raw).people, first);
-  assert.equal(migrateState({ people: { x: { name: 'X', colour: 'red;background:url(x)' } } }).people.x.colour, AVATAR_COLOURS[0], 'unknown colours are replaced');
+  assert.equal(
+    migrateState({ people: { x: { name: 'X', colour: 'red;background:url(x)' } } }).people.x.colour,
+    AVATAR_COLOURS[0],
+    'unknown colours are replaced',
+  );
   assert.equal(migrateState({ people: { x: { name: 'X', photo: 'javascript:alert(1)' } } }).people.x.photo, undefined);
 });
 
 test('parts saved as relative numbers become fractions of a décimo', () => {
-  const old = (shares, quantity = 1) => migrateState({ tickets: { t: { price: 20, quantity, paidBy: ME, customPayment: false, shares } } }).tickets.t;
+  const old = (shares, quantity = 1) =>
+    migrateState({ tickets: { t: { price: 20, quantity, paidBy: ME, customPayment: false, shares } } }).tickets.t;
   // Three people with 1 part each of one décimo: a third each.
   const thirds = old([share(ME), share('ana'), share('luis')]);
-  assert.deepEqual(thirds.shares.map((s) => s.parts), [0.333333, 0.333333, 0.333333]);
+  assert.deepEqual(
+    thirds.shares.map((s) => s.parts),
+    [0.333333, 0.333333, 0.333333],
+  );
   assert.deepEqual(computeBalances([thirds]).ana.owedToMe, 6.67);
   // Four people sharing two décimos: half a décimo each.
-  assert.deepEqual(old([share(ME), share('a'), share('b'), share('c')], 2).shares.map((s) => s.parts), [0.5, 0.5, 0.5, 0.5]);
+  assert.deepEqual(
+    old([share(ME), share('a'), share('b'), share('c')], 2).shares.map((s) => s.parts),
+    [0.5, 0.5, 0.5, 0.5],
+  );
   // 6.67 € of a 20 € décimo is a third, not 0.3335.
-  const legacy = migrateState({ tickets: { t: { price: 20, paidBy: ME, shares: [
-    { personId: ME, amount: 6.67 }, { personId: 'ana', amount: 6.67 }, { personId: 'luis', amount: 6.66 },
-  ] } } }).tickets.t;
-  assert.deepEqual(legacy.shares.map((s) => s.parts), [0.333333, 0.333333, 0.333333]);
+  const legacy = migrateState({
+    tickets: {
+      t: {
+        price: 20,
+        paidBy: ME,
+        shares: [
+          { personId: ME, amount: 6.67 },
+          { personId: 'ana', amount: 6.67 },
+          { personId: 'luis', amount: 6.66 },
+        ],
+      },
+    },
+  }).tickets.t;
+  assert.deepEqual(
+    legacy.shares.map((s) => s.parts),
+    [0.333333, 0.333333, 0.333333],
+  );
   assert.equal(legacy.customPayment, false);
 });
 

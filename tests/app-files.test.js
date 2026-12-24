@@ -16,7 +16,10 @@ test('every module is kept for opening the app offline', async () => {
 
 test('every module is explained in the README', async () => {
   const readme = await read('README.md');
-  assert.deepEqual(scripts.filter((name) => !readme.includes(`js/${name}`)), []);
+  assert.deepEqual(
+    scripts.filter((name) => !readme.includes(`js/${name}`)),
+    [],
+  );
 });
 
 test('every element the code looks for by id exists', () => {
@@ -30,5 +33,20 @@ test('every element the code looks for by id exists', () => {
 
 test('no id is used twice in the page', () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  assert.deepEqual(
+    ids.filter((id, i) => ids.indexOf(id) !== i),
+    [],
+  );
+});
+
+test('no module depends on itself through others', () => {
+  const importsOf = (name) => [...sources[name].matchAll(/from '\.\/([^']+)'/g)].map((m) => m[1]);
+  const done = new Set();
+  const visit = (name, path) => {
+    assert.ok(!path.includes(name), `cycle: ${[...path, name].join(' → ')}`);
+    if (done.has(name)) return;
+    for (const other of importsOf(name)) visit(other, [...path, name]);
+    done.add(name);
+  };
+  for (const name of scripts) visit(name, []);
 });

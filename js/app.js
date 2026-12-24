@@ -4,59 +4,67 @@
  */
 import { computeTotals } from './calculations.js';
 import { $, $$, formatEuro } from './utils.js';
-import { state, meta, connect, loadStore, commit, scheduleSave, setMeta, followOtherTabs } from './store.js';
+import { state, meta, connect, loadStore, scheduleSave, setMeta, followOtherTabs } from './store.js';
 import { requestPersistentStorage } from './storage.js';
 import { installed } from './install.js';
 import { onOldAddress, arrivingMove, moveAnnounced } from './move.js';
-import { toast, undo } from './dialogs.js';
+import { toast } from './dialogs.js';
 import { startCountdown, nextDrawHtml } from './countdown.js';
 import { GAMES } from './games.js';
-import { createTicketForm } from './ticket-form.js';
-import { createTicketDetail, openPhoto } from './ticket-detail.js';
-import { createAssistant } from './assistant.js';
-import * as views from './views.js';
-import { createTour } from './tour.js';
-import { createNews, NEWS_VERSION } from './news.js';
+import { saveTicket, deleteTicket } from './ticket-actions.js';
+import { TicketForm } from './ticket-form.js';
+import { TicketDetail, openPhoto } from './ticket-detail.js';
+import { Assistant } from './assistant.js';
+import { ticketList, peopleView, groupsView } from './views.js';
+import { ticketsView, filterTickets, ticketYears } from './ticket-views.js';
+import { balancesView, summaryView, yearChart } from './money-views.js';
+import { Tour } from './tour.js';
+import { News, NEWS_VERSION } from './news.js';
 import { initTextSize } from './text-size.js';
 import { initTheme } from './theme.js';
 import { enableSwipe } from './swipe.js';
 import { canVibrate, vibrationOn, setVibration } from './haptics.js';
 import { cloudConfigured } from './cloud.js';
 import {
-  addPeople, askAndAddPeople, openGroup, renamePerson, pickAvatar, setAvatar, removeAvatar, deletePerson,
-  settle, settleNow, payTicket, sendBalanceMessage,
+  addPeople,
+  askAndAddPeople,
+  openGroup,
+  renamePerson,
+  pickAvatar,
+  setAvatar,
+  removeAvatar,
+  deletePerson,
+  settle,
+  settleNow,
+  payTicket,
+  sendBalanceMessage,
 } from './people-actions.js';
 import { renderBackupReminder, backup, copyBackup, openPaste, restorePasted, restoreBackup } from './backup-actions.js';
 import {
-  cloud, cloudOn, connectAccount, scheduleCloud, followMeta, renderCloud, openAccountDialog, signOutHere, deleteAccount, showInvite,
+  cloud,
+  cloudOn,
+  connectAccount,
+  scheduleCloud,
+  followMeta,
+  renderCloud,
+  openAccountDialog,
+  signOutHere,
+  deleteAccount,
+  showInvite,
 } from './account.js';
-import { hasData, renderMove, openNewAddress, showMove, bindHomeReminder, showHomeReminder, receiveMove } from './move-dialogs.js';
+import {
+  hasData,
+  renderMove,
+  openNewAddress,
+  showMove,
+  bindHomeReminder,
+  showHomeReminder,
+  receiveMove,
+} from './move-dialogs.js';
 
-/* ---------- tickets ---------- */
+/* ---------- the dialogs of a ticket ---------- */
 
-function saveTicket(id, ticket, { added, removedIds }) {
-  commit((s) => {
-    s.tickets[id] = ticket;
-    for (const photo of added) s.photos[photo.id] = { ticketId: id, dataUrl: photo.dataUrl, createdAt: Date.now() };
-    for (const photoId of removedIds) delete s.photos[photoId];
-  });
-  toast('Guardado 🍀');
-}
-
-function deleteTicket(id) {
-  const ticket = state.tickets[id];
-  const photos = views.photosOf(state, id);
-  commit((s) => {
-    delete s.tickets[id];
-    for (const [photoId] of photos) delete s.photos[photoId];
-  });
-  toast('Borrado', undo(() => commit((s) => {
-    s.tickets[id] = ticket;
-    for (const [photoId, photo] of photos) s.photos[photoId] = photo;
-  })));
-}
-
-const ticketForm = createTicketForm({
+const ticketForm = new TicketForm({
   getState: () => state,
   onSave: saveTicket,
   onDelete: deleteTicket,
@@ -64,13 +72,13 @@ const ticketForm = createTicketForm({
   onOpenPhoto: openPhoto,
 });
 
-const assistant = createAssistant({
+const assistant = new Assistant({
   getState: () => state,
   onAddPeople: askAndAddPeople,
   onDone: (preset) => ticketForm.open(null, preset),
 });
 
-const ticketDetail = createTicketDetail({ openForm: ticketForm.open });
+const ticketDetail = new TicketDetail({ openForm: (id, preset) => ticketForm.open(id, preset) });
 
 /* ---------- rendering ---------- */
 
@@ -81,46 +89,45 @@ function listFilters() {
 
 /** The year filter offers the years with a draw; it shows as soon as there is a ticket. */
 function renderYears() {
-  const years = views.ticketYears(state);
+  const years = ticketYears(state);
   const chosen = years.includes($('#fyear').value) ? $('#fyear').value : '';
-  $('#fyear').innerHTML = '<option value="">Todos los años</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
+  $('#fyear').innerHTML =
+    '<option value="">Todos los años</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
   $('#fyear').value = chosen;
   $('#fyear').hidden = !years.length;
 }
 
 /** "Solo Euromillones · 2026 · «bar»": what the totals are counting, when it is not everything. */
 function renderScope(filters) {
-  const parts = [
-    filters.game && GAMES[filters.game].short,
-    filters.year,
-    filters.query && `«${filters.query}»`,
-  ].filter(Boolean);
+  const parts = [filters.game && GAMES[filters.game].short, filters.year, filters.query && `«${filters.query}»`].filter(
+    Boolean,
+  );
   $('#kScope').hidden = !parts.length;
   $('#kScopeTxt').textContent = parts.length ? `Cuentas de lo filtrado: ${parts.join(' · ')}` : '';
 }
 
 function render() {
   ticketDetail.closeIfGone();
-  const tickets = views.ticketList(state);
+  const tickets = ticketList(state);
   renderYears();
   const filters = listFilters();
-  const totals = computeTotals(views.filterTickets(state, filters));
+  const totals = computeTotals(filterTickets(state, filters));
 
   $('#kSpent').textContent = formatEuro(totals.spent);
   $('#kOwed').textContent = formatEuro(totals.owedToMe);
   $('#kOwe').textContent = formatEuro(totals.iOwe);
   renderScope(filters);
 
-  $('#tlist').innerHTML = views.ticketsView(state, filters);
+  $('#tlist').innerHTML = ticketsView(state, filters);
   $('#nextDraw').innerHTML = nextDrawHtml(tickets);
   renderMove();
   $('#nextDraw').hidden = !$('#nextDraw').innerHTML;
-  $('#plist').innerHTML = views.peopleView(state);
-  $('#glist').innerHTML = views.groupsView(state);
-  $('#mlist').innerHTML = views.balancesView(state);
+  $('#plist').innerHTML = peopleView(state);
+  $('#glist').innerHTML = groupsView(state);
+  $('#mlist').innerHTML = balancesView(state);
   $('.swipe-hint').hidden = !$('#mlist .swipe');
-  $('#summary').innerHTML = views.summaryView(state);
-  $('#yearChart').innerHTML = views.yearChart(state);
+  $('#summary').innerHTML = summaryView(state);
+  $('#yearChart').innerHTML = yearChart(state);
   $('#yearChart').hidden = !$('#yearChart').innerHTML;
   renderBackupReminder(tickets.length);
   renderCloud();
@@ -133,14 +140,15 @@ function updateStatus() {
   const isInstalled = installed();
   const inCloud = cloudOn();
   const where = isInstalled ? 'Guardado en este móvil' : 'Guardado en este navegador';
-  $('#stxt').textContent = inCloud ? `${where} y en la nube` : isInstalled ? where : `${where} · añádela a la pantalla de inicio`;
+  const more = isInstalled ? '' : ' · añádela a la pantalla de inicio';
+  $('#stxt').textContent = where + (inCloud ? ' y en la nube' : more);
   $('#sdot').style.background = inCloud || isInstalled || durable ? '#7CFC9A' : '#ffd166';
 }
 
 /* ---------- tour, news and reminders ---------- */
 
 /** The welcome tour shows only once. What is new stays unread behind the bell, also for new people. */
-const tour = createTour({
+const tour = new Tour({
   onFinish: () => {
     setMeta({ tourSeen: true });
     news.refresh();
@@ -149,7 +157,7 @@ const tour = createTour({
   canDo: (action) => action !== 'cloud' || !meta.cloud?.username,
 });
 /** What is new, behind the bell: a dot when there is something not seen, never a popup. */
-const news = createNews({
+const news = new News({
   getSeen: () => meta.newsSeen ?? 0,
   onSeen: () => setMeta({ newsSeen: NEWS_VERSION }),
   onAction: (action) => action === 'cloud' && openAccountDialog('signUp'),
@@ -162,7 +170,7 @@ const news = createNews({
  * out on this phone is asked to sign in again instead. "Ahora no" just closes it.
  */
 const INVITE_AGAIN_AFTER = 60 * 60 * 1000; // back to the app after an hour away counts as using it again
-let hiddenSince = 0;
+let hiddenSince = Infinity; // never yet
 
 /** On the old address the move comes first: it also offers to create a user. */
 const remind = () => (moveAnnounced() && hasData() ? showMove() : showInvite());
@@ -176,30 +184,58 @@ function showSection(name) {
   scrollTo(0, 0);
 }
 
-function bindEvents() {
-  bindHomeReminder();
-  $('#tourAgain').addEventListener('click', () => tour.open());
-  $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
-  $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
-  $('#q').addEventListener('input', render);
-  $('#fgame').addEventListener('change', render);
-  $('#fyear').addEventListener('change', render);
+/** The buttons inside rendered lists: what each data attribute does with its id. */
+const LIST_ACTIONS = {
+  view: (id) => ticketDetail.open(id),
+  photo: (id) => openPhoto(state.photos[id]?.dataUrl ?? ''),
+  rename: renamePerson,
+  deletePerson,
+  settle,
+  message: sendBalanceMessage,
+  avatar: pickAvatar,
+  removeAvatar,
+  editGroup: openGroup,
+};
+
+/** The buttons of the automatic copy, in Mi cuenta. */
+const CLOUD_ACTIONS = {
+  signUp: () => openAccountDialog('signUp'),
+  signIn: () => openAccountDialog('signIn', meta.cloud?.username),
+  signOut: signOutHere,
+  delete: deleteAccount,
+};
+
+function bindLists() {
+  // One listener for all of them: the lists are drawn again on every change.
+  document.addEventListener('click', (event) => {
+    const { dataset = {} } = event.target.closest('button') ?? {};
+    const action = Object.keys(LIST_ACTIONS).find((name) => dataset[name]);
+    if (action) LIST_ACTIONS[action](dataset[action]);
+  });
   enableSwipe($('#mlist'), (card) => settleNow(card.dataset.swipeSettle));
   enableSwipe($('#tlist'), (card) => payTicket(card.dataset.swipePaid));
-  $('#vibrateCard').hidden = !canVibrate();
-  $('#vibrate').checked = vibrationOn();
-  $('#vibrate').addEventListener('change', (event) => setVibration(event.target.checked));
+  $('#lb').addEventListener('click', () => $('#lb').close());
+}
+
+function bindNavigation() {
+  $$('nav button').forEach((b) => b.addEventListener('click', () => showSection(b.dataset.section)));
+  $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  $('#fab').addEventListener('click', () => assistant.open());
+  $('#tourAgain').addEventListener('click', () => tour.open());
+  $('#moveBannerBtn').addEventListener('click', () => (meta.movedAt ? openNewAddress() : showMove()));
+  bindHomeReminder();
+}
+
+function bindFilters() {
+  const filters = ['#q', '#fgame', '#fyear'];
+  for (const filter of filters) $(filter).addEventListener('input', render);
   $('#kScopeClear').addEventListener('click', () => {
-    $('#q').value = '';
-    $('#fgame').value = '';
-    $('#fyear').value = '';
+    for (const filter of filters) $(filter).value = '';
     render();
   });
-  $('#fab').addEventListener('click', () => assistant.open());
-  $('#pMany').addEventListener('click', askAndAddPeople);
-  $('#gNew').addEventListener('click', () => openGroup());
-  $('#lb').addEventListener('click', () => $('#lb').close());
+}
 
+function bindPeople() {
   $('#pform').addEventListener('submit', (event) => {
     event.preventDefault();
     const name = $('#pname').value.trim();
@@ -208,43 +244,42 @@ function bindEvents() {
     $('#pname').value = '';
     toast(added ? `Persona añadida: ${name}` : `${name} ya estaba en la lista`);
   });
-
-  // One delegated listener for the buttons inside rendered lists.
-  document.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-view],[data-photo],[data-rename],[data-delete-person],[data-settle],[data-message],[data-avatar],[data-remove-avatar],[data-edit-group]');
-    if (!target) return;
-    const d = target.dataset;
-    if (d.view) ticketDetail.open(d.view);
-    else if (d.photo) openPhoto(state.photos[d.photo]?.dataUrl ?? '');
-    else if (d.rename) renamePerson(d.rename);
-    else if (d.deletePerson) deletePerson(d.deletePerson);
-    else if (d.settle) settle(d.settle);
-    else if (d.message) sendBalanceMessage(d.message);
-    else if (d.avatar) pickAvatar(d.avatar);
-    else if (d.removeAvatar) removeAvatar(d.removeAvatar);
-    else if (d.editGroup) openGroup(d.editGroup);
-  });
+  $('#pMany').addEventListener('click', askAndAddPeople);
+  $('#gNew').addEventListener('click', () => openGroup());
   $('#avIn').addEventListener('change', (event) => setAvatar(event.target.files[0]));
+}
 
-  $('#cloudBody').addEventListener('click', (event) => {
-    const action = event.target.closest('[data-cloud]')?.dataset.cloud;
-    if (action === 'signUp') openAccountDialog('signUp');
-    if (action === 'signIn') openAccountDialog('signIn', meta.cloud?.username ?? '');
-    if (action === 'signOut') signOutHere();
-    if (action === 'delete') deleteAccount();
-  });
-  // Closing or leaving the app: upload what is still waiting, if there is time.
-  document.addEventListener('visibilitychange', () => document.hidden && meta.cloud?.pending && cloud.now());
+function bindAccount() {
+  $('#cloudBody').addEventListener('click', (event) =>
+    CLOUD_ACTIONS[event.target.closest('[data-cloud]')?.dataset.cloud]?.(),
+  );
   $('#bkDown').addEventListener('click', backup);
   $('#bkBannerBtn').addEventListener('click', backup);
-  $('#moveBannerBtn').addEventListener('click', () => (meta.movedAt ? openNewAddress() : showMove()));
   $('#bkCopy').addEventListener('click', copyBackup);
   $('#bkPaste').addEventListener('click', openPaste);
   $('#pasteYes').addEventListener('click', restorePasted);
-  $('#bkIn').addEventListener('change', async (event) => {
-    const [file] = event.target.files;
-    if (file) await restoreBackup(file);
-    event.target.value = '';
+  $('#bkIn').addEventListener('change', async ({ target }) => {
+    if (target.files[0]) await restoreBackup(target.files[0]);
+    target.value = '';
+  });
+}
+
+function bindSettings() {
+  $('#vibrateCard').hidden = !canVibrate();
+  $('#vibrate').checked = vibrationOn();
+  $('#vibrate').addEventListener('change', (event) => setVibration(event.target.checked));
+}
+
+/** Leaving the app uploads what is still waiting, if there is time. Coming back looks for what is new. */
+function bindVisibility() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenSince = Date.now();
+      if (meta.cloud?.pending) cloud.now();
+      return;
+    }
+    cloud.pull();
+    if (Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) remind();
   });
 }
 
@@ -262,54 +297,67 @@ function showCannotRead() {
   $('#dFail').showModal();
 }
 
-async function start() {
+/** Before the data is there: how the app looks, and what does not depend on it. */
+function prepareScreen() {
   initTextSize();
   initTheme();
-  $('#fgame').insertAdjacentHTML('beforeend', Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.short}</option>`).join(''));
+  document.documentElement.classList.toggle('cloud', cloudConfigured());
+  const games = Object.entries(GAMES).map(([id, g]) => `<option value="${id}">${g.icon} ${g.short}</option>`);
+  $('#fgame').insertAdjacentHTML('beforeend', games.join(''));
   startCountdown();
   render();
+}
 
+/** Events are bound only after loading, so nothing can be saved over data not yet read. */
+function bindEvents() {
+  bindNavigation();
+  bindLists();
+  bindFilters();
+  bindPeople();
+  bindAccount();
+  bindSettings();
+  bindVisibility();
+  followOtherTabs();
+}
+
+function startCloud() {
+  if (!cloudOn()) return;
+  connectAccount();
+  if (meta.cloud.pending)
+    cloud.schedule(); // a change that had not been uploaded yet
+  else cloud.pull(); // what other phones have changed
+}
+
+/**
+ * What to show on opening the app: one thing at most. The welcome tour shows once to new
+ * people (and again from Ayuda). What is new does not pop up: the bell shows a dot.
+ */
+function greet() {
+  news.refresh();
+  if (arrivingMove()) return receiveMove();
+  if (onOldAddress() && meta.movedAt) return showMove(); // locked: only points to the new address
+  if (showHomeReminder()) return undefined; // the icon has not been changed yet
+  return meta.tourSeen ? remind() : tour.open();
+}
+
+async function start() {
+  prepareScreen();
   let hadData;
   try {
     hadData = await loadStore();
   } catch {
-    return showCannotRead();
+    showCannotRead();
+    return;
   }
-  // Events are bound only after loading, so nothing can be saved over data not yet read.
   bindEvents();
-  render();
   if (hadData) scheduleSave(); // rewrites data from older versions in the current format
-
-  followOtherTabs();
-  document.documentElement.classList.toggle('cloud', cloudConfigured());
-  if (cloudOn()) {
-    connectAccount();
-    if (meta.cloud.pending) cloud.schedule(); // a change that had not been uploaded yet
-    else cloud.pull(); // what other phones have changed
-  }
+  startCloud();
   render();
-
-  // The welcome tour shows once to new people (and again from Ayuda). What is new does
-  // not pop up: the bell shows a dot.
-  news.refresh();
-  if (arrivingMove()) receiveMove();
-  else if (onOldAddress() && meta.movedAt) showMove(); // locked: only points to the new address
-  else if (showHomeReminder()) {
-    // the new address in the browser: the icon has not been changed yet
-  } else if (!meta.tourSeen) tour.open();
-  else remind();
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hiddenSince = Date.now();
-    else cloud.pull();
-    if (!document.hidden && hiddenSince && Date.now() - hiddenSince >= INVITE_AGAIN_AFTER) remind();
-  });
+  greet();
 
   durable = await requestPersistentStorage();
   updateStatus();
-
-  if ('serviceWorker' in navigator && isSecureContext) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 connect({ render, onChange: scheduleCloud, onMeta: followMeta });

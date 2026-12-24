@@ -14,8 +14,22 @@ const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR'
 export const formatEuro = (n) => euro.format(roundCents(n));
 
 const FRACTION_GLYPHS = {
-  '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘',
-  '1/6': '⅙', '5/6': '⅚', '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞', '1/10': '⅒',
+  '1/2': '½',
+  '1/3': '⅓',
+  '2/3': '⅔',
+  '1/4': '¼',
+  '3/4': '¾',
+  '1/5': '⅕',
+  '2/5': '⅖',
+  '3/5': '⅗',
+  '4/5': '⅘',
+  '1/6': '⅙',
+  '5/6': '⅚',
+  '1/8': '⅛',
+  '3/8': '⅜',
+  '5/8': '⅝',
+  '7/8': '⅞',
+  '1/10': '⅒',
 };
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
@@ -40,7 +54,8 @@ function toFraction(n) {
   const whole = Math.floor(n + 1e-6);
   const rest = n - whole;
   if (rest < 1e-4) return [whole, 0, 1];
-  const found = closestFraction(rest, 100, 1e-6) ?? closestFraction(rest, 1000, 1e-6, 10) ?? closestFraction(rest, 100, 1e-4);
+  const found =
+    closestFraction(rest, 100, 1e-6) ?? closestFraction(rest, 1000, 1e-6, 10) ?? closestFraction(rest, 100, 1e-4);
   return found && [whole, ...found];
 }
 
@@ -68,13 +83,16 @@ export function fractionText(n) {
  * @returns {number} NaN if it cannot be read.
  */
 export function parseFraction(text) {
-  let s = String(text ?? '').trim().replace(',', '.');
+  let s = String(text ?? '')
+    .trim()
+    .replace(',', '.');
   for (const [plain, glyph] of Object.entries(FRACTION_GLYPHS)) s = s.replace(glyph, ` ${plain}`);
   s = s.trim();
   let m;
   if ((m = s.match(/^(\d+(?:\.\d+)?)$/))) return Number(m[1]);
   if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : NaN;
-  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : NaN;
+  if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/)))
+    return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : NaN;
   return NaN;
 }
 
@@ -106,7 +124,11 @@ export function parseNames(text) {
   const seen = new Set();
   const names = [];
   for (const piece of String(text ?? '').split(/[\n,;]+/)) {
-    const name = piece.replace(/^[\s\-–•*·]+/, '').replace(/^\d+\s*[.)-]\s*/, '').trim().replace(/\s+/g, ' ');
+    const name = piece
+      .replace(/^[\s\-–•*·]+/, '')
+      .replace(/^\d+\s*[.)-]\s*/, '')
+      .trim()
+      .replace(/\s+/g, ' ');
     const key = sameName(name);
     if (!name || seen.has(key)) continue;
     seen.add(key);
@@ -117,7 +139,11 @@ export function parseNames(text) {
 
 /** Key to compare names without minding capitals or accents: "Lucía" and "lucia" are the same. */
 export const sameName = (name) =>
-  String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  String(name)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
 
 /**
  * Ticks or unticks a whole group at once: if all of its members are ticked, they are

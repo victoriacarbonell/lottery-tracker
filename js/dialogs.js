@@ -11,7 +11,8 @@ let toastTimer;
 function placeToast(el) {
   const host = $$('dialog[open]').at(-1) ?? document.body;
   if (el.parentElement !== host) host.append(el);
-  if (host !== document.body) host.addEventListener('close', () => el.parentElement === host && placeToast(el), { once: true });
+  if (host !== document.body)
+    host.addEventListener('close', () => el.parentElement === host && placeToast(el), { once: true });
 }
 
 /**
@@ -60,14 +61,34 @@ export const undo = (restore) => ({
 });
 
 /**
+ * Opens a dialog and resolves to the answer, closing it. Going back counts as `cancelled`.
+ * @param {HTMLDialogElement} dialog
+ * @param {Object<string, () => any>} buttons  What each one answers, by its selector; undefined leaves it open.
+ */
+export const openDialog = (dialog, buttons, cancelled = null) =>
+  new Promise((resolve) => {
+    const finish = (result) => {
+      if (result === undefined) return;
+      for (const selector of Object.keys(buttons)) $(selector).onclick = null;
+      dialog.oncancel = null;
+      dialog.close();
+      resolve(result);
+    };
+    for (const [selector, answer] of Object.entries(buttons)) $(selector).onclick = () => finish(answer());
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      finish(cancelled);
+    };
+    dialog.showModal();
+  });
+
+/**
  * Shows the shared "ask" dialog.
  * Resolves to true/false (confirm) or the typed text / null (prompt).
  */
 function ask(message, { withInput = false, initialValue = '', confirmLabel = 'Aceptar', danger = false } = {}) {
-  const dialog = $('#dAsk');
   const input = $('#askIn');
   const yes = $('#askYes');
-  const no = $('#askNo');
 
   $('#askTxt').textContent = message;
   input.hidden = !withInput;
@@ -75,21 +96,11 @@ function ask(message, { withInput = false, initialValue = '', confirmLabel = 'Ac
   yes.textContent = confirmLabel;
   yes.className = danger ? 'btn danger' : 'btn';
 
-  return new Promise((resolve) => {
-    const finish = (result) => {
-      yes.onclick = no.onclick = dialog.oncancel = null;
-      dialog.close();
-      resolve(result);
-    };
-    yes.onclick = () => finish(withInput ? input.value.trim() : true);
-    no.onclick = () => finish(withInput ? null : false);
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      finish(withInput ? null : false);
-    };
-    dialog.showModal();
-    if (withInput) input.focus();
-  });
+  const cancelled = withInput ? null : false;
+  const buttons = { '#askYes': () => (withInput ? input.value.trim() : true), '#askNo': () => cancelled };
+  const answer = openDialog($('#dAsk'), buttons, cancelled);
+  if (withInput) input.focus();
+  return answer;
 }
 
 export const confirmDialog = (message, options) => ask(message, options);

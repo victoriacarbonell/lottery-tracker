@@ -4,6 +4,7 @@
  */
 import { $, $$, parseNames } from './utils.js';
 import { pickRows } from './views.js';
+import { openDialog } from './dialogs.js';
 
 /**
  * Asks for one or more names, one per line or pasted from a list, and optionally a
@@ -11,7 +12,6 @@ import { pickRows } from './views.js';
  * @returns {Promise<{ names: string[], groupName: string } | null>} null if cancelled.
  */
 export function askPeople() {
-  const dialog = $('#dPeople');
   const names = $('#bpNames');
   const groupOn = $('#bpGroupOn');
   const groupName = $('#bpGroup');
@@ -33,25 +33,27 @@ export function askPeople() {
   };
   update();
 
-  return new Promise((resolve) => {
-    const finish = (result) => {
-      $('#bpYes').onclick = $('#bpNo').onclick = dialog.oncancel = null;
-      dialog.close();
-      resolve(result);
-    };
-    $('#bpYes').onclick = () => {
+  const answer = openDialog($('#dPeople'), {
+    '#bpYes': () => {
       const list = parseNames(names.value);
-      if (!list.length) return names.focus();
-      finish({ names: list, groupName: groupOn.checked ? groupName.value.trim() : '' });
-    };
-    $('#bpNo').onclick = () => finish(null);
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      finish(null);
-    };
-    dialog.showModal();
-    names.focus();
+      if (list.length) return { names: list, groupName: groupOn.checked ? groupName.value.trim() : '' };
+      names.focus();
+      return undefined;
+    },
+    '#bpNo': () => null,
   });
+  names.focus();
+  return answer;
+}
+
+/** The group as typed, or undefined after saying what is missing. */
+function readGroup() {
+  const name = $('#gName').value.trim();
+  const members = $$('#gList input:checked').map((input) => input.value);
+  if (name && members.length) return { name, members };
+  $('#gErr').textContent = name ? 'Marca al menos a una persona.' : 'Ponle un nombre al grupo.';
+  if (!name) $('#gName').focus();
+  return undefined;
 }
 
 /**
@@ -61,7 +63,6 @@ export function askPeople() {
  * @returns {Promise<{ name: string, members: string[] } | 'delete' | null>}
  */
 export function editGroup(state, groupId = null) {
-  const dialog = $('#dGroup');
   const group = groupId ? state.groups[groupId] : null;
   const people = Object.keys(state.people);
   $('#gTitle').textContent = group ? 'Editar grupo' : 'Nuevo grupo';
@@ -72,32 +73,5 @@ export function editGroup(state, groupId = null) {
     : '<p class="hint">Todavía no hay nadie. Añade primero a las personas en <i>Personas</i>.</p>';
   $('#gErr').textContent = '';
 
-  return new Promise((resolve) => {
-    const finish = (result) => {
-      $('#gYes').onclick = $('#gNo').onclick = $('#gDel').onclick = dialog.oncancel = null;
-      dialog.close();
-      resolve(result);
-    };
-    $('#gYes').onclick = () => {
-      const name = $('#gName').value.trim();
-      const members = $$('#gList input:checked').map((input) => input.value);
-      if (!name) {
-        $('#gErr').textContent = 'Ponle un nombre al grupo.';
-        return $('#gName').focus();
-      }
-      if (!members.length) {
-        $('#gErr').textContent = 'Marca al menos a una persona.';
-        return;
-      }
-      finish({ name, members });
-    };
-    $('#gNo').onclick = () => finish(null);
-    $('#gDel').onclick = () => finish('delete');
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      finish(null);
-    };
-    dialog.showModal();
-    if (!group) $('#gName').focus();
-  });
+  return openDialog($('#dGroup'), { '#gYes': readGroup, '#gNo': () => null, '#gDel': () => 'delete' });
 }

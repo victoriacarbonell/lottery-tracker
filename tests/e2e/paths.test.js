@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { launch, sample, people, savedState, go, closeDialogs } from './helpers.js';
 
 let app;
-before(async () => { app = await launch(); });
+before(async () => {
+  app = await launch();
+});
 after(() => app.close());
 
 const saved = async (page) => {
@@ -32,7 +34,10 @@ describe('paths', { concurrency: 4 }, () => {
     await page.fill('#eName', 'De todos');
     await page.fill('#eNum', '04711');
     await page.fill('#eQty', '2');
-    await page.setInputFiles('#dEdit input[type=file]', fileURLToPath(new URL('../../icons/icon-192.png', import.meta.url)));
+    await page.setInputFiles(
+      '#dEdit input[type=file]',
+      fileURLToPath(new URL('../../icons/icon-192.png', import.meta.url)),
+    );
     await page.waitForSelector('#dEdit [data-open]');
     await page.click('#dEdit [data-open]');
     await page.waitForSelector('#lb[open]');
@@ -44,7 +49,11 @@ describe('paths', { concurrency: 4 }, () => {
     const ticket = ticketNamed(state, 'De todos');
     assert.equal(ticket.number, '04711');
     assert.equal(ticket.quantity, 2);
-    assert.deepEqual(ticket.shares.map((s) => s.parts), [0.5, 0.5, 0.5, 0.5], 'two décimos keep the same proportion');
+    assert.deepEqual(
+      ticket.shares.map((s) => s.parts),
+      [0.5, 0.5, 0.5, 0.5],
+      'two décimos keep the same proportion',
+    );
     assert.equal(Object.values(state.groups)[0].members.length, 3);
     assert.equal(Object.values(state.photos).length, 1);
     assert.deepEqual(page.problems, []);
@@ -98,7 +107,9 @@ describe('paths', { concurrency: 4 }, () => {
   });
 
   test('deleting a person takes them out of groups, and undoing puts them back', async () => {
-    const page = await app.phone({ state: { ...sample(), groups: { g: { name: 'Familia', members: ['ana'] } }, tickets: {}, photos: {} } });
+    const page = await app.phone({
+      state: { ...sample(), groups: { g: { name: 'Familia', members: ['ana'] } }, tickets: {}, photos: {} },
+    });
     await go(page, 'people');
     await page.click('[data-edit-group=g]');
     await page.fill('#gName', 'La familia');

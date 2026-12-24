@@ -6,7 +6,8 @@ import { state, commit } from './store.js';
 import { toast, undo, confirmDialog, promptDialog } from './dialogs.js';
 import { askPeople, editGroup } from './people-tools.js';
 import { compressAvatar } from './photos.js';
-import * as views from './views.js';
+import { personName, ticketList } from './views.js';
+import { balanceMessage } from './money-views.js';
 
 /**
  * Adds people by name and returns their ids, in the same order. Someone whose name is
@@ -35,8 +36,12 @@ export function addPeople(names) {
 function saveGroup(groupId, { name, members }) {
   commit((s) => {
     const id = groupId ?? Object.entries(s.groups).find(([, g]) => sameName(g.name) === sameName(name))?.[0] ?? newId();
-    const before = groupId ? [] : s.groups[id]?.members ?? [];
-    s.groups[id] = { name, members: [...new Set([...before, ...members])], createdAt: s.groups[id]?.createdAt ?? Date.now() };
+    const before = groupId ? [] : (s.groups[id]?.members ?? []);
+    s.groups[id] = {
+      name,
+      members: [...new Set([...before, ...members])],
+      createdAt: s.groups[id]?.createdAt ?? Date.now(),
+    };
   });
 }
 
@@ -52,7 +57,9 @@ export async function askAndAddPeople() {
       added ? `${added} ${plural(added, 'persona añadida', 'personas añadidas')}` : '',
       repeated ? `${repeated} ya ${plural(repeated, 'estaba', 'estaban')}` : '',
       answer.groupName ? `grupo «${answer.groupName}» guardado` : '',
-    ].filter(Boolean).join(' · '),
+    ]
+      .filter(Boolean)
+      .join(' · '),
   );
   return ids;
 }
@@ -62,10 +69,23 @@ export async function openGroup(groupId = null) {
   if (!result || (groupId && !state.groups[groupId])) return;
   if (result === 'delete') {
     const name = state.groups[groupId].name;
-    if (!(await confirmDialog(`¿Borrar el grupo «${name}»? Las personas no se borran.`, { confirmLabel: 'Borrar', danger: true }))) return;
+    if (
+      !(await confirmDialog(`¿Borrar el grupo «${name}»? Las personas no se borran.`, {
+        confirmLabel: 'Borrar',
+        danger: true,
+      }))
+    )
+      return;
     const group = state.groups[groupId];
     commit((s) => delete s.groups[groupId]);
-    return toast('Grupo borrado', undo(() => commit((s) => (s.groups[groupId] = group))));
+    return toast(
+      'Grupo borrado',
+      undo(() =>
+        commit((s) => {
+          s.groups[groupId] = group;
+        }),
+      ),
+    );
   }
   saveGroup(groupId, result);
   toast('Grupo guardado 👥');
@@ -73,7 +93,10 @@ export async function openGroup(groupId = null) {
 
 export async function renamePerson(id) {
   const name = await promptDialog('Nuevo nombre', state.people[id].name);
-  if (name && state.people[id]) commit((s) => (s.people[id] = { ...s.people[id], name }));
+  if (name && state.people[id])
+    commit((s) => {
+      s.people[id] = { ...s.people[id], name };
+    });
 }
 
 /** Asks for a photo from the camera or gallery and uses it as the person's avatar. */
@@ -89,14 +112,16 @@ export async function setAvatar(file) {
   if (!file || !state.people[id]) return;
   try {
     const photo = await compressAvatar(file);
-    commit((s) => (s.people[id] = { ...s.people[id], photo }));
+    commit((s) => {
+      s.people[id] = { ...s.people[id], photo };
+    });
   } catch {
     toast('No se ha podido leer la foto');
   }
 }
 
 export async function removeAvatar(id) {
-  if (!(await confirmDialog(`¿Quitar la foto de ${views.personName(state, id)}?`))) return;
+  if (!(await confirmDialog(`¿Quitar la foto de ${personName(state, id)}?`))) return;
   commit((s) => {
     const { photo, ...person } = s.people[id];
     s.people[id] = person;
@@ -104,30 +129,40 @@ export async function removeAvatar(id) {
 }
 
 export async function deletePerson(id) {
-  const name = views.personName(state, id);
-  const isUsed = views.ticketList(state).some((t) => t.paidBy === id || t.shares.some((s) => s.personId === id));
+  const name = personName(state, id);
+  const isUsed = ticketList(state).some((t) => t.paidBy === id || t.shares.some((s) => s.personId === id));
   const message = isUsed
     ? `${name} aparece en algún décimo o boleto. Si la borras, saldrá como "(borrada)". ¿Borrar igualmente?`
     : `¿Borrar a ${name}?`;
   if (await confirmDialog(message, { confirmLabel: 'Borrar', danger: true })) {
     const person = state.people[id];
-    const inGroups = Object.entries(state.groups).filter(([, g]) => g.members.includes(id)).map(([groupId]) => groupId);
+    const inGroups = Object.entries(state.groups)
+      .filter(([, g]) => g.members.includes(id))
+      .map(([groupId]) => groupId);
     commit((s) => {
       delete s.people[id];
-      for (const groupId of inGroups) s.groups[groupId] = { ...s.groups[groupId], members: s.groups[groupId].members.filter((m) => m !== id) };
-    });
-    toast(`Has borrado a ${name}`, undo(() => commit((s) => {
-      s.people[id] = person;
       for (const groupId of inGroups) {
         const group = s.groups[groupId];
-        if (group && !group.members.includes(id)) s.groups[groupId] = { ...group, members: [...group.members, id] };
+        s.groups[groupId] = { ...group, members: group.members.filter((m) => m !== id) };
       }
-    })));
+    });
+    toast(
+      `Has borrado a ${name}`,
+      undo(() =>
+        commit((s) => {
+          s.people[id] = person;
+          for (const groupId of inGroups) {
+            const group = s.groups[groupId];
+            if (group && !group.members.includes(id)) s.groups[groupId] = { ...group, members: [...group.members, id] };
+          }
+        }),
+      ),
+    );
   }
 }
 
 export async function settle(personId) {
-  if (!(await confirmDialog(`¿Marcar como saldadas todas las cuentas con ${views.personName(state, personId)}?`))) return;
+  if (!(await confirmDialog(`¿Marcar como saldadas todas las cuentas con ${personName(state, personId)}?`))) return;
   settleNow(personId);
 }
 
@@ -146,23 +181,30 @@ function updateTickets(change, message) {
       }
     }
   });
-  toast(message, undo(() => commit((s) => {
-    for (const [id, ticket] of Object.entries(before)) if (s.tickets[id]) s.tickets[id] = ticket;
-  })));
+  toast(
+    message,
+    undo(() =>
+      commit((s) => {
+        for (const [id, ticket] of Object.entries(before)) if (s.tickets[id]) s.tickets[id] = ticket;
+      }),
+    ),
+  );
 }
 
 /** Everything with someone settled: from the button (after asking) or by swiping. */
-export const settleNow = (personId) => updateTickets((ticket) => settleWith(ticket, personId), `Cuentas con ${views.personName(state, personId)} saldadas ✔`);
+export const settleNow = (personId) =>
+  updateTickets((ticket) => settleWith(ticket, personId), `Cuentas con ${personName(state, personId)} saldadas ✔`);
 
 /** One ticket paid, by swiping it in the list. */
-export const payTicket = (ticketId) => updateTickets((ticket, id) => (id === ticketId ? settleTicket(ticket) : null), 'Marcado como pagado ✔');
+export const payTicket = (ticketId) =>
+  updateTickets((ticket, id) => (id === ticketId ? settleTicket(ticket) : null), 'Marcado como pagado ✔');
 
 /**
  * Sends someone what they owe (or are owed): the phone's share menu, where WhatsApp is,
  * or the clipboard where there is no share menu.
  */
 export async function sendBalanceMessage(personId) {
-  const text = views.balanceMessage(state, personId);
+  const text = balanceMessage(state, personId);
   if (navigator.share) {
     try {
       return await navigator.share({ text });

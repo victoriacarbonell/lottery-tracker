@@ -2,7 +2,8 @@
  * Backups by hand: a single JSON file (or the same as text) with people, tickets, photos and
  * groups. The automatic copy in the cloud is in cloud.js.
  */
-import { migrateState, serialize, deserialize } from './model.js';
+import { serialize, deserialize } from './model.js';
+import { migrateState } from './migrate.js';
 import { dateStamp } from './games.js';
 
 export const backupText = serialize;

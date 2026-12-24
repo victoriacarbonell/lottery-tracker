@@ -44,26 +44,44 @@ export function stampChanges(before, state, now = Date.now()) {
 export function mergeStates(mine, theirs, now = Date.now()) {
   const result = { deleted: {} };
   for (const kind of KINDS) {
-    const items = {};
-    const marks = {};
-    const ids = new Set([mine[kind], theirs[kind], mine.deleted[kind], theirs.deleted[kind]].flatMap(Object.keys));
-    for (const id of ids) {
-      const a = mine[kind][id];
-      const b = theirs[kind][id];
-      const item = !a || (b && changedAt(b) > changedAt(a)) ? b : a;
-      const deletedAt = Math.max(mine.deleted[kind][id] ?? 0, theirs.deleted[kind][id] ?? 0);
-      if (item && (!deletedAt || changedAt(item) > deletedAt)) items[id] = item;
-      else if (now - deletedAt < KEEP_MARKS_MS) marks[id] = deletedAt;
-    }
+    const { items, marks } = mergeKind(mine, theirs, kind, now);
     result[kind] = items;
     result.deleted[kind] = marks;
   }
-  // One side may have deleted what the other was still using.
-  for (const [id, photo] of Object.entries(result.photos)) if (!result.tickets[photo.ticketId]) delete result.photos[id];
-  for (const [id, group] of Object.entries(result.groups)) {
-    if (group.members.some((m) => !result.people[m])) result.groups[id] = { ...group, members: group.members.filter((m) => result.people[m]) };
-  }
+  dropLoosePhotos(result);
+  dropMissingMembers(result);
   return result;
+}
+
+function mergeKind(mine, theirs, kind, now) {
+  const items = {};
+  const marks = {};
+  const ids = new Set([mine[kind], theirs[kind], mine.deleted[kind], theirs.deleted[kind]].flatMap(Object.keys));
+  for (const id of ids) {
+    const item = latest(mine[kind][id], theirs[kind][id]);
+    const deletedAt = Math.max(mine.deleted[kind][id] ?? 0, theirs.deleted[kind][id] ?? 0);
+    if (item && (!deletedAt || changedAt(item) > deletedAt)) items[id] = item;
+    else if (now - deletedAt < KEEP_MARKS_MS) marks[id] = deletedAt;
+  }
+  return { items, marks };
+}
+
+function latest(a, b) {
+  if (!a || !b) return a ?? b;
+  return changedAt(b) > changedAt(a) ? b : a;
+}
+
+/** One side may have deleted a ticket the other had just added a photo to. */
+function dropLoosePhotos({ photos, tickets }) {
+  for (const [id, photo] of Object.entries(photos)) if (!tickets[photo.ticketId]) delete photos[id];
+}
+
+/** Or a person the other had just added to a group. */
+function dropMissingMembers({ groups, people }) {
+  for (const [id, group] of Object.entries(groups)) {
+    const members = group.members.filter((personId) => people[personId]);
+    if (members.length < group.members.length) groups[id] = { ...group, members };
+  }
 }
 
 /**

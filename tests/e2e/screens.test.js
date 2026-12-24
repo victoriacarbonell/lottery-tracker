@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { launch, sample, go, addPerson, isOnTop, closeDialogs } from './helpers.js';
 
 let app;
-before(async () => { app = await launch(); });
+before(async () => {
+  app = await launch();
+});
 after(() => app.close());
 
 describe('screens', { concurrency: 3 }, () => {
@@ -48,6 +50,44 @@ describe('screens', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#dEdit').isVisible(), false);
   });
 
+  test('the game can be changed to La Quiniela with a prize already typed', async () => {
+    const page = await app.phone();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.click('#fab');
+    await page.click('[data-choice=euromillones]');
+    await page.click('[data-kind=mine]');
+    await page.fill('#ePrize', '20');
+    await page.selectOption('#eGame', 'quiniela');
+    assert.equal(await page.locator('#eBets .qgrid').count(), 1);
+    assert.deepEqual(errors, []);
+  });
+
+  test('the welcome cards move with the finger, and only sideways', async () => {
+    const page = await app.phone();
+    await go(page, 'help');
+    await page.click('#tourAgain');
+    const drag = (dx, dy) =>
+      page.evaluate(
+        ([x, y]) => {
+          const card = document.querySelector('#tourBody');
+          const send = (type, clientX, clientY) => {
+            const touch = new Touch({ identifier: 1, target: card, clientX, clientY });
+            card.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [touch], bubbles: true }));
+          };
+          send('touchstart', 200, 300);
+          send('touchmove', 200 + x, 300 + y);
+          send('touchend');
+          return document.querySelector('#tourDots').getAttribute('aria-label').split(' de ')[0];
+        },
+        [dx, dy],
+      );
+    assert.equal(await drag(150, 0), 'Paso 1', 'there is nothing before the first one');
+    assert.equal(await drag(-150, 5), 'Paso 2');
+    assert.equal(await drag(-40, -150), 'Paso 2', 'that was scrolling');
+    assert.equal(await drag(150, 5), 'Paso 1');
+  });
+
   test('the summary counts everything, also with a filter on in the list', async () => {
     const page = await app.phone({ state: sample() });
     await page.selectOption('#fgame', 'euromillones');
@@ -69,7 +109,9 @@ describe('screens', { concurrency: 3 }, () => {
       },
     });
     assert.ok(await page.locator('#dFail').isVisible());
-    await page.evaluate(() => { sessionStorage.works = 1; });
+    await page.evaluate(() => {
+      sessionStorage.works = 1;
+    });
     await page.click('#failRetry');
     await page.waitForSelector('.ticket', { state: 'attached' });
     await closeDialogs(page);
@@ -88,7 +130,9 @@ describe('screens', { concurrency: 3 }, () => {
       },
     });
     await addPerson(page, 'Luis');
-    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('¡No se ha podido guardar!'));
+    await page.waitForFunction(() =>
+      document.querySelector('#toast').textContent.includes('¡No se ha podido guardar!'),
+    );
   });
 
   test('a décimo can be shared evenly among more than a hundred people', async () => {
@@ -121,7 +165,15 @@ describe('screens', { concurrency: 3 }, () => {
   test('«Nada» in the form and the number of winning bets are remembered', async () => {
     const state = sample();
     state.tickets.mine.drawDate = '2025-12-22';
-    Object.assign(state.tickets.euro, { drawDate: '2025-12-23', prize: 100, prizeBets: 2, bets: [{ main: [], extra: [] }, { main: [], extra: [] }] });
+    Object.assign(state.tickets.euro, {
+      drawDate: '2025-12-23',
+      prize: 100,
+      prizeBets: 2,
+      bets: [
+        { main: [], extra: [] },
+        { main: [], extra: [] },
+      ],
+    });
     const page = await app.phone({ state });
     await page.click('[data-view=mine]');
     await page.click('#vEdit');

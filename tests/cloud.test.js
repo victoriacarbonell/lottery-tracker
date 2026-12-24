@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeUsername, usernameToEmail, deriveSecrets, deriveOldKey, encryptState, decryptState, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud.js';
+import { usernameToEmail, cloudConfigured, signUp, signIn, CloudError } from '../js/cloud.js';
+import { normalizeUsername } from '../js/credentials.js';
+import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../js/secrets.js';
 
 const sample = {
   people: { lucia: { name: 'Lucía', createdAt: 1 } },
@@ -72,7 +74,7 @@ function fakeFetch(status, body) {
 
 test('signing up sends the made-up address and keeps the session', async () => {
   const sent = fakeFetch(200, { access_token: 'a', refresh_token: 'r', expires_in: 3600, user: { id: 'u1' } });
-  const session = await signUp('lucia', 'contraseña-larga', config);
+  const session = await signUp('lucia', 'contraseña-larga', { config });
   assert.equal(sent[0].url, 'https://fake.supabase.co/auth/v1/signup');
   assert.equal(sent[0].body.email, 'lucia@usuarios.mis-loterias.example');
   assert.equal(sent[0].headers.apikey, config.key);
@@ -81,39 +83,51 @@ test('signing up sends the made-up address and keeps the session', async () => {
 
 test('a taken username, a wrong password and no connection are told apart', async () => {
   fakeFetch(422, { code: 'user_already_exists' });
-  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e instanceof CloudError && e.reason === 'taken');
+  await assert.rejects(
+    signUp('lucia', 'contraseña-larga', { config }),
+    (e) => e instanceof CloudError && e.reason === 'taken',
+  );
   fakeFetch(400, { error_code: 'invalid_credentials' });
-  await assert.rejects(signIn('lucia', 'mala-contraseña', config), (e) => e.reason === 'wrong');
+  await assert.rejects(signIn('lucia', 'mala-contraseña', { config }), (e) => e.reason === 'wrong');
   globalThis.fetch = async () => {
     throw new TypeError('Failed to fetch');
   };
-  await assert.rejects(signIn('lucia', 'contraseña-larga', config), (e) => e.reason === 'offline');
+  await assert.rejects(signIn('lucia', 'contraseña-larga', { config }), (e) => e.reason === 'offline');
 });
 
 test('signing up without getting a session (email confirmation on) is reported', async () => {
   fakeFetch(200, { id: 'u1', email: 'lucia@usuarios.mis-loterias.example' });
-  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'confirm');
+  await assert.rejects(signUp('lucia', 'contraseña-larga', { config }), (e) => e.reason === 'confirm');
 });
 
 test("other server errors keep Supabase's own reason, to find the cause", async () => {
   fakeFetch(400, { code: 400, error_code: 'email_address_invalid', msg: 'Email address is invalid' });
-  await assert.rejects(signUp('lucia', 'contraseña-larga', config), (e) => e.reason === 'server' && e.detail === '400 · email_address_invalid · Email address is invalid');
+  await assert.rejects(
+    signUp('lucia', 'contraseña-larga', { config }),
+    (e) => e.reason === 'server' && e.detail === '400 · email_address_invalid · Email address is invalid',
+  );
 });
 
 test('the "not a robot" answer goes to Supabase, and a refused one is explained', async () => {
   const ok = { access_token: 'a', refresh_token: 'r', expires_in: 3600 };
   let sent = fakeFetch(200, ok);
-  await signUp('lucia', 'contraseña-larga', config, 'token-1');
+  await signUp('lucia', 'contraseña-larga', { config, captchaToken: 'token-1' });
   assert.deepEqual(sent[0].body.gotrue_meta_security, { captcha_token: 'token-1' });
   sent = fakeFetch(200, ok);
-  await signIn('lucia', 'contraseña-larga', config, 'token-2');
+  await signIn('lucia', 'contraseña-larga', { config, captchaToken: 'token-2' });
   assert.deepEqual(sent[0].body.gotrue_meta_security, { captcha_token: 'token-2' });
   sent = fakeFetch(200, ok);
-  await signIn('lucia', 'contraseña-larga', config);
+  await signIn('lucia', 'contraseña-larga', { config });
   assert.equal(sent[0].body.gotrue_meta_security, undefined, 'nothing extra without a check');
   const refused = { code: 400, error_code: 'captcha_failed', msg: 'captcha protection: request disallowed' };
   fakeFetch(400, refused);
-  await assert.rejects(signIn('lucia', 'contraseña-larga', config, 'old'), (e) => e.reason === 'captcha');
+  await assert.rejects(
+    signIn('lucia', 'contraseña-larga', { config, captchaToken: 'old' }),
+    (e) => e.reason === 'captcha',
+  );
   fakeFetch(400, refused);
-  await assert.rejects(signUp('lucia', 'contraseña-larga', config, 'old'), (e) => e.reason === 'captcha');
+  await assert.rejects(
+    signUp('lucia', 'contraseña-larga', { config, captchaToken: 'old' }),
+    (e) => e.reason === 'captcha',
+  );
 });

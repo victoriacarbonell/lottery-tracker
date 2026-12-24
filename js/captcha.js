@@ -29,57 +29,90 @@ function loadTurnstile() {
   return loading;
 }
 
+class Captcha {
+  #box;
+  #siteKey;
+  #answer = '';
+  /** Who is waiting for an answer: { resolve, reject }. */
+  #waiting = [];
+  #widget = null;
+  #ready;
+
+  constructor(box, siteKey) {
+    this.#box = box;
+    this.#siteKey = siteKey;
+    this.#start();
+  }
+
+  /** Cloudflare's answer. Rejects if it cannot get one. */
+  async token() {
+    // If Cloudflare could not be reached (no signal), pressing again tries once more.
+    await this.#ready.catch(() => this.#start());
+    if (this.#answer) return this.#answer;
+    return this.#nextAnswer();
+  }
+
+  reset() {
+    this.#answer = '';
+    this.#ready.then((turnstile) => this.#widget !== null && turnstile.reset(this.#widget)).catch(() => {});
+  }
+
+  #start() {
+    this.#ready = loadTurnstile().then((turnstile) => {
+      this.#widget = turnstile.render(this.#box, this.#options());
+      return turnstile;
+    });
+    this.#ready.catch(() => {}); // token() is who tells
+    return this.#ready;
+  }
+
+  #options() {
+    return {
+      sitekey: this.#siteKey,
+      language: 'es',
+      theme: 'auto',
+      size: 'flexible',
+      appearance: 'interaction-only',
+      callback: (token) => this.#settle(token),
+      'expired-callback': () => {
+        this.#answer = '';
+      },
+      'error-callback': () => {
+        this.#settle('');
+        return true;
+      },
+    };
+  }
+
+  /** @param {string} answer  Empty: it failed. */
+  #settle(answer) {
+    this.#answer = answer;
+    for (const { resolve, reject } of this.#waiting) {
+      if (answer) resolve(answer);
+      else reject(new Error('captcha failed'));
+    }
+    this.#waiting = [];
+  }
+
+  #nextAnswer() {
+    return new Promise((resolve, reject) => {
+      const entry = { resolve, reject };
+      this.#waiting.push(entry);
+      setTimeout(() => {
+        if (!this.#waiting.includes(entry)) return;
+        this.#waiting = this.#waiting.filter((w) => w !== entry);
+        reject(new Error('captcha timed out'));
+      }, WAIT_MS);
+    });
+  }
+}
+
 /**
- * Puts the check in a box. Returns { token, reset }; token() waits for Cloudflare's answer
- * and rejects if it cannot get one. With no site key it does nothing and token() gives ''.
+ * Puts the check in a box. With no site key it does nothing and token() gives ''.
  * @param {HTMLElement} box
  * @param {string} siteKey
  */
 export function mountCaptcha(box, siteKey) {
   box.replaceChildren();
-  if (!siteKey) return { token: async () => '', reset() {} };
-  let answer = '';
-  let failed = false;
-  let waiting = [];
-  let widget = null;
-  const settle = () => {
-    for (const { resolve, reject } of waiting) failed ? reject(new Error('captcha failed')) : resolve(answer);
-    waiting = [];
-  };
-  const start = () => loadTurnstile().then((turnstile) => {
-    widget = turnstile.render(box, {
-      sitekey: siteKey,
-      language: 'es',
-      theme: 'auto',
-      size: 'flexible',
-      appearance: 'interaction-only',
-      callback: (token) => { answer = token; failed = false; settle(); },
-      'expired-callback': () => { answer = ''; },
-      'error-callback': () => { answer = ''; failed = true; settle(); return true; },
-    });
-    return turnstile;
-  });
-  let ready = start();
-  ready.catch(() => {});
-  return {
-    async token() {
-      // If Cloudflare could not be reached (no signal), pressing again tries once more.
-      await ready.catch(() => (ready = start()));
-      if (answer) return answer;
-      failed = false;
-      return new Promise((resolve, reject) => {
-        const entry = { resolve, reject };
-        waiting.push(entry);
-        setTimeout(() => {
-          if (!waiting.includes(entry)) return;
-          waiting = waiting.filter((w) => w !== entry);
-          reject(new Error('captcha timed out'));
-        }, WAIT_MS);
-      });
-    },
-    reset() {
-      answer = '';
-      ready.then((turnstile) => widget !== null && turnstile.reset(widget)).catch(() => {});
-    },
-  };
+  return siteKey ? new Captcha(box, siteKey) : { token: async () => '', reset() {} };
 }

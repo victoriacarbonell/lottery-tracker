@@ -103,12 +103,19 @@ css/styles.css        Styles (light and dark theme, mobile-first)
 js/app.js             Entry point: rendering, event wiring and start
 js/store.js           The data in memory: the only place that changes and saves it
 js/merge.js           Merging two versions of the data (pure functions)
-js/model.js           Data shapes, constants and migration of stored data
+js/model.js           Data shapes and constants
+js/migrate.js         Turning stored data, a backup or an older version into those shapes
 js/games.js           The games: draw days, prices, bets and dates (pure functions)
 js/calculations.js    Parts, payments, balances, totals and prize estimate (pure functions)
-js/views.js           HTML builders for each screen (all user input is escaped)
+js/views.js           HTML builders for people, groups and shared pieces (all user input is escaped)
+js/ticket-views.js    … for the list of tickets, their detail and the prize
+js/money-views.js     … for balances, the summary and the chart by year
+js/account-views.js   … for the cloud copy and the last backup
+js/ticket-actions.js  Saving and deleting tickets
 js/ticket-form.js     New / edit ticket dialog: game, draw, price and prize
+js/ticket-fields.js   Its simple fields: reading them, their words and what they start with
 js/shares-editor.js   The part of that form about who plays and who pays
+js/shares-text.js     What that part says in words (pure functions)
 js/bets-editor.js     The part about the bets
 js/photo-picker.js    The part about the photos
 js/ticket-detail.js   A ticket's own dialog: prize, copy, calendar and photos
@@ -119,7 +126,10 @@ js/people-tools.js    Dialogs to add several people and to edit groups
 js/storage.js         IndexedDB persistence
 js/backup.js          Export and import of backups
 js/backup-actions.js  The backup buttons in Mi cuenta and the reminder
-js/cloud.js           Automatic encrypted copy in the cloud: sign-in, encryption and sync
+js/cloud.js           Automatic encrypted copy in the cloud: sign-in and sync
+js/uploader.js        When to upload that copy, and when to try again
+js/secrets.js         The keys that come out of the password, and the encryption
+js/credentials.js     What a username and a password have to be like
 js/account.js         The user: signing up, in and out, and keeping the copy up to date
 js/account-dialog.js  Username and password dialog
 js/captcha.js         "Not a robot" check (Cloudflare Turnstile) when creating a user or signing in
@@ -128,6 +138,7 @@ js/photos.js          Image compression (ticket photos and avatars)
 js/dialogs.js         Toasts and confirm/prompt dialogs
 js/countdown.js       Header: Christmas countdown, next draw
 js/tour.js            Welcome tour on first open
+js/card-drag.js       Moving its cards with the finger
 js/news.js            What's new, behind the bell in the header
 js/move.js            Moving the data from the old address to the new one
 js/move-dialogs.js    The dialogs of that move
@@ -145,13 +156,14 @@ manifest.webmanifest  PWA manifest
 supabase/             SQL for the cloud copy (table, row level security)
 tests/                Unit tests, including malicious-data checks (security.test.js)
 tests/e2e/            The app in a real browser, with a pretend Supabase
-eslint.config.js      Lint rules
-.github/workflows/    Lint and tests on every pull request and push to main
+eslint.config.js      Lint rules: real mistakes, and limits on length and complexity
+.prettierrc.json      How the code is laid out
+.github/workflows/    Lint, format and tests on every pull request and push to main
 ```
 
 ## Running it
 
-Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests and `npm run lint` the linter. It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
+Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests `npm run lint` the linter (it also limits how long and complex a function can be) and `npm run format` lays out the code. It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
 
 ## Deployment
 

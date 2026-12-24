@@ -4,13 +4,13 @@ import { state, meta, setMeta, commit, redraw } from './store.js';
 import { addBackup } from './merge.js';
 import { exportBackup, backupText, parseBackup } from './backup.js';
 import { toast, confirmDialog } from './dialogs.js';
-import * as views from './views.js';
+import { lastBackupText, daysSince } from './account-views.js';
 
 const BACKUP_REMINDER_DAYS = 7;
 
 export function renderBackupReminder(ticketCount) {
-  $('#bklast').textContent = views.lastBackupText(meta);
-  const days = meta.lastBackup ? views.daysSince(meta.lastBackup) : null;
+  $('#bklast').textContent = lastBackupText(meta);
+  const days = meta.lastBackup ? daysSince(meta.lastBackup) : null;
   const show = ticketCount > 0 && (days === null || days >= BACKUP_REMINDER_DAYS);
   $('#bkBanner').hidden = !show;
   if (show) {
@@ -50,7 +50,8 @@ export async function restorePasted() {
   try {
     imported = parseBackup($('#pasteIn').value.trim());
   } catch {
-    $('#pasteErr').textContent = 'Eso no es una copia completa. Cópiala entera, desde la primera llave { hasta la última }.';
+    $('#pasteErr').textContent =
+      'Eso no es una copia completa. Cópiala entera, desde la primera llave { hasta la última }.';
     return;
   }
   $('#dPaste').close();
@@ -68,7 +69,9 @@ export async function restoreBackup(file) {
 }
 
 async function restore(imported) {
-  const ok = await confirmDialog('Se añadirán los décimos, boletos, personas, grupos y fotos de la copia que no tengas aquí. Lo que ya tienes no se borra y, si algo está en los dos sitios, se queda lo último que cambiaste. ¿Seguir?');
+  const ok = await confirmDialog(
+    'Se añadirán los décimos, boletos, personas, grupos y fotos de la copia que no tengas aquí. Lo que ya tienes no se borra y, si algo está en los dos sitios, se queda lo último que cambiaste. ¿Seguir?',
+  );
   if (!ok) return;
   commit((s) => addBackup(s, imported));
   toast('Copia restaurada ✔');

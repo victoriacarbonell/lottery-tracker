@@ -3,26 +3,30 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.addEventListener ??= () => {};
-const { createUploader, createAccount, CloudError } = await import('../js/cloud.js');
+const { Account, CloudError } = await import('../js/cloud.js');
+const { Uploader } = await import('../js/uploader.js');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** An uploader over a fake account that takes `ms` to upload and records what it was given. */
 function setUp({ ms = 20, fail = () => false, delayMs = 15 } = {}) {
   const app = { value: 1, uploads: [], uploaded: [], failed: [] };
-  const uploader = createUploader({
+  const uploader = new Uploader({
     getState: () => ({ value: app.value }),
     onUploaded: (result) => app.uploaded.push(result),
     onFailed: (error) => app.failed.push(error),
     delayMs,
   });
-  uploader.use({
-    async sync(getState) {
-      app.uploads.push(getState().value);
-      await sleep(ms);
-      if (fail()) throw new CloudError('server');
+  uploader.use(
+    {
+      async sync(getState) {
+        app.uploads.push(getState().value);
+        await sleep(ms);
+        if (fail()) throw new CloudError('server');
+      },
     },
-  }, {});
+    {},
+  );
   return { app, uploader };
 }
 
@@ -67,6 +71,6 @@ test('signing out ends the session on this phone only', async () => {
     urls.push(url);
     return new Response(null, { status: 204 });
   };
-  await createAccount({ access: 'a', expiresAt: Infinity }, { config: { url: 'https://fake.supabase.co', key: 'k' } }).signOut();
+  await new Account({ access: 'a', expiresAt: Infinity }, {}, { url: 'https://fake.supabase.co', key: 'k' }).signOut();
   assert.deepEqual(urls, ['https://fake.supabase.co/auth/v1/logout?scope=local']);
 });

@@ -5,7 +5,7 @@
  * The new address accepts data only from the old one, and only from the window that opened it,
  * and adds it to what it already has: nothing is deleted on either side.
  */
-import { migrateState } from './model.js';
+import { migrateState } from './migrate.js';
 
 /**
  * The two addresses. With announce on, the old address offers the move every time it opens
@@ -22,7 +22,8 @@ export const NEW_HOST = MOVE.to ? new URL(MOVE.to).host : '';
 const NO_ANSWER_AFTER = 20000;
 
 export const onOldAddress = () => Boolean(MOVE.from && MOVE.to && location.origin === MOVE.from);
-export const arrivingMove = () => Boolean(MOVE.from && location.origin === MOVE.to && location.hash === MOVE_HASH && window.opener);
+export const arrivingMove = () =>
+  Boolean(MOVE.from && location.origin === MOVE.to && location.hash === MOVE_HASH && window.opener);
 export const moveAnnounced = () => onOldAddress() && Boolean(MOVE.announce);
 
 /**
@@ -33,31 +34,29 @@ export const moveAnnounced = () => onOldAddress() && Boolean(MOVE.announce);
  */
 export function sendData(getState, { onDone, onCancel, onNoAnswer }) {
   const win = window.open(MOVE.to + '/' + MOVE_HASH, '_blank');
-  if (!win) return onNoAnswer();
-  let ready = false;
-  const stop = () => {
+  if (!win) {
+    onNoAnswer();
+    return;
+  }
+  const finish = (tell) => {
     removeEventListener('message', listener);
     clearTimeout(timer);
+    tell();
   };
-  const listener = (event) => {
-    if (event.origin !== MOVE.to || event.source !== win) return;
-    const type = event.data?.type;
-    if (type === 'move-ready' && !ready) {
-      ready = true;
+  /** What to do with each answer. */
+  const answers = {
+    'move-ready': () => {
+      clearTimeout(timer);
       win.postMessage({ type: 'move-data', state: getState() }, MOVE.to);
-    } else if (type === 'move-done') {
-      stop();
-      onDone({ tickets: Number(event.data.tickets) || 0, people: Number(event.data.people) || 0 });
-    } else if (type === 'move-cancelled') {
-      stop();
-      onCancel?.();
-    }
+    },
+    'move-done': ({ tickets, people }) =>
+      finish(() => onDone({ tickets: Number(tickets) || 0, people: Number(people) || 0 })),
+    'move-cancelled': () => finish(onCancel),
   };
-  const timer = setTimeout(() => {
-    if (ready) return;
-    stop();
-    onNoAnswer();
-  }, NO_ANSWER_AFTER);
+  const listener = ({ origin, source, data }) => {
+    if (origin === MOVE.to && source === win && Object.hasOwn(answers, data?.type)) answers[data.type](data);
+  };
+  const timer = setTimeout(() => finish(onNoAnswer), NO_ANSWER_AFTER);
   addEventListener('message', listener);
 }
 

@@ -3,21 +3,61 @@
 // every field (and in the internal ids) must come out as plain text, never as HTML.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState } from '../js/model.js';
-import * as views from '../js/views.js';
-import { weakPassword, MIN_NEW_PASSWORD } from '../js/cloud.js';
+import { migrateState } from '../js/migrate.js';
+import * as shared from '../js/views.js';
+import * as tickets from '../js/ticket-views.js';
+import * as money from '../js/money-views.js';
+import * as account from '../js/account-views.js';
+import { weakPassword, MIN_NEW_PASSWORD } from '../js/credentials.js';
+
+const views = { ...shared, ...tickets, ...money, ...account };
 
 const X = (n) => `"'><img src=x onerror=alert('${n}')><script>alert('${n}')</script>`;
 const id = (n) => `a${n}" onmouseover="alert(1)" x="`;
-const P = id(1), T = id(2), G = id(3), PH = id(4);
+const P = id(1),
+  T = id(2),
+  G = id(3),
+  PH = id(4);
 const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
 const raw = {
-  people: { [P]: { name: X('person'), createdAt: 1, colour: 'red;background:url(javascript:alert(1))', photo: 'data:image/png" onerror="alert(1)' } },
+  people: {
+    [P]: {
+      name: X('person'),
+      createdAt: 1,
+      colour: 'red;background:url(javascript:alert(1))',
+      photo: 'data:image/png" onerror="alert(1)',
+    },
+  },
   tickets: {
-    [T]: { name: X('name'), number: X('number'), draw: X('draw'), game: X('game'), place: X('place'), notes: X('notes'), price: 20, quantity: 1,
-      paidBy: P, partsUnit: 'decimo', createdAt: 5, drawDate: X('date'), shares: [{ personId: P, parts: 0.5, paid: false }, { personId: 'me', parts: 0.5, paid: false }] },
-    euro: { game: 'euromillones', name: X('euro'), drawDate: '2026-12-30', price: 2.5, bets: [{ numbers: [X('n'), 2, 3, 4, 5], stars: [X('s'), 2] }], paidBy: 'me', createdAt: 4, shares: [{ personId: P, parts: 1, paid: false }] },
+    [T]: {
+      name: X('name'),
+      number: X('number'),
+      draw: X('draw'),
+      game: X('game'),
+      place: X('place'),
+      notes: X('notes'),
+      price: 20,
+      quantity: 1,
+      paidBy: P,
+      partsUnit: 'decimo',
+      createdAt: 5,
+      drawDate: X('date'),
+      shares: [
+        { personId: P, parts: 0.5, paid: false },
+        { personId: 'me', parts: 0.5, paid: false },
+      ],
+    },
+    euro: {
+      game: 'euromillones',
+      name: X('euro'),
+      drawDate: '2026-12-30',
+      price: 2.5,
+      bets: [{ numbers: [X('n'), 2, 3, 4, 5], stars: [X('s'), 2] }],
+      paidBy: 'me',
+      createdAt: 4,
+      shares: [{ personId: P, parts: 1, paid: false }],
+    },
   },
   photos: {
     [PH]: { ticketId: T, dataUrl: jpeg, createdAt: 5 },
@@ -51,7 +91,8 @@ test('every screen shows malicious text as plain text', () => {
     chips: views.groupChips(state),
     cloud: views.cloudView({ username: X('user') }, { on: false, failing: false }),
   };
-  for (const ticketId of Object.keys(state.tickets)) screens[`detail ${ticketId.slice(0, 5)}`] = views.ticketDetail(state, ticketId, { askPrize: true });
+  for (const ticketId of Object.keys(state.tickets))
+    screens[`detail ${ticketId.slice(0, 5)}`] = views.ticketDetail(state, ticketId, { askPrize: true });
   for (const [where, html] of Object.entries(screens)) assertInert(html, where);
 });
 
@@ -66,15 +107,29 @@ test('only real photos and known colours are kept from imported data', () => {
   assert.equal(person.photo, undefined, 'a fake photo address is dropped');
   assert.ok(!String(person.colour).includes('javascript'), 'an unknown colour is replaced');
   assert.deepEqual(Object.keys(state.photos), [PH], 'SVG and fake photos are dropped, the JPEG stays');
-  for (const ok of ['data:image/png;base64,iVBORw0KGgo=', 'data:image/webp;base64,UklGRg==', 'data:image/gif;base64,R0lGODlh']) {
+  for (const ok of [
+    'data:image/png;base64,iVBORw0KGgo=',
+    'data:image/webp;base64,UklGRg==',
+    'data:image/gif;base64,R0lGODlh',
+  ]) {
     assert.ok(migrateState({ photos: { p: { dataUrl: ok } } }).photos.p, `${ok.slice(0, 16)} is kept`);
   }
 });
 
 test('new passwords must be hard to guess', () => {
   assert.equal(MIN_NEW_PASSWORD, 10);
-  for (const weak of ['corta', '1234567890', 'Contraseña', 'qwertyuiop', 'aaaaaaaaaaaa', '9876543210', 'lucia2026xyz', '3456789012']) {
+  for (const weak of [
+    'corta',
+    '1234567890',
+    'Contraseña',
+    'qwertyuiop',
+    'aaaaaaaaaaaa',
+    '9876543210',
+    'lucia2026xyz',
+    '3456789012',
+  ]) {
     assert.ok(weakPassword(weak, 'lucia'), `«${weak}» is refused`);
   }
-  for (const good of ['gato-tejado-lunes', 'Mi perro come pan', 'x7#kQ9!mzL2']) assert.equal(weakPassword(good, 'lucia'), null, `«${good}» is fine`);
+  for (const good of ['gato-tejado-lunes', 'Mi perro come pan', 'x7#kQ9!mzL2'])
+    assert.equal(weakPassword(good, 'lucia'), null, `«${good}» is fine`);
 });

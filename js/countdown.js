@@ -15,7 +15,8 @@ const SEASON_DRAWS = [
 ];
 
 /** Madrid's offset in winter, when both draws are held. */
-const madrid = (year, { month, day, hour }) => new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${hour}:00+01:00`);
+const madrid = (year, { month, day, hour }) =>
+  new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${hour}:00+01:00`);
 
 /** The Christmas draw that is next or running: Navidad until it is over, then El Niño. */
 function seasonDraw(now = new Date()) {
@@ -30,13 +31,21 @@ function seasonDraw(now = new Date()) {
   return candidates.find((d) => now < d.start.getTime() + d.hours * 3_600_000) ?? candidates[2];
 }
 
-const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+const dateFormat = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Madrid',
+});
 
 /** "Tu próximo sorteo: <b>⭐ Euromillones</b>, el martes 22 de diciembre (mañana)", or '' if there is none. */
 export function nextDrawHtml(tickets, today = dateStamp()) {
   // At Christmas the countdown already covers Navidad and El Niño.
   const christmas = isChristmasSeason(today);
-  const next = nextDraw(christmas ? tickets.filter((t) => !(t.game === 'nacional' && ['navidad', 'nino'].includes(t.draw))) : tickets, today);
+  const next = nextDraw(
+    christmas ? tickets.filter((t) => !(t.game === 'nacional' && ['navidad', 'nino'].includes(t.draw))) : tickets,
+    today,
+  );
   if (!next) return '';
   const names = [...new Set(next.tickets.map((t) => `${drawIcon(t)} ${drawName(t)}`))];
   const what = names.length > 2 ? `${next.tickets.length} ${plural(next.tickets.length, 'boleto')}` : names.join(' y ');

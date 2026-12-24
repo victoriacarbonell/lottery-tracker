@@ -9,72 +9,120 @@ import { buzz } from './haptics.js';
 
 const START = 10; // px before deciding whether the finger goes sideways or up and down
 
+/** How far to swipe: a third of the card, between 80 and 140 px. */
+const threshold = (width) => Math.min(140, Math.max(80, width / 3));
+
+/**
+ * The click a mouse sends at the end of a swipe must not also open the card. A finger
+ * sends none, so the block is lifted soon after: the next real tap has to work.
+ */
+function blockNextClick(container) {
+  const block = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  container.addEventListener('click', block, { capture: true, once: true });
+  setTimeout(() => container.removeEventListener('click', block, { capture: true }), 350);
+}
+
+/** Runs `done` once: when the card has finished moving, or soon after if it had nowhere to go. */
+function afterMoving(card, done) {
+  const timer = setTimeout(finish, 300);
+  function finish() {
+    clearTimeout(timer);
+    card.removeEventListener('transitionend', finish);
+    done();
+  }
+  card.addEventListener('transitionend', finish);
+}
+
+class Swipe {
+  #container;
+  #onSwipe;
+  #drag = null;
+
+  constructor(container, onSwipe) {
+    this.#container = container;
+    this.#onSwipe = onSwipe;
+    container.addEventListener('pointerdown', (event) => this.#start(event));
+    container.addEventListener('pointermove', (event) => this.#ifMine(event, () => this.#move(event)));
+    container.addEventListener('pointerup', (event) => this.#ifMine(event, () => this.#end()));
+    container.addEventListener('pointercancel', (event) =>
+      this.#ifMine(event, () => {
+        this.#drag.armed = false;
+        this.#end();
+      }),
+    );
+  }
+
+  /** Other fingers do not count. */
+  #ifMine(event, act) {
+    if (this.#drag?.id === event.pointerId) act();
+  }
+
+  #start({ target, button, pointerId, clientX, clientY }) {
+    const wrapper = target.closest('.swipe');
+    if (!wrapper || button > 0) return;
+    this.#drag = {
+      wrapper,
+      card: wrapper.firstElementChild,
+      id: pointerId,
+      x: clientX,
+      y: clientY,
+      sideways: false,
+      armed: false,
+    };
+  }
+
+  #move({ clientX, clientY }) {
+    const drag = this.#drag;
+    const dx = clientX - drag.x;
+    if (!drag.sideways && !this.#decide(dx, clientY - drag.y)) return;
+    const width = drag.wrapper.offsetWidth;
+    const moved = Math.max(-width, Math.min(0, dx));
+    drag.card.style.transform = `translateX(${moved}px)`;
+    this.#arm(-moved > threshold(width));
+  }
+
+  /** Once the finger has moved enough: whether it is a swipe. If it is not, the page scrolls. */
+  #decide(dx, dy) {
+    if (Math.abs(dx) < START && Math.abs(dy) < START) return false;
+    const { card, wrapper, id } = this.#drag;
+    if (dx > 0 || Math.abs(dx) <= Math.abs(dy) * 1.3) {
+      this.#drag = null;
+      return false;
+    }
+    this.#drag.sideways = true;
+    card.setPointerCapture?.(id);
+    wrapper.classList.add('swiping');
+    return true;
+  }
+
+  /** Armed: letting go now acts on the card. */
+  #arm(armed) {
+    if (armed === this.#drag.armed) return;
+    this.#drag.armed = armed;
+    this.#drag.wrapper.classList.toggle('armed', armed);
+    if (armed) buzz('tick');
+  }
+
+  #end() {
+    const { wrapper, card, sideways, armed } = this.#drag;
+    this.#drag = null;
+    if (!sideways) return;
+    blockNextClick(this.#container);
+    card.style.transition = 'transform .18s ease-out';
+    card.style.transform = armed ? `translateX(-${wrapper.offsetWidth}px)` : '';
+    afterMoving(card, () => {
+      card.style.transition = '';
+      wrapper.classList.remove('swiping', 'armed');
+      if (armed) this.#onSwipe(wrapper);
+    });
+  }
+}
+
 /**
  * @param {HTMLElement} container  where the cards are; they can be redrawn at any time
  * @param {(wrapper: HTMLElement) => void} onSwipe
  */
-export function enableSwipe(container, onSwipe) {
-  let drag = null;
-
-  container.addEventListener('pointerdown', (event) => {
-    const wrapper = event.target.closest('.swipe');
-    if (!wrapper || event.button > 0 || !container.contains(wrapper)) return;
-    drag = { wrapper, card: wrapper.firstElementChild, x: event.clientX, y: event.clientY, id: event.pointerId, dx: 0, mode: null, armed: false };
-  });
-
-  container.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (!drag.mode) {
-      if (Math.abs(dx) < START && Math.abs(dy) < START) return;
-      drag.mode = dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.3 ? 'swipe' : 'scroll';
-      if (drag.mode === 'scroll') return (drag = null);
-      drag.card.setPointerCapture?.(event.pointerId);
-      drag.wrapper.classList.add('swiping');
-    }
-    const width = drag.wrapper.offsetWidth;
-    drag.dx = Math.max(-width, Math.min(0, dx));
-    drag.card.style.transform = `translateX(${drag.dx}px)`;
-    const armed = -drag.dx > threshold(width);
-    if (armed !== drag.armed) {
-      drag.armed = armed;
-      drag.wrapper.classList.toggle('armed', armed);
-      if (armed) buzz('tick');
-    }
-  });
-
-  const end = (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const { wrapper, card, mode, armed } = drag;
-    drag = null;
-    if (mode !== 'swipe') return;
-    // The click a mouse sends at the end of a swipe must not also open the card. A finger
-    // sends none, so the block is lifted soon after: the next real tap has to work.
-    const block = (e) => { e.preventDefault(); e.stopPropagation(); };
-    container.addEventListener('click', block, { capture: true, once: true });
-    setTimeout(() => container.removeEventListener('click', block, { capture: true }), 350);
-    card.style.transition = 'transform .18s ease-out';
-    card.style.transform = armed ? `translateX(-${wrapper.offsetWidth}px)` : '';
-    // When the card has finished moving (or straight away if it had nowhere to go).
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      card.style.transition = '';
-      wrapper.classList.remove('swiping', 'armed');
-      if (armed) onSwipe(wrapper);
-    };
-    card.addEventListener('transitionend', finish, { once: true });
-    setTimeout(finish, 300);
-  };
-  container.addEventListener('pointerup', end);
-  container.addEventListener('pointercancel', (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    drag.armed = false;
-    end(event);
-  });
-}
-
-/** How far to swipe: a third of the card, between 80 and 140 px. */
-const threshold = (width) => Math.min(140, Math.max(80, width / 3));
+export const enableSwipe = (container, onSwipe) => new Swipe(container, onSwipe);

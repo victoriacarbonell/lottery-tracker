@@ -1,9 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ME, migrateState } from '../js/model.js';
+import { ME } from '../js/model.js';
+import { migrateState } from '../js/migrate.js';
 import {
-  nextDrawDate, drawAfter, betProblem, betCount, suggestedPrice, cleanBets, emptyBet, betText, ticketLabel,
-  isChristmasSeason, nextDraw, relativeDay, drawName, minimumProblem,
+  nextDrawDate,
+  drawAfter,
+  betProblem,
+  betCount,
+  suggestedPrice,
+  cleanBets,
+  emptyBet,
+  betText,
+  ticketLabel,
+  isChristmasSeason,
+  nextDraw,
+  relativeDay,
+  drawName,
+  minimumProblem,
 } from '../js/games.js';
 import { describeTicket } from '../js/describe.js';
 import { computeBalances, estimateNetPrize } from '../js/calculations.js';
@@ -17,7 +30,11 @@ test('the next draw falls on the days of each game', () => {
   assert.equal(nextDrawDate('primitiva', '', '2026-12-20'), '2026-12-21', 'Monday');
   assert.equal(nextDrawDate('gordo', '', '2026-12-20'), '2026-12-20', 'Sunday: today');
   assert.equal(nextDrawDate('bonoloto', '', '2026-12-20'), '2026-12-20', 'Bonoloto is drawn every day, Sundays too');
-  assert.equal(nextDrawDate('nacional', 'extraordinario', '2026-12-20'), '2026-12-26', 'special draws are on Saturdays');
+  assert.equal(
+    nextDrawDate('nacional', 'extraordinario', '2026-12-20'),
+    '2026-12-26',
+    'special draws are on Saturdays',
+  );
   assert.equal(nextDrawDate('nacional', 'jueves', '2026-12-20'), '2026-12-24');
   assert.equal(nextDrawDate('nacional', 'navidad', '2026-12-20'), '2026-12-22');
   assert.equal(nextDrawDate('nacional', 'navidad', '2026-12-23'), '2027-12-22', 'once over, next year');
@@ -76,7 +93,9 @@ test('tickets below the game minimum get a warning', () => {
 });
 
 test('stored bets are cleaned for their game', () => {
-  assert.deepEqual(cleanBets('primitiva', [{ main: [49, 3, '7', 3, 60, 1.5, 12, 30, 2] }]), [{ main: [2, 3, 7, 12, 30, 49], extra: [] }]);
+  assert.deepEqual(cleanBets('primitiva', [{ main: [49, 3, '7', 3, 60, 1.5, 12, 30, 2] }]), [
+    { main: [2, 3, 7, 12, 30, 49], extra: [] },
+  ]);
   assert.deepEqual(cleanBets('primitiva', 'nonsense'), [{ main: [], extra: [] }]);
   assert.deepEqual(cleanBets('nacional', [{ main: [1] }]), []);
   const [column] = cleanBets('quiniela', [{ signs: ['2x', '<b>', '1'], pleno: ['m', '7'] }]);
@@ -90,8 +109,26 @@ test('old tickets become Navidad or El Niño décimos of their season', () => {
   const dec2026 = new Date(2026, 11, 10).getTime();
   const { tickets } = migrateState({
     tickets: {
-      a: { name: 'Bar', number: '12345', draw: 'navidad', price: 20, paidBy: ME, shares: [{ personId: ME, parts: 1 }], partsUnit: 'decimo', createdAt: dec2026 },
-      b: { name: 'Niño', number: '54321', draw: 'nino', price: 20, paidBy: ME, shares: [{ personId: ME, parts: 1 }], partsUnit: 'decimo', createdAt: dec2026 },
+      a: {
+        name: 'Bar',
+        number: '12345',
+        draw: 'navidad',
+        price: 20,
+        paidBy: ME,
+        shares: [{ personId: ME, parts: 1 }],
+        partsUnit: 'decimo',
+        createdAt: dec2026,
+      },
+      b: {
+        name: 'Niño',
+        number: '54321',
+        draw: 'nino',
+        price: 20,
+        paidBy: ME,
+        shares: [{ personId: ME, parts: 1 }],
+        partsUnit: 'decimo',
+        createdAt: dec2026,
+      },
     },
   });
   assert.equal(tickets.a.game, 'nacional');
@@ -108,11 +145,30 @@ test('other games are one ticket, with parts of the ticket', () => {
   const { tickets } = migrateState({
     tickets: {
       e: {
-        game: 'euromillones', drawDate: '2026-12-22', number: '99999', draw: 'navidad', quantity: 3, price: 5, reintegro: 4,
-        bets: [{ main: [1, 2, 3, 4, 5], extra: [1, 2] }], paidBy: ME, partsUnit: 'decimo',
-        shares: [{ personId: ME, parts: 0.5 }, { personId: 'lucia', parts: 0.5 }],
+        game: 'euromillones',
+        drawDate: '2026-12-22',
+        number: '99999',
+        draw: 'navidad',
+        quantity: 3,
+        price: 5,
+        reintegro: 4,
+        bets: [{ main: [1, 2, 3, 4, 5], extra: [1, 2] }],
+        paidBy: ME,
+        partsUnit: 'decimo',
+        shares: [
+          { personId: ME, parts: 0.5 },
+          { personId: 'lucia', parts: 0.5 },
+        ],
       },
-      p: { game: 'primitiva', drawDate: '2026-12-21', reintegro: 7, price: 1, paidBy: ME, partsUnit: 'decimo', shares: [{ personId: ME, parts: 1 }] },
+      p: {
+        game: 'primitiva',
+        drawDate: '2026-12-21',
+        reintegro: 7,
+        price: 1,
+        paidBy: ME,
+        partsUnit: 'decimo',
+        shares: [{ personId: ME, parts: 1 }],
+      },
     },
   });
   const e = tickets.e;
@@ -133,8 +189,16 @@ test('other games are one ticket, with parts of the ticket', () => {
 
 test('a prize of another game is the whole ticket, shared by parts', () => {
   const t = {
-    game: 'primitiva', price: 1, quantity: 1, paidBy: ME, customPayment: false, prize: 100,
-    shares: [{ personId: ME, parts: 0.5 }, { personId: 'lucia', parts: 0.5 }],
+    game: 'primitiva',
+    price: 1,
+    quantity: 1,
+    paidBy: ME,
+    customPayment: false,
+    prize: 100,
+    shares: [
+      { personId: ME, parts: 0.5 },
+      { personId: 'lucia', parts: 0.5 },
+    ],
   };
   assert.equal(estimateNetPrize(t), 50);
 });
@@ -144,10 +208,18 @@ test('the Christmas look, the closest draw and days in words', () => {
   assert.equal(isChristmasSeason('2027-01-06'), true);
   assert.equal(isChristmasSeason('2027-01-07'), false);
   assert.equal(isChristmasSeason('2026-11-30'), false);
-  const tickets = [{ drawDate: '2026-12-15' }, { drawDate: '2026-12-25', id: 'b' }, { drawDate: '2026-12-22', id: 'c' }, { drawDate: '2026-12-22', id: 'd' }];
+  const tickets = [
+    { drawDate: '2026-12-15' },
+    { drawDate: '2026-12-25', id: 'b' },
+    { drawDate: '2026-12-22', id: 'c' },
+    { drawDate: '2026-12-22', id: 'd' },
+  ];
   const next = nextDraw(tickets, '2026-12-20');
   assert.equal(next.date, '2026-12-22');
-  assert.deepEqual(next.tickets.map((t) => t.id), ['c', 'd']);
+  assert.deepEqual(
+    next.tickets.map((t) => t.id),
+    ['c', 'd'],
+  );
   assert.equal(nextDraw(tickets, '2026-12-26'), null);
   assert.equal(relativeDay('2026-12-20', '2026-12-20'), 'hoy');
   assert.equal(relativeDay('2026-12-21', '2026-12-20'), 'mañana');
@@ -156,8 +228,19 @@ test('the Christmas look, the closest draw and days in words', () => {
 });
 
 test('a prize means the ticket was checked; old tickets with no prize are still to check', () => {
-  const base = { game: 'nacional', draw: 'navidad', drawDate: '2026-12-22', number: '12345', price: 20, paidBy: ME, shares: [{ personId: ME, parts: 1 }], createdAt: 1 };
-  const { tickets } = migrateState({ tickets: { a: { ...base, prize: 100 }, b: { ...base }, c: { ...base, prizeChecked: true } } });
+  const base = {
+    game: 'nacional',
+    draw: 'navidad',
+    drawDate: '2026-12-22',
+    number: '12345',
+    price: 20,
+    paidBy: ME,
+    shares: [{ personId: ME, parts: 1 }],
+    createdAt: 1,
+  };
+  const { tickets } = migrateState({
+    tickets: { a: { ...base, prize: 100 }, b: { ...base }, c: { ...base, prizeChecked: true } },
+  });
   assert.equal(tickets.a.prizeChecked, true);
   assert.equal(tickets.b.prizeChecked, false);
   assert.equal(tickets.c.prizeChecked, true, 'checked with no prize: it did not win');

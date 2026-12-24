@@ -1,20 +1,36 @@
 // The same data on several phones (through a pretend Supabase) and in several tabs.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState } from '../../js/model.js';
-import { launch, sample, fakeSupabase, addPerson, rename, people, account, signOut, savedState, closeDialogs, go } from './helpers.js';
-
-globalThis.addEventListener ??= () => {};
-const { deriveSecrets, deriveOldKey, encryptState, decryptState, usernameToEmail } = await import('../../js/cloud.js');
+import { migrateState } from '../../js/migrate.js';
+import { usernameToEmail } from '../../js/cloud.js';
+import { deriveSecrets, deriveOldKey, encryptState, decryptState } from '../../js/secrets.js';
+import {
+  launch,
+  sample,
+  fakeSupabase,
+  addPerson,
+  rename,
+  people,
+  account,
+  signOut,
+  savedState,
+  closeDialogs,
+  go,
+} from './helpers.js';
 
 let app;
-before(async () => { app = await launch(); });
+before(async () => {
+  app = await launch();
+});
 after(() => app.close());
 
-const uploaded = (page) => page.waitForFunction(() => document.querySelector('#cloudBody').textContent.includes('Última copia'));
+const uploaded = (page) =>
+  page.waitForFunction(() => document.querySelector('#cloudBody').textContent.includes('Última copia'));
 /** Waits for the upload a few seconds after a change. */
-const nextUpload = (supabase, page, was = [...supabase.rows.values()][0].updated_at) => page.waitForTimeout(4300)
-  .then(async () => { while ([...supabase.rows.values()][0].updated_at === was) await page.waitForTimeout(100); });
+const nextUpload = (supabase, page, was = [...supabase.rows.values()][0].updated_at) =>
+  page.waitForTimeout(4300).then(async () => {
+    while ([...supabase.rows.values()][0].updated_at === was) await page.waitForTimeout(100);
+  });
 /** Reopens the app, as people do. */
 async function reopen(page) {
   await page.reload();
@@ -127,13 +143,29 @@ describe('sync', { concurrency: 4 }, () => {
     await account(one, 'signUp', user, password);
     // As it was left by the previous version of the app.
     supabase.users.set(email, password);
-    supabase.rows.set(email, { user_id: email, data: await encryptState(migrateState(sample()), await deriveOldKey(user, password)), updated_at: 'antes' });
-    await one.evaluate(async ([name, word]) => {
-      const { loadMeta, saveMeta } = await import('/js/storage.js');
-      const { deriveOldKey: oldKey } = await import('/js/cloud.js');
-      const meta = await loadMeta();
-      await saveMeta({ ...meta, cloud: { ...meta.cloud, scheme: undefined, since: undefined, version: 'antes', key: await oldKey(name, word) } });
-    }, [user, password]);
+    supabase.rows.set(email, {
+      user_id: email,
+      data: await encryptState(migrateState(sample()), await deriveOldKey(user, password)),
+      updated_at: 'antes',
+    });
+    await one.evaluate(
+      async ([name, word]) => {
+        const { loadMeta, saveMeta } = await import('/js/storage.js');
+        const { deriveOldKey: oldKey } = await import('/js/secrets.js');
+        const meta = await loadMeta();
+        await saveMeta({
+          ...meta,
+          cloud: {
+            ...meta.cloud,
+            scheme: undefined,
+            since: undefined,
+            version: 'antes',
+            key: await oldKey(name, word),
+          },
+        });
+      },
+      [user, password],
+    );
     await reopen(one);
     const two = await app.openTab(one.context());
 
@@ -145,7 +177,12 @@ describe('sync', { concurrency: 4 }, () => {
     const { key, login } = await deriveSecrets(user, password);
     assert.equal(supabase.users.get(email), login);
     const copy = await decryptState(supabase.rows.get(email).data, key);
-    assert.deepEqual(Object.values(copy.people).map((p) => p.name).sort(), ['Ana', 'Luis']);
+    assert.deepEqual(
+      Object.values(copy.people)
+        .map((p) => p.name)
+        .sort(),
+      ['Ana', 'Luis'],
+    );
   });
 
   test('a phone still on the old encryption asks to sign in again and overwrites nothing', async () => {
@@ -155,7 +192,11 @@ describe('sync', { concurrency: 4 }, () => {
     await uploaded(a);
     const email = usernameToEmail('lucia');
     // Another phone encrypts the copy with a key this one does not have.
-    const foreign = { user_id: email, data: await encryptState(migrateState(sample()), await deriveOldKey('lucia', 'x')), updated_at: 'otra' };
+    const foreign = {
+      user_id: email,
+      data: await encryptState(migrateState(sample()), await deriveOldKey('lucia', 'x')),
+      updated_at: 'otra',
+    };
     supabase.rows.set(email, foreign);
     await addPerson(a, 'Luis');
     await a.waitForFunction(() => document.querySelector('#cloudBody').textContent.includes('En pausa'));
@@ -173,7 +214,12 @@ describe('sync', { concurrency: 4 }, () => {
     const all = ['A la vez 1', 'A la vez 2', 'Ana', 'Pestaña 1'];
     assert.deepEqual(await people(one), all);
     assert.deepEqual(await people(two), all);
-    assert.deepEqual(Object.values((await savedState(one)).people).map((p) => p.name).sort(), all);
+    assert.deepEqual(
+      Object.values((await savedState(one)).people)
+        .map((p) => p.name)
+        .sort(),
+      all,
+    );
   });
 
   test('restoring an old backup keeps later changes and brings back what was deleted', async () => {
@@ -185,7 +231,11 @@ describe('sync', { concurrency: 4 }, () => {
     await page.click('#eDel');
     await page.click('#askYes');
     const backup = JSON.stringify({ app: 'loteria-navidad', version: 2, ...sample() });
-    await page.setInputFiles('#bkIn', { name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await page.setInputFiles('#bkIn', {
+      name: 'copia.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(backup),
+    });
     await page.waitForSelector('#dAsk[open]');
     await page.click('#askYes');
     await page.waitForSelector('[data-view=euro]');

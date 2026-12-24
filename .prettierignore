@@ -1,0 +1,5 @@
+# Laid out by hand: moving spaces in the page could change how it looks, and the styles
+# and texts read better as they are.
+*.html
+*.css
+*.md

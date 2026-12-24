@@ -5,18 +5,19 @@
 import { $, plural } from './utils.js';
 import { state, meta, setMeta, redraw, showState, saveNow, mergeRaw } from './store.js';
 import { loadMeta } from './storage.js';
-import { CLOUD } from './config.js';
-import { cloudConfigured, SCHEME, deriveSecrets, deriveOldKey, signUp, signIn, createAccount, createUploader } from './cloud.js';
+import { cloudConfigured, signUp, signIn, Account } from './cloud.js';
+import { SCHEME, deriveSecrets, deriveOldKey } from './secrets.js';
+import { Uploader } from './uploader.js';
 import { askAccount } from './account-dialog.js';
 import { toast, confirmDialog } from './dialogs.js';
-import * as views from './views.js';
+import { cloudView } from './account-views.js';
 
 // meta.cloud = { username, since, scheme, session, key, version, lastSync, pending, signedOut } while it is on.
 // `since` is when the person signed in. The key is a CryptoKey kept in IndexedDB, so the password is never stored.
 export let cloudFailing = false;
 let account = null;
 
-export const cloud = createUploader({
+export const cloud = new Uploader({
   getState: () => state,
   onUploaded: ({ pending }) => {
     cloudFailing = false;
@@ -35,14 +36,17 @@ export const cloud = createUploader({
   },
 });
 
-export const cloudOn = () => Boolean(cloudConfigured() && meta.cloud?.username && !meta.cloud.signedOut && meta.cloud.key instanceof CryptoKey);
+export function cloudOn() {
+  const { username, signedOut, key } = meta.cloud ?? {};
+  return Boolean(cloudConfigured() && username && !signedOut && key instanceof CryptoKey);
+}
 
 /** Changes some of what is kept about the user, if there is one. */
 const setCloud = (changes) => (meta.cloud ? setMeta({ cloud: { ...meta.cloud, ...changes } }) : undefined);
 
 /** Starts copying for the stored account (after opening the app, signing up or signing in). */
 export function connectAccount() {
-  account = createAccount(meta.cloud.session, {
+  account = new Account(meta.cloud.session, {
     onSession: (session) => setCloud({ session }),
     latestSession: async () => (await loadMeta()).cloud?.session,
     getVersion: () => meta.cloud?.version,
@@ -75,21 +79,41 @@ function disconnect() {
   cloudFailing = false;
 }
 
-export const openAccountDialog = (mode, username = '') => askAccount({
-  mode,
-  username,
-  sameUser: Boolean(meta.cloud?.username),
-  onSubmit: (chosen, ...user) => (chosen === 'signUp' ? startSignUp(...user) : startSignIn(...user)),
-});
+export const openAccountDialog = (mode, username = '') =>
+  askAccount({
+    mode,
+    username,
+    sameUser: Boolean(meta.cloud?.username),
+    onSubmit: (chosen, ...user) => (chosen === 'signUp' ? startSignUp(...user) : startSignIn(...user)),
+  });
 
 async function startSignUp(username, password, nextCaptcha) {
   const { key, login } = await deriveSecrets(username, password);
-  const session = await signUp(username, login, CLOUD, await nextCaptcha());
+  const session = await signUp(username, login, { captchaToken: await nextCaptcha() });
   await setMeta({ cloud: { username, since: Date.now(), scheme: SCHEME, session, key, lastSync: 0, pending: true } });
   connectAccount();
   await cloud.now();
   redraw();
   toast(cloudFailing ? 'Activada: la copia se subirá cuando haya conexión' : 'Copia automática activada ✔');
+}
+
+/** The session, and the scheme its password follows. */
+async function openSession(username, login, password, nextCaptcha) {
+  try {
+    return { session: await signIn(username, login, { captchaToken: await nextCaptcha() }), scheme: SCHEME };
+  } catch (error) {
+    if (error.reason !== 'wrong') throw error;
+    return { session: await signIn(username, password, { captchaToken: await nextCaptcha() }), scheme: SCHEME - 1 };
+  }
+}
+
+async function findCopy(visit, key, getOldKey) {
+  try {
+    return await visit.download(key);
+  } catch (error) {
+    if (error.reason !== 'key') throw error;
+    return visit.download(await getOldKey());
+  }
 }
 
 /**
@@ -101,21 +125,10 @@ async function startSignUp(username, password, nextCaptcha) {
  */
 async function startSignIn(username, password, nextCaptcha) {
   const { key, login } = await deriveSecrets(username, password);
-  let old = false;
-  let session;
-  try {
-    session = await signIn(username, login, CLOUD, await nextCaptcha());
-  } catch (error) {
-    if (error.reason !== 'wrong') throw error;
-    session = await signIn(username, password, CLOUD, await nextCaptcha());
-    old = true;
-  }
-  const visit = createAccount(session);
-  const found = await visit.download(key).catch(async (error) => {
-    if (error.reason !== 'key') throw error;
-    return visit.download(await deriveOldKey(username, password));
-  });
-  await setMeta({ cloud: { username, since: Date.now(), scheme: old ? SCHEME - 1 : SCHEME, session, key, lastSync: meta.cloud?.lastSync ?? 0, pending: true } });
+  const { session, scheme } = await openSession(username, login, password, nextCaptcha);
+  const found = await findCopy(new Account(session), key, () => deriveOldKey(username, password));
+  const lastSync = meta.cloud?.lastSync ?? 0;
+  await setMeta({ cloud: { username, since: Date.now(), scheme, session, key, lastSync, pending: true } });
   connectAccount();
   if (found) {
     showState(mergeRaw(state, found.data));
@@ -123,13 +136,20 @@ async function startSignIn(username, password, nextCaptcha) {
     await setCloud({ version: found.version });
   }
   await cloud.now(); // from here on the copy is under the new key
-  if (old && !cloudFailing && cloudOn()) {
+  if (scheme !== SCHEME && !cloudFailing && cloudOn()) {
     // If it cannot be done now, Mi cuenta offers it again.
-    await account.changePassword(login, password).then(() => setCloud({ scheme: SCHEME }), () => {});
+    await account.changePassword(login, password).then(
+      () => setCloud({ scheme: SCHEME }),
+      () => {},
+    );
   }
   redraw();
   const tickets = Object.keys(state.tickets).length;
-  toast(found ? `Todo junto y al día: ${tickets} ${plural(tickets, 'boleto')} ✔` : 'Has entrado. Tus datos se guardarán solos ✔');
+  toast(
+    found
+      ? `Todo junto y al día: ${tickets} ${plural(tickets, 'boleto')} ✔`
+      : 'Has entrado. Tus datos se guardarán solos ✔',
+  );
 }
 
 export async function signOutHere() {
@@ -155,7 +175,9 @@ export async function deleteAccount() {
   try {
     await account.deleteAll();
   } catch (e) {
-    return toast(e.reason === 'offline' ? 'No hay conexión: prueba más tarde' : 'No se ha podido borrar: prueba más tarde');
+    return toast(
+      e.reason === 'offline' ? 'No hay conexión: prueba más tarde' : 'No se ha podido borrar: prueba más tarde',
+    );
   }
   disconnect();
   setMeta({ cloud: null });
@@ -165,7 +187,7 @@ export async function deleteAccount() {
 
 export function renderCloud() {
   $('#cloudCard').hidden = !cloudConfigured();
-  if (cloudConfigured()) $('#cloudBody').innerHTML = views.cloudView(meta.cloud, { on: cloudOn(), failing: cloudFailing });
+  if (cloudConfigured()) $('#cloudBody').innerHTML = cloudView(meta.cloud, { on: cloudOn(), failing: cloudFailing });
 }
 
 function needsInvite() {

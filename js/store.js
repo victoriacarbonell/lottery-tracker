@@ -3,7 +3,8 @@
  * bookkeeping: last backup, user, what has been seen). Everyone reads them from here, always
  * up to date; they only change through the functions below, which save and redraw.
  */
-import { emptyState, migrateState } from './model.js';
+import { emptyState } from './model.js';
+import { migrateState } from './migrate.js';
 import { snapshot, stampChanges, mergeStates } from './merge.js';
 import { initStorage, loadRawState, loadMeta, saveMeta, saveState, onOtherTabSaved } from './storage.js';
 import { toast } from './dialogs.js';
@@ -20,7 +21,9 @@ let hooks = { render: () => {}, onChange: () => {}, onMeta: () => {} };
  * @param {() => void} given.onChange  The person changed something (it has to be uploaded).
  * @param {(before: object) => void} given.onMeta  Another tab changed meta.
  */
-export const connect = (given) => { hooks = { ...hooks, ...given }; };
+export const connect = (given) => {
+  hooks = { ...hooks, ...given };
+};
 export const redraw = () => hooks.render();
 
 /** Reads what is saved. Throws if it cannot be read. Resolves to whether there was anything. */
@@ -46,7 +49,10 @@ export async function saveNow() {
 let saveTimer;
 export function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => saveNow().catch(() => toast('¡No se ha podido guardar! Puede que el móvil esté sin espacio')), 150);
+  saveTimer = setTimeout(
+    () => saveNow().catch(() => toast('¡No se ha podido guardar! Puede que el móvil esté sin espacio')),
+    150,
+  );
 }
 
 /**
@@ -82,13 +88,15 @@ export function setMeta(changes) {
 let otherTabs = Promise.resolve();
 export function followOtherTabs() {
   onOtherTabSaved((what) => {
-    otherTabs = otherTabs.then(async () => {
-      if (what === 'state') showState(mergeRaw(state, await loadRawState()));
-      else {
-        const before = meta;
-        meta = await loadMeta();
-        hooks.onMeta(before);
-      }
-    }).catch(() => {});
+    otherTabs = otherTabs
+      .then(async () => {
+        if (what === 'state') showState(mergeRaw(state, await loadRawState()));
+        else {
+          const before = meta;
+          meta = await loadMeta();
+          hooks.onMeta(before);
+        }
+      })
+      .catch(() => {});
   });
 }

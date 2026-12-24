@@ -7,7 +7,12 @@
  */
 
 /** Text as iCalendar wants it: backslash, semicolon, comma and line breaks escaped. */
-const icsText = (value) => String(value ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsText = (value) =>
+  String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
 
 /** Splits a line longer than 75 bytes into continuation lines, without cutting a character in two. */
 function fold(line) {
@@ -31,7 +36,11 @@ const nextDay = (date) => {
   const next = new Date(Date.UTC(y, m - 1, d + 1));
   return `${next.getUTCFullYear()}${String(next.getUTCMonth() + 1).padStart(2, '0')}${String(next.getUTCDate()).padStart(2, '0')}`;
 };
-const utcStamp = (time) => new Date(time).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const utcStamp = (time) =>
+  new Date(time)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
 
 /**
  * @param {{ id: string, date: string, title: string, details: string[], url?: string, now?: number }} event
@@ -67,6 +76,11 @@ export function drawEvent({ id, date, title, details = [], url = '', now = Date.
 
 /** A file name without characters phones dislike: "sorteo-navidad-2026-12-22.ics". */
 export function eventFileName(title, date) {
-  const slug = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
   return `sorteo-${slug || 'loteria'}-${date}.ics`;
 }

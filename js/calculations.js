@@ -50,7 +50,11 @@ export const splitEvenly = (total, count) => (count > 0 ? splitByWeights(total, 
 export const totalParts = (ticket) => sum(ticket.shares.map((s) => s.parts || 0));
 
 /** What each participant's part is worth, in the same order as ticket.shares. */
-const partValues = (ticket) => splitByWeights(ticketTotal(ticket), ticket.shares.map((s) => s.parts || 0));
+const partValues = (ticket) =>
+  splitByWeights(
+    ticketTotal(ticket),
+    ticket.shares.map((s) => s.parts || 0),
+  );
 
 /**
  * Euros each person puts into a ticket, by person id. Without custom payments everyone
@@ -79,7 +83,8 @@ export function participants(ticket) {
   const paid = payments(ticket);
   const parts = totalParts(ticket);
   const rows = ticket.shares.map((s, i) => ({ share: s, personId: s.personId, parts: s.parts || 0, value: values[i] }));
-  if (!ticket.shares.some((s) => s.personId === ticket.paidBy)) rows.push({ share: null, personId: ticket.paidBy, parts: 0, value: 0 });
+  if (!ticket.shares.some((s) => s.personId === ticket.paidBy))
+    rows.push({ share: null, personId: ticket.paidBy, parts: 0, value: 0 });
   return rows.map((row) => {
     const puts = paid[row.personId] ?? 0;
     return {
@@ -136,7 +141,8 @@ export function computeBalances(tickets) {
   const balances = {};
   for (const ticket of tickets) {
     for (const debt of pendingDebts(ticket)) {
-      const entry = (balances[debt.personId] ??= { owedToMe: 0, iOwe: 0, items: [] });
+      balances[debt.personId] ??= { owedToMe: 0, iOwe: 0, items: [] };
+      const entry = balances[debt.personId];
       entry[debt.direction] = roundCents(entry[debt.direction] + debt.amount);
       entry.items.push({ ticket, direction: debt.direction, amount: debt.amount });
     }
@@ -146,6 +152,9 @@ export function computeBalances(tickets) {
 
 /** Positive: the person owes the owner. Negative: the owner owes them. */
 export const netBalance = (entry) => roundCents(entry.owedToMe - entry.iOwe);
+
+/** How many bets of the ticket won. A décimo is a single one. */
+const winningBets = ({ game, prizeBets }) => (game && game !== 'nacional' ? Math.max(1, prizeBets ?? 1) : 1);
 
 /**
  * Prize the owner would actually receive from one ticket, after tax.
@@ -160,10 +169,9 @@ export function estimateNetPrize(ticket) {
   // the prize. In other games the prize is for the whole ticket: with several winning bets
   // it is taken as split evenly between them, which is exact unless their prizes differ.
   const quantity = ticket.quantity ?? 1;
-  const winningBets = ticket.game && ticket.game !== 'nacional' ? Math.max(1, ticket.prizeBets ?? 1) : 1;
   const fraction = mine / parts;
   const gross = ticket.prize * quantity * fraction;
-  const taxFree = TAX_FREE_AMOUNT * quantity * winningBets * fraction;
+  const taxFree = TAX_FREE_AMOUNT * quantity * winningBets(ticket) * fraction;
   const net = gross > taxFree ? gross - (gross - taxFree) * PRIZE_TAX_RATE : gross;
   return roundCents(net);
 }
@@ -213,8 +221,7 @@ export function settleWith(ticket, personId) {
   let changed = false;
   const shares = ticket.shares.map((s) => {
     const involvesBoth =
-      (ticket.paidBy === ME && s.personId === personId) ||
-      (ticket.paidBy === personId && s.personId === ME);
+      (ticket.paidBy === ME && s.personId === personId) || (ticket.paidBy === personId && s.personId === ME);
     if (involvesBoth && !s.paid) {
       changed = true;
       return { ...s, paid: true };

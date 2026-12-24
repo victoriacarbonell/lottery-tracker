@@ -6,108 +6,127 @@ import { NACIONAL_DRAWS, ticketTitle, drawName, betCount, drawAfter, formatDrawD
 import { state, commit } from './store.js';
 import { toast } from './dialogs.js';
 import { drawEvent, eventFileName } from './calendar.js';
-import * as views from './views.js';
+import { personName } from './views.js';
+import { ticketDetail } from './ticket-views.js';
 
-/** @param {{ openForm: (id: string|null, preset?: object) => void }} deps  Opens the ticket form. */
-export function createTicketDetail({ openForm }) {
-  /**
-   * Opens the form for a new ticket that starts as a copy of another. For Navidad and El Niño
-   * it is another décimo of the same draw (one per child, say), so the number is left blank.
-   * Anything else is usually the same play again, so it keeps the numbers and moves to the
-   * following draw.
-   */
-  function copyTicket(id) {
-    const { number, prize, shares, createdAt, ...rest } = state.tickets[id];
-    const sameDraw = rest.game === 'nacional' && NACIONAL_DRAWS[rest.draw]?.month;
-    const base = { ...rest, prize: 0, prizeBets: 1, prizeChecked: false, shares: shares.map((s) => ({ ...s, paid: false })) };
-    if (sameDraw) {
-      return openForm(null, {
-        ticket: { ...base, number: '' },
-        title: 'Copia del décimo',
-        hint: 'Es una copia: cambia lo que sea distinto (el número, quién lo juega…) y guárdala.',
-      });
-    }
-    // The draw after the copied one, or the next one from today if that was long ago.
-    const after = drawAfter(rest.game, rest.draw, rest.drawDate);
-    const drawDate = after >= dateStamp() ? after : drawAfter(rest.game, rest.draw, dateStamp(Date.now() - 86_400_000));
-    openForm(null, {
-      ticket: { ...base, number, drawDate },
-      title: 'Copia para otro sorteo',
-      hint: `Es una copia con los mismos números y la misma gente para el ${formatDrawDate(drawDate)}. Cambia lo que sea distinto y guárdala.`,
+/**
+ * What the form starts with to copy a ticket. For Navidad and El Niño it is another décimo of
+ * the same draw (one per child, say), so the number is left blank. Anything else is usually
+ * the same play again, so it keeps the numbers and moves to the following draw.
+ */
+function copyOf({ prize, createdAt, updatedAt, shares, ...ticket }) {
+  const copy = {
+    ...ticket,
+    prize: 0,
+    prizeBets: 1,
+    prizeChecked: false,
+    shares: shares.map((s) => ({ ...s, paid: false })),
+  };
+  if (NACIONAL_DRAWS[ticket.draw]?.month) {
+    return {
+      ticket: { ...copy, number: '' },
+      title: 'Copia del décimo',
+      hint: 'Es una copia: cambia lo que sea distinto (el número, quién lo juega…) y guárdala.',
+    };
+  }
+  const drawDate = followingDraw(ticket);
+  return {
+    ticket: { ...copy, drawDate },
+    title: 'Copia para otro sorteo',
+    hint: `Es una copia con los mismos números y la misma gente para el ${formatDrawDate(drawDate)}. Cambia lo que sea distinto y guárdala.`,
+  };
+}
+
+/** The draw after the ticket's, or the next one from today if that was long ago. */
+function followingDraw({ game, draw, drawDate }) {
+  const after = drawAfter(game, draw, drawDate);
+  return after >= dateStamp() ? after : drawAfter(game, draw, dateStamp(Date.now() - 86_400_000));
+}
+
+export class TicketDetail {
+  #openForm;
+  #id = null;
+
+  /** @param {{ openForm: (id: string|null, preset?: object) => void }} deps  Opens the ticket form. */
+  constructor({ openForm }) {
+    this.#openForm = openForm;
+    $('#vBody').addEventListener('click', (event) => this.#pressed(event.target.closest('button')));
+    $('#vBody').addEventListener('input', ({ target }) => {
+      if (target.id === 'vPrizeBets') target.value = target.value.replace(/\D/g, '').slice(0, 3);
     });
   }
 
-  let openTicketId = null;
-  function open(id) {
+  open(id) {
     if (!state.tickets[id]) return;
-    openTicketId = id;
-    renderTicketDetail(id);
+    this.#id = id;
+    this.#render();
     $('#dView').showModal();
   }
 
-  /** Fills the detail dialog; also after answering whether it won, so it shows the result. */
-  function renderTicketDetail(id, askPrize = false) {
-    $('#vTitle').textContent = ticketTitle(state.tickets[id]);
-    $('#vBody').innerHTML = views.ticketDetail(state, id, { askPrize });
-    $('#vEdit').onclick = () => {
-      $('#dView').close();
-      openForm(id);
-    };
-    $('#vCopy').onclick = () => {
-      $('#dView').close();
-      copyTicket(id);
-    };
-    if ($('#vCal')) $('#vCal').onclick = () => addToCalendar(id);
-    if ($('#vPrizeChange')) {
-      $('#vPrizeChange').onclick = () => {
-        renderTicketDetail(id, true);
-        $('#vPrize').value = state.tickets[id].prize || '';
-        $('#vPrize').focus();
-      };
-    }
-    if ($('#vPrizeSave')) wirePrizeBox(id);
+  /** The ticket on screen may have been deleted on another phone or tab. */
+  closeIfGone() {
+    if ($('#dView').open && !this.#ticket) $('#dView').close();
   }
 
-  /** The "¿Ha tocado?" box of a drawn ticket: Navidad's prize buttons add up into the amount. */
-  function wirePrizeBox(id) {
-    const picks = $$('#vBody [data-pick]');
-    const update = () => {
-      const chosen = picks.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.pick);
-      $('#vPrize').value = chosen.length ? PRIZES.filter((p) => chosen.includes(p.id)).reduce((sum, p) => sum + p.amount, 0) : '';
-    };
-    for (const button of picks) {
-      button.onclick = () => {
-        button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
-        const prize = PRIZES.find((p) => p.id === button.dataset.pick);
-        $('#vPrizeWhy').innerHTML = `<b>${escapeHtml(prize.label)}</b> (${formatEuro(prize.amount)} el décimo): ${escapeHtml(prize.text)}`;
-        update();
-      };
-    }
-    if ($('#vPrizeBets')) {
-      $('#vPrizeBets').oninput = (event) => (event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3));
-    }
-    const answer = (prize) => {
-      const ticket = state.tickets[id];
-      const bets = Math.max(1, Math.round(Number($('#vPrizeBets')?.value) || 1));
-      commit((s) => (s.tickets[id] = { ...ticket, prize, prizeChecked: true, prizeBets: prize ? Math.min(bets, betCount(ticket.game, ticket.bets)) : 1 }));
-      renderTicketDetail(id);
-      toast(prize ? '¡Enhorabuena! 🎉' : 'Apuntado: sin premio', undefined, prize ? 'prize' : 'tap');
-    };
-    $('#vPrizeSave').onclick = () => {
-      const prize = roundCents($('#vPrize').value);
-      if (!(prize > 0)) return toast('Pon cuánto ha tocado, o pulsa «No ha tocado»');
-      answer(prize);
-    };
-    $('#vPrizeNone').onclick = () => answer(0);
+  get #ticket() {
+    return state.tickets[this.#id];
   }
 
-  return {
-    open,
-    /** The ticket on screen may have been deleted on another phone or tab. */
-    closeIfGone() {
-      if ($('#dView').open && !state.tickets[openTicketId]) $('#dView').close();
+  #render(askPrize = false) {
+    $('#vTitle').textContent = ticketTitle(this.#ticket);
+    $('#vBody').innerHTML = ticketDetail(state, this.#id, { askPrize });
+  }
+
+  /** What each button of the detail does. The photos open from app.js, like in the rest of the app. */
+  #actions = {
+    vEdit: () => this.#leaveFor(this.#id),
+    vCopy: () => this.#leaveFor(null, copyOf(this.#ticket)),
+    vCal: () => addToCalendar(this.#id),
+    vPrizeChange: () => {
+      this.#render(true);
+      $('#vPrize').value = this.#ticket.prize || '';
+      $('#vPrize').focus();
     },
+    vPrizeSave: () => this.#savePrize(),
+    vPrizeNone: () => this.#answer(0),
   };
+
+  #pressed(button) {
+    if (button?.dataset.pick) this.#pickPrize(button);
+    else this.#actions[button?.id]?.();
+  }
+
+  #leaveFor(id, preset) {
+    $('#dView').close();
+    this.#openForm(id, preset);
+  }
+
+  /** Navidad's prize buttons add up into the amount, and each one explains itself. */
+  #pickPrize(button) {
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+    const { label, amount, text } = PRIZES.find((p) => p.id === button.dataset.pick);
+    $('#vPrizeWhy').innerHTML = `<b>${escapeHtml(label)}</b> (${formatEuro(amount)} el décimo): ${escapeHtml(text)}`;
+    const chosen = $$('#vBody [data-pick][aria-pressed=true]').map((b) => b.dataset.pick);
+    $('#vPrize').value = PRIZES.filter((p) => chosen.includes(p.id)).reduce((sum, p) => sum + p.amount, 0) || '';
+  }
+
+  #savePrize() {
+    const prize = roundCents($('#vPrize').value);
+    if (prize > 0) this.#answer(prize);
+    else toast('Pon cuánto ha tocado, o pulsa «No ha tocado»');
+  }
+
+  /** @param {number} prize  0: it did not win. */
+  #answer(prize) {
+    const ticket = this.#ticket;
+    const typed = Math.max(1, Math.round(Number($('#vPrizeBets')?.value) || 1));
+    const prizeBets = prize ? Math.min(typed, betCount(ticket.game, ticket.bets)) : 1;
+    commit((s) => {
+      s.tickets[this.#id] = { ...ticket, prize, prizeChecked: true, prizeBets };
+    });
+    this.#render();
+    toast(prize ? '¡Enhorabuena! 🎉' : 'Apuntado: sin premio', undefined, prize ? 'prize' : 'tap');
+  }
 }
 
 /**
@@ -117,7 +136,7 @@ export function createTicketDetail({ openForm }) {
 function addToCalendar(id) {
   const ticket = state.tickets[id];
   const title = `🍀 ${ticketTitle(ticket)}`;
-  const people = ticket.shares.map((s) => views.personName(state, s.personId));
+  const people = ticket.shares.map((s) => personName(state, s.personId));
   const details = [
     ticket.number ? `Número: ${ticket.number}` : '',
     ticket.name ? drawName(ticket) : '',
@@ -126,10 +145,14 @@ function addToCalendar(id) {
   ].filter(Boolean);
   const ics = drawEvent({ id, date: ticket.drawDate, title, details, url: location.origin });
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const apple =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (apple) location.assign(url);
   else {
-    const link = Object.assign(document.createElement('a'), { href: url, download: eventFileName(ticketTitle(ticket), ticket.drawDate) });
+    const link = Object.assign(document.createElement('a'), {
+      href: url,
+      download: eventFileName(ticketTitle(ticket), ticket.drawDate),
+    });
     document.body.append(link);
     link.click();
     link.remove();
