@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://my-lottery-tracker.vercel.app"><img src="https://img.shields.io/badge/live%20demo-Vercel-000000" alt="Live demo on Vercel"></a>
+  <a href="https://github.com/victoriacarbonell/lottery-tracker/actions/workflows/ci.yml"><img src="https://github.com/victoriacarbonell/lottery-tracker/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <img src="https://img.shields.io/badge/PWA-offline-1f4e9c" alt="Installable PWA that works offline">
   <img src="https://img.shields.io/badge/dependencies-0-e8b21c" alt="No dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Strict-F472B6" alt="License: PolyForm Strict 1.0.0"></a>
@@ -17,6 +18,8 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 > The interface is in Spanish because the lottery is a Spanish tradition. The code, comments and docs are in English.
 
+**Contents:** [Features](#features) · [Where your data is stored](#where-your-data-is-stored) · [Architecture](#architecture) · [Security](#security) · [Quality](#quality) · [Decisions](#decisions) · [Running it](#running-it) · [Deployment](#deployment) · [License](#license-and-disclaimer)
+
 | Tickets | Choosing the game | Choosing who plays | Numbers | Parts and groups | Summary in words |
 |---|---|---|---|---|---|
 | ![Ticket list with the next draw and upcoming draws](docs/screenshots/tickets.png) | ![Assistant asking which game it is](docs/screenshots/assistant.png) | ![Picking people, with the Familia group ticked](docs/screenshots/assistant-people.png) | ![Euromillones ticket with two bets](docs/screenshots/ticket-bets.png) | ![Ticket form with parts and group buttons](docs/screenshots/ticket-form.png) | ![Plain-words summary before saving](docs/screenshots/ticket-summary.png) |
@@ -29,36 +32,37 @@ In Spain it is common to share a *décimo* (a tenth of a lottery ticket) or a we
 
 ## Features
 
-- **All the usual games**: *décimos* of the Lotería Nacional (Christmas, *El Niño*, Thursdays, Saturdays and special or extraordinary draws), Euromillones, La Primitiva, Bonoloto, El Gordo de la Primitiva, EuroDreams and La Quiniela. Each ticket has its draw date, which the app suggests from the game's draw days, and the usual price, worked out from the number of bets (doubles and triples included in La Quiniela, also in the *pleno al 15*). Both can be changed by hand, and tickets below a game's minimum (1 € in Bonoloto, two bets in La Quiniela) get a warning.
-- **Tickets**: the number or the bets (numbers, stars, *número clave*, *reintegro*, or 1 X 2 and the *pleno al 15*), a friendly name ("the one from the hairdresser"), where it was bought, price, notes and photos. The numbers are optional: an automatic bet or a photo is enough.
-- **Upcoming and past draws**: the list shows the draws still to come first, then the ones already drawn, and can be filtered by game.
-- **New-ticket assistant**: the + button first asks which game it is and what the ticket is for (just for me, a gift, or shared with everyone paying their part) and fills in parts and payments, so the usual cases need no fractions. Anything else goes to the full form.
-- **Shared tickets**: pick who takes part and what fraction of a décimo each one has (½, ⅓, ¼, one whole…). Ticking someone splits it evenly, and the app warns if the parts don't add up to the décimos bought. Each part is shown as a percentage and in euros, split to the cent.
-- **Several décimos with the same number** in one entry, for example one bought for each member of the family. Prizes and the tax-free allowance are worked out per décimo.
-- **Plain-words summary** before saving: "you play it with 25 more people, each one owes you 0,77 €, the prize is split evenly", to check it is what you meant.
-- **Taking part is separate from paying**: by default each person pays for their own part, *Es un regalo* makes it a gift in one tap, and *Otro reparto* lets each one put in any amount (say, my father pays for my mother's part as well). The prize is always shared by parts, debts follow what each person puts in, and gifts are worked out from the difference 🎁.
-- **Many people at once and groups**: paste a list of names (one per line, say from a WhatsApp group) to add them all, and save groups such as "Family" to tick everyone in one tap.
-- **Copy a ticket**: start a new ticket from an existing one. For Christmas it is another décimo of the same draw (handy for one for each child); for weekly games it keeps the numbers and the people and moves to the following draw.
-- **People with a face**: add a photo to each person, or they get a coloured circle with 👤. Each new person gets a random colour that nobody else has yet, so they are easy to tell apart.
-- **Saldos (balances)**: who owes me and whom I owe, per person and per ticket. Debts in both directions cancel out. One tap marks a debt as settled, another opens the phone's share menu with a ready-to-send WhatsApp message.
-- **Calendar, search and undo**: any upcoming draw can be added to the phone's calendar with a reminder the evening before; the search finds tickets by number, name, person, place or day, ignoring accents; and anything deleted can be brought back with *Deshacer* for a few seconds.
-- **Filters that add up**: filter the list by game and by year (and search). The totals at the top count only what is shown, with a note saying what is filtered, and draws already over are faded out.
-- **Reminder to keep a copy in the cloud**: until someone has a user, the app asks them to create one every time they open it (or come back after an hour away); whoever signed out on that phone is asked to sign in again. *Ahora no* closes it.
-- **Swipe to settle**: swipe a person in Saldos to the left to settle up, or a ticket still to pay to mark it paid, with *Deshacer* in case of a mistake.
-- **Year chart**: in Saldos, under the summary, what you spent and won (approx., after tax) each year.
-- **A little vibration** on saving, deleting and prizes, on phones that allow it (Android; not iPhone). It can be turned off in Ayuda.
-- **Dark mode**: follows the phone's setting, or fixed to light or dark in Ayuda.
-- **Totals**: what I have spent, split between my own parts and the parts I paid for and gave away, plus what I paid up front and what is pending, and what I spent in each game.
-- **Prize estimate**: after the draw, the ticket itself asks whether it won, without going into edit mode. For Christmas, the official prizes are buttons that add up (a centena plus the reintegro, say), each with a plain explanation of what it means; for other draws, enter the prize (per décimo, or for the whole ticket in other games) and the app estimates my net share. Prizes above 40,000 € per décimo or winning bet are taxed at 20 %, and the allowance is split in proportion to each person's parts.
-- **Christmas countdown** from December to 6 January: a countdown to the Christmas draw and then to *El Niño*. The rest of the year the header shows my next draw instead. The app's colours and icon stay the same all year.
-- **Installable and offline**: it can be added to the home screen and opened without a connection.
-- **Bigger text**: four text sizes for people who see poorly (the whole app scales, as everything is sized in `rem`), and pinch-to-zoom stays on.
-- **Welcome tour, what's new and help**: seven short cards the first time the app opens; what's new behind a bell in the header, with a dot while there is something unread (it never pops up on its own; *Marcar todas como leídas* clears it, and someone new finds everything unread); plus a Help tab with a short guide and answers to common questions (gifts, parts, prizes, where the data lives).
-- **Moving to a new address**: data saved in the browser belongs to one address, so the old address (xmas-lottery-tracker.vercel.app) hands everything to the new one (my-lottery-tracker.vercel.app) browser to browser, with `postMessage` and no server. The new address accepts data only from the old one and from the window that opened it, asks first and adds it without deleting anything. People with a user just sign in there. After the move the old address is locked and explains how to change the home screen icon, and the new one reminds to do it until it is opened from its own icon. Nothing is deleted on the old address, so the move can be repeated if something went missing.
-- **Backups**: export everything (photos included) as one JSON file through the phone's share sheet, or copy it as text, and restore or paste it later. Restoring brings back what is missing and never replaces newer changes.
-- **Automatic copy in the cloud** (optional, off by default): with a username and a password (no email), every change is encrypted on the phone and uploaded a few seconds later, Signing in on any phone brings everything back, even after clearing the browser's data. The same user can be on several phones: each one merges what the others changed (the latest change to each thing wins, deletions included) when it is opened and before every upload. The welcome tour and a reminder offer to turn it on, and a "not a robot" check (Cloudflare Turnstile, usually invisible) keeps programs from creating fake users.
+**All the usual games**
+- *Décimos* of the Lotería Nacional (Christmas, *El Niño*, Thursdays, Saturdays and special draws), Euromillones, La Primitiva, Bonoloto, El Gordo de la Primitiva, EuroDreams and La Quiniela.
+- The app suggests the draw date and works out the usual price from the bets, doubles and triples of La Quiniela included. Both can be changed by hand, and a ticket below the game's minimum gets a warning.
+- Each ticket keeps its number or bets, a friendly name ("the one from the hairdresser"), where it was bought, notes and photos.
 
-## ⚠️ Where your data is stored
+**Shared without fractions in your head**
+- An assistant asks which game it is and who it is for (just for me, a gift, or shared) and fills in the rest.
+- Each person has a part (½, ⅓, 1/26…), shown as a percentage and in euros, split to the cent. The app warns if the parts do not add up.
+- Taking part is separate from paying: each one pays their part, it is a gift, or everyone puts in any amount. The prize always follows the parts, and debts follow the money.
+- A summary in plain words before saving: "you play it with 25 more people, each one owes you 0,77 €".
+- Paste a list of names to add many people at once, and save groups such as "Family".
+
+**Who owes whom**
+- Balances per person and per ticket; debts in both directions cancel out.
+- Settle with a tap or a swipe, with undo, or send the sum as a ready-made WhatsApp message.
+- Totals, spending by game and a chart by year.
+
+**After the draw**
+- The ticket itself asks whether it won. For Christmas, the official prizes are buttons that add up, each with a plain explanation.
+- It estimates the net share: 20 % tax above 40,000 € per décimo or winning bet, with the allowance split in proportion to the parts.
+
+**Made for a phone**
+- Installable, and it works without a connection.
+- Christmas countdown, dark mode, four text sizes, calendar reminders, search that ignores accents, filters, a welcome tour and a help tab.
+
+**Data that stays safe**
+- Backups by hand, as a file or as text. Restoring brings back what is missing and never replaces newer changes.
+- Optional encrypted copy in the cloud, with a username and a password and no email. The same user can be on several phones, and each one merges what the others changed.
+- When the app moved to a new address, the old one learned to hand its data over directly, browser to browser, with no server in between.
+
+## Where your data is stored
 
 **All data is stored in your browser, on your device** (IndexedDB). Unless you turn on the automatic copy, none of it is uploaded anywhere and nobody else can see it. The published site only counts visits with [Vercel Web Analytics](https://vercel.com/docs/analytics) (page, country and device type, without cookies), never tickets or people. When someone creates a user or signs in, [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/) checks that it is a person and not a program; its script is loaded only then, never on a normal visit.
 
@@ -74,27 +78,37 @@ To avoid losing it:
 2. **Install it on the home screen** (iPhone: Safari → Share → *Add to Home Screen*; Android: Chrome → ⋮ → *Install app*) and always open it from there. On iPhone, Safari and the home screen app keep **separate** data.
 3. **Turn on the automatic copy** (*Mi cuenta → Copia automática en la nube*) and note the password somewhere safe, or **save a backup now and then** (*Mi cuenta → Guardar copia*). The app reminds you if your last backup is more than 7 days old. To recover, sign in with *Ya tengo usuario: entrar* or use *Restaurar copia*.
 
-Also note that data belongs to the address (domain) where the app is hosted: a new address starts empty. For the move to my-lottery-tracker.vercel.app the app carries the data over itself (see *Moving to a new address* above); otherwise, sign in or restore a backup.
+Also note that data belongs to the address (domain) where the app is hosted: a new address starts empty. For the move to my-lottery-tracker.vercel.app the app carries the data over itself (see [Data that stays safe](#features) above); otherwise, sign in or restore a backup.
 
-## Tech stack and decisions
+## Architecture
 
-Plain HTML, CSS and JavaScript (ES modules). No framework, no build step and no dependencies.
+Plain HTML, CSS and JavaScript (ES modules): no framework, no build step and no dependencies. The modules are grouped by what they do, and dependencies go one way only:
 
-| Decision | Why |
+```mermaid
+flowchart TD
+  app["app.js: draws the screens and connects everything"]
+  app --> tickets & people & home & backup
+  backup --> home
+  backup --> cloud
+  home --> cloud
+  tickets & people & home & backup & cloud --> shared
+  shared --> core
+```
+
+| Folder | What is in it |
 |---|---|
-| **No backend of its own** | It is a personal tool. By default the data stays on the device: no account, no hosting costs and no personal data on a server. The copy in the cloud is opt-in. |
-| **Optional encrypted copy on Supabase, with username and password** | Clearing the browser's data loses everything. Supabase Auth handles sign-in (the username is mapped to an address on a reserved domain, so no email is needed or sent), and row level security lets each person reach only their own row ([`supabase/lottery-backups.sql`](supabase/lottery-backups.sql)). The data is encrypted on the phone with an AES-GCM key derived from the password (PBKDF2), so the server only stores unreadable text. Without email a forgotten password cannot be reset: the copy is lost, by design. |
-| **Two secrets from one password** | The password itself is not sent when creating a user. PBKDF2 (600,000 rounds) and HKDF turn it into two unrelated secrets: one encrypts and never leaves the phone, the other is what Supabase gets as the password. Users created before this are moved when they sign in; until then, and when a password is mistyped, the older sign-in (which does send it) is also tried. |
-| **Merging instead of overwriting** | Each person, ticket, photo and group keeps the time of its last change, and deletions leave a mark ([`js/core/merge.js`](js/core/merge.js)). An upload only goes through if the copy is still the version this phone last saw; otherwise it downloads it, merges and tries again. Tabs open at the same time do the same through IndexedDB. It relies on the phones' clocks being roughly right. |
-| **Security headers** ([`vercel.json`](vercel.json)) | A strict Content Security Policy (scripts only from the app itself, no inline scripts, network only to Supabase and Google Fonts, plus Cloudflare for the "not a robot" check), no framing (clickjacking), `nosniff`, no referrer and no access to location, microphone or payments. Even if some text ever slipped past the escaping, the browser would refuse to run it. |
-| **IndexedDB** instead of `localStorage` | Ticket photos quickly exceed `localStorage`'s ~5 MB limit. The app falls back to `localStorage` if IndexedDB is unavailable. |
-| **Photos compressed on the device** | Images are resized and re-encoded as JPEG (canvas), so dozens of tickets fit comfortably in storage and in backups. |
-| **PWA** (manifest + service worker) | Home screen icon, full-screen UI and offline use. The service worker is network-first, so updates arrive when online. |
-| **`navigator.storage.persist()`** | Asks the browser not to evict the data when the device is low on space. |
-| **Schema migration** | `migrateState` upgrades data saved by older versions (for example, euro amounts become fractions of a décimo while every debt stays the same) and validates imported backups (for example, only real JPEG, PNG, WebP or GIF images are accepted for photos, and unknown colours are replaced). |
-| **Pure money logic, unit-tested** | All calculations live in `js/core/calculations.js` (and the plain-words summary in `js/tickets/describe.js`), with no DOM access, and are tested with Node's built-in test runner. Amounts are split in cents to avoid rounding errors |
+| [`js/core/`](js/core) | The data and its rules: games, money, merging, saving. It knows nothing about the screens |
+| [`js/shared/`](js/shared) | Pieces every screen uses: dialogs, avatars, photos, swiping, formats |
+| [`js/tickets/`](js/tickets) | The list, the form, the assistant and the detail of a ticket |
+| [`js/people/`](js/people) | People, groups and balances |
+| [`js/cloud/`](js/cloud) | The user, the encryption and the copy in the cloud |
+| [`js/backup/`](js/backup) | Copies by hand, and the move from the old address |
+| [`js/home/`](js/home) | The header, the welcome tour, the news and the settings |
 
-## Project structure
+**How a change travels:** a screen calls `commit()` in [`js/core/store.js`](js/core/store.js), the only place that changes the data. It dates what changed, draws the screens again, saves to IndexedDB and, with the cloud copy on, encrypts and uploads it a few seconds later.
+
+<details>
+<summary><b>Every file, one by one</b></summary>
 
 ```
 index.html                      Markup and dialogs
@@ -179,13 +193,86 @@ tsconfig.json, globals.d.ts     Type checking: the code is JavaScript, with its 
 .github/workflows/              Lint, format, types and tests on every pull request and push to main
 ```
 
+</details>
+
+## Security
+
+The app holds names, photos and who owes money to whom, so the starting point is that **a server should not be able to read any of it**, and that anything coming from outside may be hostile.
+
+| Risk | What the app does | Checked by |
+|---|---|---|
+| **The server, or whoever gets into it, reads the data** | The copy is encrypted on the phone with AES-GCM (256 bits, a new random IV each time) before it is uploaded | [`cloud.test.js`](tests/cloud.test.js): nothing readable in the copy; another password or another user cannot open it |
+| **The password reaches the server** | PBKDF2 (SHA-256, 600,000 rounds) and HKDF turn it into two unrelated secrets: one encrypts and stays on the phone, the other is what Supabase gets as the password | [`sync.test.js`](tests/e2e/sync.test.js): signing up and in from a real browser, looking at what is sent. [`cloud.test.js`](tests/cloud.test.js): what is sent does not open the copy |
+| **The key is taken from the browser** | It is kept as a non-extractable `CryptoKey`: it can be used but not read | [`cloud.test.js`](tests/cloud.test.js) |
+| **Passwords that are easy to guess** | At least 10 characters, and no common ones, runs of digits, repeated characters or the username | [`security.test.js`](tests/security.test.js) |
+| **Injected code (XSS)** in a backup, the cloud copy or a name | Everything stored is cleaned when it is loaded, every value is escaped when it is shown, and only real JPEG, PNG, WebP and GIF photos are accepted | [`security.test.js`](tests/security.test.js): malicious text in every field and id, on every screen |
+| **Something slips past the escaping** | A strict Content Security Policy: scripts only from the app and Cloudflare's check, none inline, and connections only to the app and Supabase. Also no framing, `nosniff` and no referrer | Set in [`vercel.json`](vercel.json) |
+| **One user reaches another's copy** | Row level security: each signed-in user reaches only their own row | Set in [`lottery-backups.sql`](supabase/lottery-backups.sql) |
+| **Programs creating fake users** | Cloudflare Turnstile, loaded only when someone signs up or in | [`cloud.test.js`](tests/cloud.test.js): a refused check is reported |
+| **Another website sends or asks for data** during the move | Messages are taken only from the other address and from the window that opened it, and it asks before adding anything | [`paths.test.js`](tests/e2e/paths.test.js): the whole move, between the two addresses |
+| **Data lost between phones or tabs** | Changes are merged, not overwritten, and an upload is refused if someone else was faster | [`merge.test.js`](tests/merge.test.js) and [`sync.test.js`](tests/e2e/sync.test.js) |
+
+**What it does not protect from**
+
+- **Whoever can unlock the phone.** On the device the data is not encrypted, and neither are the backups saved by hand.
+- **A forgotten password.** Without an email there is no way to reset it: the copy is lost, by design.
+- **Users from before the two secrets.** They are moved when they sign in. Until then, and when a password is mistyped, the older way of signing in is also tried, and that one does send the password as typed (over HTTPS).
+- **What the tests do not reach.** They use a pretend Supabase, so the rules of the real database and the headers of the published site are not checked automatically. There has been no external security audit.
+
+Found a problem? Please [open an issue](https://github.com/victoriacarbonell/lottery-tracker/issues), without private data in it.
+
+## Quality
+
+Every push to `main` and every pull request goes through [GitHub Actions](.github/workflows/ci.yml):
+
+| Check | Command | What it looks at |
+|---|---|---|
+| **Lint** | `npm run lint` | ESLint: real mistakes, and limits that keep the code readable: 50 lines per function, complexity of 10, 300 lines per file |
+| **Format** | `npm run format:check` | Prettier (`npm run format` fixes it) |
+| **Types** | `npm run typecheck` | TypeScript in strict mode over plain JavaScript, with the types in JSDoc comments. Parameters without a type are allowed |
+| **Unit tests** | `npm test` | Money, games, merging, encryption, malicious data and the structure itself: no import cycles, `core/` never depends on a screen, and every file is available offline |
+| **Browser tests** | `npm run test:e2e` | The real app in Chromium with Playwright: sharing a ticket, settling, two phones with the same user, two tabs at once, storage failures and changing address |
+
+There are more than 100 tests. Each bug found is meant to leave one behind, such as the one for changing the game to La Quiniela with a prize already typed.
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| **No framework and no build step** | What is in the repository is what runs. There is nothing to update for the app to keep working in a few years |
+| **On the device by default** | It is a personal tool: no account, no hosting costs and no personal data on a server. The copy in the cloud is opt-in |
+| **Username and password, no email** | One personal detail less to keep. Supabase Auth needs an address, so the username becomes one on a reserved domain that never gets mail |
+| **Merging instead of overwriting** | Each thing keeps the time of its last change, and deletions leave a mark ([`js/core/merge.js`](js/core/merge.js)). The latest change to each thing wins. It relies on the phones' clocks being roughly right |
+| **Money split in cents** | Parts such as ⅓ never lose or make up a cent. All of it is in [`js/core/calculations.js`](js/core/calculations.js), with no access to the page |
+| **IndexedDB** instead of `localStorage` | Photos soon go over its limit of about 5 MB. The app falls back to `localStorage` if there is no IndexedDB, and asks the browser not to evict the data |
+| **Photos compressed on the device** | They are resized and saved as JPEG, so dozens of tickets fit in the phone and in a backup |
+| **Network-first service worker** | Updates arrive when there is a connection, and the app opens when there is not |
+| **Old data is upgraded on load** | [`js/core/migrate.js`](js/core/migrate.js) understands every format the app has had, and cleans what comes from outside |
+
 ## Running it
 
-Serve the folder with any static server (`npm start`, or `python3 -m http.server`) and open it on `localhost`; `npm test` runs the unit tests, `npm run lint` the linter (it also limits how long and complex a function can be) `npm run format` lays out the code and `npm run typecheck` has TypeScript check the types in its comments (there is still no build step). It needs Node.js 22 or later for those and nothing to install. The browser tests (`npm run test:e2e`) need Playwright: `npm install --no-save playwright && npx playwright install chromium`. With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
+With Node.js 22 or later there is nothing to install:
+
+```bash
+npm start            # serves the app; any static server does, such as python3 -m http.server
+npm test             # unit tests
+npm run lint         # also: npm run format, npm run typecheck
+```
+
+The browser tests need Playwright:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+npm run test:e2e
+```
+
+With an empty [`js/config.js`](js/config.js) the app runs only on the device, without the copy in the cloud.
 
 ## Deployment
 
-The live version is a static site on **Vercel**, with **Supabase** for sign-in and the encrypted copies and **Cloudflare Turnstile** as the CAPTCHA. The table and its row level security policies are in [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql), the public configuration (project URL, publishable key and Turnstile site key) in [`js/config.js`](js/config.js), and the security headers in [`vercel.json`](vercel.json). When the list of app files changes, `CACHE_NAME` in [`sw.js`](sw.js) is bumped so installed copies refresh their offline cache.
+A static site on **Vercel**, published on every push to `main`, with **Supabase** for the users and the encrypted copies and **Cloudflare Turnstile** for the "not a robot" check. The table and its access rules are in [`supabase/lottery-backups.sql`](supabase/lottery-backups.sql), the public configuration (address, publishable key and Turnstile site key, none of them secret) in [`js/config.js`](js/config.js), and the security headers in [`vercel.json`](vercel.json).
+
+When the list of files changes, `CACHE_NAME` in [`sw.js`](sw.js) is bumped so that installed copies refresh what they keep for offline use.
 
 ## License and disclaimer
 
