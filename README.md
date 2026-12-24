@@ -82,18 +82,11 @@ Also note that data belongs to the address (domain) where the app is hosted: a n
 
 ## Architecture
 
-Plain HTML, CSS and JavaScript (ES modules): no framework, no build step and no dependencies. The modules are grouped by what they do, and dependencies go one way only:
+Plain HTML, CSS and JavaScript (ES modules): no framework, no build step and no dependencies. The modules are grouped by what they do, and dependencies go one way only: each box may use what its arrows lead to and whatever comes after, never the other way round.
 
-```mermaid
-flowchart TD
-  app["app.js: draws the screens and connects everything"]
-  app --> tickets & people & home & backup
-  backup --> home
-  backup --> cloud
-  home --> cloud
-  tickets & people & home & backup & cloud --> shared
-  shared --> core
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="app.js uses tickets, people, home and backup; backup uses home and cloud; home uses cloud; tickets, people and cloud use shared; shared uses core" width="560">
+</p>
 
 | Folder | What is in it |
 |---|---|

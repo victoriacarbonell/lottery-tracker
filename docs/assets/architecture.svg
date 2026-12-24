@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 812" width="800" height="812" role="img" aria-labelledby="t" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">
+  <title id="t">How the folders depend on each other, one way only</title>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f4e9c"/></marker></defs>
+  <rect width="800" height="812" rx="24" fill="#f5f7fb"/>
+  <rect x="40" y="40" width="720" height="92" rx="16" fill="#1f4e9c" stroke="#1f4e9c" stroke-width="2"/>
+  <text x="400" y="82" font-size="27" font-weight="700" fill="#ffffff">app.js</text><text x="400" y="111" font-size="19" fill="#dbe6f7">draws the screens and connects everything</text>
+  <rect x="40" y="200" width="165" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="122.5" y="242" font-size="27" font-weight="700" fill="#14181f">tickets</text><text x="122.5" y="271" font-size="19" fill="#5b6472">list, form, detail</text>
+  <rect x="225" y="200" width="165" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="307.5" y="242" font-size="27" font-weight="700" fill="#14181f">people</text><text x="307.5" y="271" font-size="19" fill="#5b6472">groups, debts</text>
+  <rect x="410" y="200" width="165" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="492.5" y="242" font-size="27" font-weight="700" fill="#14181f">home</text><text x="492.5" y="271" font-size="19" fill="#5b6472">header, settings</text>
+  <rect x="595" y="200" width="165" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="677.5" y="242" font-size="27" font-weight="700" fill="#14181f">backup</text><text x="677.5" y="271" font-size="19" fill="#5b6472">copies by hand</text>
+  <rect x="410" y="360" width="350" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="585" y="402" font-size="27" font-weight="700" fill="#14181f">cloud</text><text x="585" y="431" font-size="19" fill="#5b6472">the user and the encrypted copy</text>
+  <rect x="40" y="520" width="720" height="92" rx="16" fill="#ffffff" stroke="#c9d3e6" stroke-width="2"/>
+  <text x="400" y="562" font-size="27" font-weight="700" fill="#14181f">shared</text><text x="400" y="591" font-size="19" fill="#5b6472">dialogs, photos, swiping, formats</text>
+  <rect x="40" y="680" width="720" height="92" rx="16" fill="#e8b21c" stroke="#e8b21c" stroke-width="2"/>
+  <text x="400" y="722" font-size="27" font-weight="700" fill="#14181f">core</text><text x="400" y="751" font-size="19" fill="#3d3312">the data and its rules, with no screens</text>
+  <path d="M122.5 132V192" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M307.5 132V192" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M492.5 132V192" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M677.5 132V192" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M122.5 292V512" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M307.5 292V512" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M492.5 292V352" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M677.5 292V352" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M595 246H583" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M585 452V512" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+  <path d="M400 612V672" fill="none" stroke="#1f4e9c" stroke-width="3" marker-end="url(#tip)"/>
+</svg>
