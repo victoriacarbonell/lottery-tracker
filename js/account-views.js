@@ -60,6 +60,6 @@ const cloudActive = (cloud, failing) => `
       <div class="foot start"><button class="btn sm" data-cloud="signIn">Mejorar la seguridad</button></div>`
     }
     <div class="foot start">
-      <button class="btn sec" data-cloud="signOut">Salir en este móvil</button>
+      <button class="btn sec" data-cloud="signOut">Cerrar sesión</button>
       <button class="btn danger" data-cloud="delete">Borrar mi copia y mi usuario</button>
     </div>`;

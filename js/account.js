@@ -154,8 +154,8 @@ async function startSignIn(username, password, nextCaptcha) {
 
 export async function signOutHere() {
   const ok = await confirmDialog(
-    'Este móvil dejará de guardar en la nube. Tus datos siguen aquí y la copia de la nube no se borra: puedes volver a entrar cuando quieras. ¿Salir?',
-    { confirmLabel: 'Salir' },
+    'Este móvil dejará de guardar en la nube. Tus datos siguen aquí y la copia de la nube no se borra: puedes volver a entrar cuando quieras. ¿Cerrar sesión?',
+    { confirmLabel: 'Cerrar sesión' },
   );
   if (!ok) return;
   if (meta.cloud?.pending && cloud.active) await cloud.now(); // the last changes first
@@ -163,7 +163,7 @@ export async function signOutHere() {
   disconnect();
   setMeta({ cloud: null });
   redraw();
-  toast('Has salido. Tus datos siguen en este móvil');
+  toast('Has cerrado sesión. Tus datos siguen en este móvil');
 }
 
 export async function deleteAccount() {
